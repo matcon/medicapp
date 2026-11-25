@@ -6,4 +6,5 @@ pub mod doctors;
 pub mod health;
 pub mod payments;
 pub mod prescriptions;
+pub mod reception;
 pub mod signaling;

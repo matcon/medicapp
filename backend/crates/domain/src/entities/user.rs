@@ -6,12 +6,13 @@ use uuid::Uuid;
 
 use medicapp_shared::{dto::UserProfileDto, DomainError};
 
-/// Roles RBAC soportados por MedicApp (RF-01 / Tabla A.1).
+/// Roles RBAC soportados por MedicApp (RF-01 / Tabla A.1 + Extensión Recepción B2B).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum UserRole {
     Patient,
     Doctor,
+    Receptionist,
     Admin,
 }
 
@@ -20,6 +21,7 @@ impl UserRole {
         match self {
             Self::Patient => "PATIENT",
             Self::Doctor => "DOCTOR",
+            Self::Receptionist => "RECEPTIONIST",
             Self::Admin => "ADMIN",
         }
     }
@@ -43,9 +45,10 @@ impl FromStr for UserRole {
         match s.trim().to_ascii_uppercase().as_str() {
             "PATIENT" => Ok(Self::Patient),
             "DOCTOR" => Ok(Self::Doctor),
+            "RECEPTIONIST" | "SECRETARY" | "INSTITUTION" => Ok(Self::Receptionist),
             "ADMIN" => Ok(Self::Admin),
             other => Err(DomainError::Validation(format!(
-                "Rol de usuario inválido: '{}'. Esperado PATIENT, DOCTOR o ADMIN",
+                "Rol de usuario inválido: '{}'. Esperado PATIENT, DOCTOR, RECEPTIONIST o ADMIN",
                 other
             ))),
         }

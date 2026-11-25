@@ -216,6 +216,7 @@ async fn get_ice_servers(
 
     let is_participant = match auth.role {
         UserRole::Admin => true,
+        UserRole::Receptionist => false,
         UserRole::Patient => appointment.patient_id == auth.user_id,
         UserRole::Doctor => {
             if let Some(provider) = state.doctor_repo.find_by_user_id(auth.user_id).await? {

@@ -32,7 +32,7 @@ async fn lock_slot(
     Json(payload): Json<LockSlotRequest>,
 ) -> AppResult<(StatusCode, Json<LockSlotResponse>)> {
     state.metrics_requests_total.fetch_add(1, Ordering::Relaxed);
-    auth.require_roles(&[UserRole::Patient, UserRole::Admin])?;
+    auth.require_roles(&[UserRole::Patient, UserRole::Receptionist, UserRole::Admin])?;
 
     let ip = extract_client_ip(&headers);
     match state
@@ -66,7 +66,7 @@ async fn list_appointments(
                 Vec::new()
             }
         }
-        UserRole::Patient | UserRole::Admin => {
+        UserRole::Patient | UserRole::Receptionist | UserRole::Admin => {
             state
                 .appointment_service
                 .list_for_patient(auth.user_id)

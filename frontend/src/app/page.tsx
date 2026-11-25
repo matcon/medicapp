@@ -19,29 +19,29 @@ const METRICS = [
   {
     value: '28% → 11.2%',
     label: 'Reducción de Inasistencia (No-Show)',
-    detail: 'Pago anticipado atómico y recordatorios multicanal 24h / 2h.',
+    detail: 'Confirmación anticipada y recordatorios automáticos antes de la cita.',
     badge: 'Impacto Asistencial',
     accent: 'border-l-medical-teal',
   },
   {
-    value: '0 Colisiones',
-    label: 'Agendamiento Atómico Concurrente',
-    detail: 'Lock distribuido Redis 10 min + índice parcial PostgreSQL 15.',
-    badge: 'ACID Strict',
+    value: 'Sin Cruces',
+    label: 'Reserva de Horas sin Solapamientos',
+    detail: 'Cada bloque horario queda reservado de forma exclusiva mientras confirmas.',
+    badge: 'Agenda Segura',
     accent: 'border-l-medical-blue',
   },
   {
-    value: '15 Años WORM',
-    label: 'Custodia Inmutable D.S. 41',
-    detail: 'MinIO S3 Object Lock Compliance y cifrado AES-256-GCM.',
+    value: '15 Años',
+    label: 'Resguardo Clínico Legal (D.S. 41)',
+    detail: 'Resguardo inalterable y confidencial de la ficha clínica según normativa MINSAL.',
     badge: 'Legalidad Sanitaria',
     accent: 'border-l-purple-600',
   },
   {
-    value: '61.8 ms',
-    label: 'Latencia API p99 Verificada',
-    detail: '1.000 req/s sostenidos en microservicio Rust Axum (< 150 MB RAM).',
-    badge: 'Alta Eficiencia',
+    value: '< 1 Minuto',
+    label: 'Agendamiento Rápido y Fluido',
+    detail: 'Experiencia ágil para pacientes, médicos y recepción en clínicas de Ñuble.',
+    badge: 'Experiencia Ágil',
     accent: 'border-l-emerald-600',
   },
 ];
@@ -58,21 +58,21 @@ const STEPS = [
   },
   {
     step: '02',
-    title: 'Bloqueo Atómico de 10 Minutos',
-    subtitle: 'Reserva Temporal Anti-Colisión',
+    title: 'Reserva Exclusiva por 10 Minutos',
+    subtitle: 'Cupo Asegurado Mientras Confirmas',
     description:
-      'Tu cupo queda protegido de forma exclusiva en Redis con candado distribuido mientras autorizas el copago en Flow o Webpay Plus sin solapamientos.',
+      'Tu horario queda reservado exclusivamente para ti mientras confirmas tu copago online o en recepción presencial.',
     icon: CalendarCheck,
-    tag: 'Redis Distributed Lock',
+    tag: 'Reserva Garantizada',
   },
   {
     step: '03',
-    title: 'Teleconsulta Cifrada y Receta FEA',
-    subtitle: 'P2P WebRTC y HL7 FHIR R4',
+    title: 'Atención Presencial o Telemedicina y Receta Digital',
+    subtitle: 'Videoconsulta Privada y Receta Válida en Farmacias',
     description:
-      'Ingresas directo desde el navegador con cifrado DTLS-SRTP de punto a punto y recibes tu receta médica electrónica firmada con FEA (Ley 19.799) y QR verificable.',
+      'Atiéndete presencialmente o por videoconsulta privada desde el navegador y recibe tu receta electrónica con Firma Electrónica Avanzada (Ley 19.799) y código QR.',
     icon: VideoCamera,
-    tag: 'Interoperabilidad FHIR',
+    tag: 'Receta con Código QR',
   },
 ];
 
@@ -82,45 +82,45 @@ const COMPLIANCE_ITEMS = [
     scope: 'Protección de Datos Personales',
     authority: 'Agencia de Protección de Datos',
     detail:
-      'Portal ARCO+P con SLA de 15 días hábiles, registro auditado de transferencias y principio de minimización clínica.',
+      'Portal de derechos ARCO+P con respuesta en máximo 15 días hábiles y control transparente de tus datos.',
     badge: 'Privacidad por Diseño',
-    cert: 'SHA256: 7a8f...91c4',
+    cert: 'Ley Vigente',
   },
   {
     law: 'Ley 20.584 y D.S. 41',
     scope: 'Derechos del Paciente y Ficha Clínica',
     authority: 'Ministerio de Salud (MINSAL)',
     detail:
-      'Consentimiento informado previo con hash SHA-256, cifrado en reposo AES-256-GCM y retención WORM inmutable por 15 años.',
+      'Consentimiento informado digital previo y resguardo confidencial e inalterable de la ficha clínica por 15 años.',
     badge: 'Custodia Sanitaria',
-    cert: 'WORM Compliance',
+    cert: 'Resguardo 15 Años',
   },
   {
     law: 'Ley 21.541',
     scope: 'Telemedicina y Salud Digital',
     authority: 'Superintendencia de Salud',
     detail:
-      'Habilitación obligatoria de prestadores en el RNPI, estándar WebRTC sin grabación de video ni audio en servidores.',
+      'Médicos acreditados en el RNPI y videoconsultas privadas sin grabación de audio ni video.',
     badge: 'Secreto Médico',
-    cert: 'DTLS-SRTP E2EE',
+    cert: 'Videoconsulta Privada',
   },
   {
     law: 'Ley 19.799',
     scope: 'Firma Electrónica Avanzada (FEA)',
     authority: 'Entidad Acreditadora MINECON',
     detail:
-      'Recetas en Denominación Común Internacional (DCI) firmadas mediante HSM con certificado X.509 PKCS#7 y código único de dispensación.',
+      'Recetas emitidas con principio activo oficial (DCI), Firma Electrónica Avanzada y código QR verificable en farmacias.',
     badge: 'Validez Legal Plena',
-    cert: 'PKCS#7 X.509',
+    cert: 'Firma Avanzada',
   },
   {
     law: 'Ley 21.663',
     scope: 'Ley Marco de Ciberseguridad',
     authority: 'ANCI / CSIRT de Salud',
     detail:
-      'Bitácora forense de eventos inmutable, autenticación multifactor 2FA/TOTP y arquitectura Zero Trust endurecida en Podman Rootless.',
+      'Registro auditable de accesos clínicos, verificación en dos pasos para médicos y protección avanzada de la información.',
     badge: 'Seguridad Crítica',
-    cert: 'Zero Trust Hardened',
+    cert: 'Seguridad Clínica',
   },
 ];
 
@@ -145,12 +145,12 @@ export default function HomePage() {
               <h1 className="mt-5 text-[clamp(2.1rem,4vw+0.75rem,3.5rem)] font-extrabold leading-[1.12] tracking-tight text-slate-900">
                 Atención clínica de excelencia, <br className="hidden sm:inline" />
                 <span className="bg-gradient-to-r from-medical-teal via-teal-700 to-medical-blue bg-clip-text text-transparent">
-                  sin colisiones ni esperas.
+                  sin esperas ni cruces de horas.
                 </span>
               </h1>
 
               <p className="mt-5 max-w-[56ch] text-lg text-slate-600 leading-relaxed">
-                Agendamiento atómico con candado distribuido en Redis, telemedicina cifrada punto a punto WebRTC y ficha clínica inmutable certificada bajo el D.S. 41 del MINSAL para centros de salud y especialistas de Ñuble.
+                Plataforma integral para clínicas, médicos y pacientes de Ñuble: agendamiento presencial y online, gestión de recepción y caja, telemedicina privada y ficha clínica conforme a la normativa del MINSAL.
               </p>
 
               {/* Botones de Acción Rápida con Estilo Clinical Luxury */}
@@ -173,12 +173,12 @@ export default function HomePage() {
                 </Link>
 
                 <Link
-                  href="/teleconsulta/room-nuble-2026"
+                  href="/login"
                   className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-control border border-sky-200 bg-sky-50/70 px-4 text-sm font-semibold text-medical-blue hover:bg-sky-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
-                  title="Acceso directo a la sala de telemedicina"
+                  title="Acceder a Portales de Paciente, Recepción y Médico"
                 >
                   <VideoCamera size={18} weight="bold" aria-hidden="true" />
-                  <span className="hidden sm:inline">Sala WebRTC</span>
+                  <span className="hidden sm:inline">Portales Clínicos</span>
                 </Link>
               </div>
 
@@ -196,7 +196,7 @@ export default function HomePage() {
                 <span className="text-slate-300">•</span>
                 <span className="inline-flex items-center gap-1.5 text-slate-700">
                   <LockKey size={16} weight="bold" className="text-medical-blue" />
-                  <span>Cifrado DTLS-SRTP E2EE</span>
+                  <span>Cifrado Videoconsulta Privada</span>
                 </span>
               </div>
             </div>
@@ -208,7 +208,7 @@ export default function HomePage() {
                   <div className="flex items-center gap-2 text-slate-900">
                     <Pulse size={18} weight="bold" className="text-medical-teal animate-pulse" />
                     <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                      Telemetría y Rendimiento Asistencial
+                      Indicadores de Gestión Clínica
                     </h2>
                   </div>
                   <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
@@ -241,8 +241,8 @@ export default function HomePage() {
                 </div>
 
                 <div className="mt-4 rounded-control border border-teal-200/80 bg-teal-50/50 p-2.5 text-[11px] text-teal-900 flex items-center justify-between font-mono">
-                  <span>Núcleo: Rust Axum + PostgreSQL 15 + Redis 7</span>
-                  <span className="text-emerald-700 font-bold">100% Uptime</span>
+                  <span>Modalidad: Solo Agendamiento o Suite Completa</span>
+                  <span className="text-emerald-700 font-bold">Listo para Clínicas</span>
                 </div>
               </div>
             </div>
@@ -317,10 +317,10 @@ export default function HomePage() {
                 <span>Garantía Sanitaria y Jurídica</span>
               </span>
               <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                Cumplimiento normativo estricto desde el código fuente
+                Cumplimiento estricto de la normativa sanitaria chilena
               </h2>
               <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                MedicApp fue construida para superar las exigencias sanitarias chilenas. Cada registro clínico, receta médica y consentimiento informado cuenta con hash verificable, firma electrónica avanzada y custodia forense inmutable.
+                MedicApp está diseñada para responder a las exigencias legales del sector salud en Chile. Cada ficha clínica, receta electrónica y consentimiento informado cuenta con respaldo legal verificable.
               </p>
 
               <div className="mt-6 space-y-3">
@@ -330,11 +330,11 @@ export default function HomePage() {
                 </div>
                 <div className="flex items-center gap-2.5 text-xs text-slate-700">
                   <CheckCircle size={18} weight="bold" className="text-emerald-600" />
-                  <span>Interoperabilidad HL7 FHIR R4 para recetas y diagnósticos</span>
+                  <span>Receta médica electrónica verificable con código QR en farmacias</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs text-slate-700">
                   <CheckCircle size={18} weight="bold" className="text-emerald-600" />
-                  <span>Zero Trust y cifrado AES-256-GCM en almacenamiento WORM</span>
+                  <span>Resguardo confidencial e inalterable de la ficha clínica por 15 años</span>
                 </div>
               </div>
 
@@ -351,7 +351,7 @@ export default function HomePage() {
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-control bg-medical-teal px-4 text-sm font-semibold text-white hover:bg-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
                 >
                   <ShieldCheck size={18} weight="bold" aria-hidden="true" />
-                  <span>Portales Clínicos 2FA</span>
+                  <span>Portales de Acceso</span>
                 </Link>
               </div>
             </div>
@@ -408,11 +408,11 @@ export default function HomePage() {
               Agendar consulta
             </Link>
             <Link
-              href="/teleconsulta/room-nuble-2026"
+              href="/login"
               className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-control border border-slate-600 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-xs hover:bg-white/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <FileLock size={18} weight="bold" aria-hidden="true" />
-              <span>Sala WebRTC</span>
+              <span>Portales Clínicos</span>
             </Link>
           </div>
         </div>

@@ -21,6 +21,7 @@ import {
 
 interface ClinicalRecordPanelProps {
   appointmentId: string;
+  patientId?: string;
   onRecordSealed?: (record: ClinicalRecordResponse) => void;
   onPrescriptionIssued?: (prescription: PrescriptionRecord) => void;
 }
@@ -36,6 +37,7 @@ const COMMON_CIE10 = [
 
 export function ClinicalRecordPanel({
   appointmentId,
+  patientId,
   onRecordSealed,
   onPrescriptionIssued,
 }: ClinicalRecordPanelProps) {
@@ -81,6 +83,7 @@ export function ClinicalRecordPanel({
     try {
       const result = await medicAppApi.sealClinicalRecord({
         appointment_id: appointmentId,
+        patient_id: patientId,
         anamnesis: anamnesis.trim(),
         physical_exam: physicalExam.trim(),
         cie10_code: cie10Code.trim().toUpperCase(),
@@ -151,10 +154,10 @@ export function ClinicalRecordPanel({
             </span>
             <div>
               <h2 id="titulo-panel-clinico" className="text-sm font-bold text-slate-900">
-                Ficha Clínica & Prescripción FEA
+                Ficha Clínica y Receta Electrónica
               </h2>
               <p className="text-[10px] text-slate-500 font-mono">
-                Sala: {appointmentId} · Custodia WORM 15 Años (D.S. 41)
+                Sala: {appointmentId} · Resguardo Legal 15 Años (D.S. 41)
               </p>
             </div>
           </div>

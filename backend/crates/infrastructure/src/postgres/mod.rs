@@ -1,4 +1,5 @@
 pub mod audit_repo;
+pub mod reception_repo;
 
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
@@ -396,6 +397,7 @@ impl DoctorRepository for PostgresSqlxAdapter {
         let text_filter = query.q.as_deref().map(|s| format!("%{}%", s.trim()));
         let telemed = query.telemedicine_only;
         let max_fee: Option<Decimal> = query.max_fee_clp;
+        let specialty_id_filter: Option<Uuid> = query.specialty_id;
 
         let rows = sqlx::query(
             r#"
@@ -420,6 +422,7 @@ impl DoctorRepository for PostgresSqlxAdapter {
               AND ($2::text IS NULL OR u.first_name ILIKE $2 OR u.last_name ILIKE $2 OR s.name ILIKE $2)
               AND ($3::boolean IS NULL OR p.telemedicine_enabled = $3)
               AND ($4::numeric IS NULL OR p.consultation_fee_clp <= $4)
+              AND ($5::uuid IS NULL OR p.specialty_id = $5)
             ORDER BY p.consultation_fee_clp ASC, u.last_name ASC
             LIMIT 100
             "#,
@@ -428,6 +431,7 @@ impl DoctorRepository for PostgresSqlxAdapter {
         .bind(text_filter)
         .bind(telemed)
         .bind(max_fee)
+        .bind(specialty_id_filter)
         .fetch_all(&self.pool)
         .await
         .map_err(map_sqlx_error)?;
@@ -665,7 +669,7 @@ impl AppointmentRepository for PostgresSqlxAdapter {
             SELECT slot_start
             FROM appointments
             WHERE provider_id = $1
-              AND status IN ('RESERVED', 'CONFIRMED')
+              AND status IN ('RESERVED', 'CONFIRMED', 'CHECKED_IN')
               AND slot_start >= $2
               AND slot_start < $3
             "#,

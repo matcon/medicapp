@@ -136,7 +136,7 @@ export default function DirectorioPage() {
             Directorio de Especialistas Acreditados
           </h1>
           <p className="mt-2 text-base text-slate-600">
-            Consulta disponibilidad en tiempo real por especialidad DEIS y reserva tu bloque con garantía anti-colisión protegida por Redis y PostgreSQL.
+            Consulta disponibilidad en tiempo real por especialidad y reserva tu hora sin cruces ni filas de espera.
           </p>
         </div>
 
@@ -376,7 +376,7 @@ export default function DirectorioPage() {
 
                       <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-medical-blue border border-sky-200/80">
                         <VideoCamera size={14} weight="bold" />
-                        <span>{doctor.telemedicine_enabled ? 'Telemedicina WebRTC' : 'Atención Presencial'}</span>
+                        <span>{doctor.telemedicine_enabled ? 'Telemedicina y Presencial' : 'Atención Presencial'}</span>
                       </span>
                     </div>
 
@@ -410,10 +410,10 @@ export default function DirectorioPage() {
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-2.5">
                       <span className="flex items-center gap-1.5 uppercase tracking-wider text-[11px] font-bold text-slate-700">
                         <Clock size={14} weight="bold" className="text-medical-teal" />
-                        <span>Próximos Bloques (Reserva Atómica):</span>
+                        <span>Próximos Horarios Disponibles:</span>
                       </span>
                       <span className="text-[10px] font-mono text-slate-400">
-                        Lock Redis 10 min
+                        Reserva asegurada 10 min
                       </span>
                     </div>
 

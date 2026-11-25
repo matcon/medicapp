@@ -80,7 +80,7 @@ export default function RootLayout({
                       MedicApp por IACHI SpA
                     </p>
                     <p className="mt-1 text-sm text-clinical-subtext">
-                      Innovacion Asistencial y Clinica de Chile SpA. RUT 12.345.678-5. Chillan, Region de Nuble, Chile.
+                      Innovacion Asistencial y Clinica de Chile SpA. RUT 77.892.410-K. Chillan, Region de Nuble, Chile.
                     </p>
                   </div>
                   <div>
@@ -96,7 +96,7 @@ export default function RootLayout({
                       Accesibilidad y Estabilidad
                     </p>
                     <p className="mt-1 text-sm text-clinical-subtext font-mono tabular-nums">
-                      WCAG 2.1 AA | HL7 FHIR R4 | TLS 1.3
+                      Accesibilidad Digital | Receta Electrónica | Conexión Segura
                     </p>
                   </div>
                 </div>

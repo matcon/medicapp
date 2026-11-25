@@ -321,13 +321,13 @@ export function SlotBookingModal({
         if (nextFree) setSelectedSlot(nextFree);
 
         setErrorMessage(
-          `Conflicto de concurrencia: el bloque de las ${formatSlotTime(conflictingStart)} acaba de ser tomado por otro paciente (Restricción uq_active_provider_slot - HTTP 409). Hemos actualizado la lista de cupos.`
+          `Este horario de las ${formatSlotTime(conflictingStart)} acaba de ser tomado por otro paciente (Disponibilidad en tiempo real - HTTP 409). Hemos actualizado la lista de cupos.`
         );
         setStep(1);
       } else if (err instanceof Error) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage('No fue posible reservar el cupo de forma atómica. Intente nuevamente.');
+        setErrorMessage('No fue posible reservar el horario. Intente nuevamente.');
       }
     } finally {
       setIsSubmitting(false);
@@ -390,7 +390,7 @@ export function SlotBookingModal({
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-medical-teal mb-1">
               <SealCheck size={16} weight="bold" />
-              <span>Reserva Atómica Anti-Colisión (Redis + PostgreSQL)</span>
+              <span>Reserva de Hora Médica</span>
             </div>
             <h2 id="titulo-modal-reserva" className="text-xl font-extrabold text-slate-900">
               Agendamiento con {doctor.full_name}
@@ -415,7 +415,7 @@ export function SlotBookingModal({
             <span className={step >= 1 ? 'text-medical-teal' : 'text-slate-400'}>1. Horario</span>
             <span className={step >= 2 ? 'text-medical-teal' : 'text-slate-400'}>2. Previsión</span>
             <span className={step >= 3 ? 'text-medical-teal' : 'text-slate-400'}>3. Consentimiento</span>
-            <span className={step >= 4 ? 'text-medical-teal' : 'text-slate-400'}>4. Bloqueo & Pago</span>
+            <span className={step >= 4 ? 'text-medical-teal' : 'text-slate-400'}>4. Confirmación y Pago</span>
           </div>
           <div className="stepper-progress-track">
             <div
@@ -439,7 +439,7 @@ export function SlotBookingModal({
             <WarningCircle size={20} weight="bold" className="mt-0.5 shrink-0 text-red-600" aria-hidden="true" />
             <div>
               <p className="font-bold">
-                {conflictDetected ? 'Conflicto de concurrencia detectado (HTTP 409)' : 'Aviso del sistema asistencial'}
+                {conflictDetected ? 'Horario ya ocupado' : 'Aviso del sistema asistencial'}
               </p>
               <p className="mt-0.5 leading-relaxed">{errorMessage}</p>
             </div>
@@ -522,7 +522,7 @@ export function SlotBookingModal({
                       Selecciona un Bloque Horario Disponible:
                     </label>
                     <span className="text-[11px] text-slate-500 font-mono">
-                      Restricción uq_active_provider_slot
+                      Disponibilidad en tiempo real
                     </span>
                   </div>
 
@@ -580,7 +580,7 @@ export function SlotBookingModal({
                     className="min-h-[44px] rounded-control border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
                   >
                     {doctor.telemedicine_enabled && (
-                      <option value="TELEMEDICINE">Telemedicina WebRTC Cifrada (Ley 21.541)</option>
+                      <option value="TELEMEDICINE">Telemedicina por Videoconsulta (Ley 21.541)</option>
                     )}
                     <option value="IN_PERSON">Consulta Presencial en {doctor.commune}, Ñuble</option>
                   </select>
@@ -687,7 +687,7 @@ export function SlotBookingModal({
               </div>
               <p>
                 Declaro libre e informadamente aceptar la atención médica telemática/presencial con{' '}
-                <strong>{doctor.full_name}</strong>. Comprendo que la teleconsulta utiliza cifrado punto a punto DTLS-SRTP sin almacenamiento de video (secreto médico) y autorizo el registro inmutable de mi ficha clínica bajo estándar WORM por 15 años (D.S. 41).
+                <strong>{doctor.full_name}</strong>. Comprendo que la teleconsulta es privada y no se graba audio ni video, y autorizo el resguardo legal de mi ficha clínica por 15 años conforme al D.S. 41.
               </p>
             </div>
 
@@ -744,7 +744,7 @@ export function SlotBookingModal({
                 )}
               </div>
               <p className="mt-1 text-[10px] text-slate-400 font-mono text-right">
-                Huella SHA-256 vinculada a sesión · Estándar FEA Ley 19.799
+                Firma digital respaldada conforme a la Ley 19.799
               </p>
             </div>
 
@@ -764,7 +764,7 @@ export function SlotBookingModal({
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control bg-medical-teal px-6 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
               >
                 <LockSimple size={18} weight="bold" />
-                <span>{isSubmitting ? 'Bloqueando cupo...' : 'Firmar y Bloquear 10 Minutos'}</span>
+                <span>{isSubmitting ? 'Reservando horario...' : 'Firmar y Reservar Horario'}</span>
               </button>
             </div>
           </div>
@@ -780,14 +780,14 @@ export function SlotBookingModal({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-amber-900 font-bold text-sm">
                       <Clock size={20} weight="bold" className="text-amber-600 animate-pulse" />
-                      <span>Cupo Bloqueado Exclusivamente en Redis</span>
+                      <span>Horario Reservado Exclusivamente para Ti</span>
                     </div>
                     <span className="font-mono text-xl font-black tabular-nums text-amber-900">
                       {minutesDisplay}:{secondsDisplay}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-amber-800">
-                    Ningún otro paciente puede reservar este horario mientras autorizas tu copago en Flow o Webpay.
+                    Tu cupo está asegurado durante 10 minutos mientras completas el pago.
                   </p>
                   <div className="mt-3 redis-lock-meter">
                     <div

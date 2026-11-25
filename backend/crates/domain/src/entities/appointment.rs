@@ -7,14 +7,16 @@ use uuid::Uuid;
 
 use medicapp_shared::DomainError;
 
-/// Estados del ciclo de vida de una cita médica (Tabla A.3).
+/// Estados del ciclo de vida de una cita médica (Tabla A.3 + Extensión Recepción Presencial).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "UPPERCASE")]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum AppointmentStatus {
     Reserved,
     Confirmed,
+    CheckedIn,
     Cancelled,
     Completed,
+    NoShow,
 }
 
 impl AppointmentStatus {
@@ -22,8 +24,10 @@ impl AppointmentStatus {
         match self {
             Self::Reserved => "RESERVED",
             Self::Confirmed => "CONFIRMED",
+            Self::CheckedIn => "CHECKED_IN",
             Self::Cancelled => "CANCELLED",
             Self::Completed => "COMPLETED",
+            Self::NoShow => "NO_SHOW",
         }
     }
 }
@@ -41,8 +45,10 @@ impl FromStr for AppointmentStatus {
         match s.trim().to_ascii_uppercase().as_str() {
             "RESERVED" => Ok(Self::Reserved),
             "CONFIRMED" => Ok(Self::Confirmed),
+            "CHECKED_IN" => Ok(Self::CheckedIn),
             "CANCELLED" => Ok(Self::Cancelled),
             "COMPLETED" => Ok(Self::Completed),
+            "NO_SHOW" => Ok(Self::NoShow),
             other => Err(DomainError::Validation(format!(
                 "Estado de cita inválido: '{}'",
                 other

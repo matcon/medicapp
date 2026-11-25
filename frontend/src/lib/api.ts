@@ -1,4 +1,103 @@
-export type UserRole = 'PATIENT' | 'DOCTOR' | 'ADMIN';
+import {
+  DEFAULT_INSTITUTION,
+  appendDemoAuditLog,
+  readAppointmentsDemo,
+  readDemoAuditLogs,
+  readInstitutionDemo,
+  readScheduleDemo,
+  writeAppointmentsDemo,
+  writeInstitutionDemo,
+  writeScheduleDemo,
+} from './demoStore';
+
+export type UserRole = 'PATIENT' | 'DOCTOR' | 'RECEPTIONIST' | 'ADMIN';
+
+export type PaymentMethod =
+  | 'CASH'
+  | 'DEBIT_CARD'
+  | 'CREDIT_CARD'
+  | 'TRANSFER'
+  | 'FONASA_BONO'
+  | 'FLOW'
+  | 'WEBPAY';
+
+export type AppointmentStatusType =
+  | 'RESERVED'
+  | 'CONFIRMED'
+  | 'CHECKED_IN'
+  | 'CANCELLED'
+  | 'COMPLETED'
+  | 'NO_SHOW';
+
+export interface InstitutionConfig {
+  id: string;
+  name: string;
+  rut: string;
+  commune: string;
+  address?: string | null;
+  scheduling_only: boolean;
+  telemedicine_enabled: boolean;
+}
+
+export interface EnrichedAppointment {
+  id: string;
+  patient_id: string;
+  patient_name: string;
+  patient_rut: string;
+  patient_email: string;
+  provider_id: string;
+  provider_name: string;
+  provider_rnpi: string;
+  specialty_name: string;
+  slot_start: string;
+  slot_end: string;
+  status: AppointmentStatusType;
+  payment_status: 'PENDING' | 'PAID' | 'REFUNDED';
+  modality: 'TELEMEDICINE' | 'IN_PERSON';
+  payment_method: PaymentMethod;
+  payment_receipt_number?: string | null;
+  payment_notes?: string | null;
+  paid_at?: string | null;
+  copay_amount: number;
+  webrtc_room_token?: string | null;
+  created_at: string;
+}
+
+export interface ProviderScheduleDay {
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  slot_minutes: number;
+  modality: 'IN_PERSON' | 'TELEMEDICINE' | 'BOTH';
+  active: boolean;
+}
+
+export interface InPersonBookingRequest {
+  provider_id: string;
+  provider_name?: string;
+  provider_rnpi?: string;
+  specialty_name?: string;
+  slot_start: string;
+  slot_end: string;
+  patient_rut: string;
+  patient_first_name: string;
+  patient_last_name: string;
+  patient_email?: string;
+  modality: 'IN_PERSON' | 'TELEMEDICINE';
+  copay_amount: number;
+  payment_method: PaymentMethod;
+  payment_receipt_number?: string;
+  payment_notes?: string;
+  mark_paid: boolean;
+  mark_checked_in: boolean;
+}
+
+export interface InPersonPaymentRequest {
+  payment_method: PaymentMethod;
+  payment_receipt_number?: string;
+  payment_notes?: string;
+  copay_amount?: number;
+}
 
 export interface AuthUser {
   id: string;
@@ -109,6 +208,7 @@ export interface InformedConsentResponse {
 
 export interface ClinicalRecordRequest {
   appointment_id: string;
+  patient_id?: string;
   anamnesis: string;
   physical_exam: string;
   cie10_code: string;
@@ -518,19 +618,44 @@ export const medicAppApi = {
       () => {
         const role: UserRole = payload.role_hint || 'PATIENT';
         const needs2fa = (role === 'DOCTOR' || role === 'ADMIN') && !payload.totp_code;
+        const demoProfile =
+          role === 'DOCTOR'
+            ? {
+                id: 'usr-doc-101',
+                first_name: 'Marcela',
+                last_name: 'Gonzalez Rojas',
+                email: 'mgonzalez@iachi.cl',
+              }
+            : role === 'RECEPTIONIST'
+            ? {
+                id: 'f1111111-1111-4111-8111-111111111111',
+                first_name: 'Sofía',
+                last_name: 'Morales Vera',
+                email: 'recepcion@iachi.cl',
+              }
+            : role === 'ADMIN'
+            ? {
+                id: 'usr-adm-001',
+                first_name: 'Pedro M.',
+                last_name: 'Contreras Lagos',
+                email: 'dpo@iachi.cl',
+              }
+            : {
+                id: 'b2222222-2222-4222-8222-222222222222',
+                first_name: 'Juan',
+                last_name: 'Pérez Morales',
+                email: 'juan.perez@nuble.cl',
+              };
         return {
           access_token: needs2fa ? '' : 'demo.jwt.rs256.medicapp',
           token_type: 'Bearer',
-          expires_in: 900,
+          expires_in: 86400,
           requires_2fa: needs2fa,
           user: {
-            id: role === 'DOCTOR' ? 'usr-doc-101' : role === 'ADMIN' ? 'usr-adm-001' : 'usr-pat-404',
+            ...demoProfile,
             rut: payload.rut,
-            first_name: role === 'DOCTOR' ? 'Marcela' : role === 'ADMIN' ? 'Oficial' : 'Camila',
-            last_name: role === 'DOCTOR' ? 'Gonzalez Rojas' : role === 'ADMIN' ? 'DPO IACHI' : 'Vargas Diaz',
-            email: role === 'DOCTOR' ? 'mgonzalez@iachi.cl' : 'paciente@nuble.cl',
             role,
-            is_2fa_enabled: role !== 'PATIENT',
+            is_2fa_enabled: role === 'DOCTOR' || role === 'ADMIN',
           },
           demo_mode: true,
         };
@@ -549,7 +674,7 @@ export const medicAppApi = {
   }): Promise<DoctorProfile[]> {
     const params = new URLSearchParams();
     if (filters?.specialty_id) params.set('specialty_id', filters.specialty_id);
-    if (filters?.telemedicine_only) params.set('telemedicine', 'true');
+    if (filters?.telemedicine_only) params.set('telemedicine_only', 'true');
     if (filters?.query) params.set('q', filters.query);
     const qs = params.toString() ? `?${params.toString()}` : '';
 
@@ -970,9 +1095,263 @@ export const medicAppApi = {
           timestamp: entry.timestamp || entry.created_at || new Date().toISOString(),
         }));
       }
-      return [...DEMO_AUDIT_LOGS];
+      return [...readDemoAuditLogs(), ...DEMO_AUDIT_LOGS];
     } catch {
-      return [...DEMO_AUDIT_LOGS];
+      return [...readDemoAuditLogs(), ...DEMO_AUDIT_LOGS];
+    }
+  },
+
+  async getInstitution(): Promise<InstitutionConfig> {
+    return requestJson<InstitutionConfig>(
+      '/api/v1/institutions/current',
+      { method: 'GET' },
+      () => readInstitutionDemo() || DEFAULT_INSTITUTION
+    );
+  },
+
+  async updateInstitutionMode(schedulingOnly: boolean): Promise<InstitutionConfig> {
+    const applyDemo = () => {
+      const current = readInstitutionDemo();
+      const updated: InstitutionConfig = {
+        ...current,
+        scheduling_only: schedulingOnly,
+        telemedicine_enabled: !schedulingOnly,
+      };
+      writeInstitutionDemo(updated);
+      appendDemoAuditLog({
+        actor_user_id: 'f1111111-1111-4111-8111-111111111111',
+        actor_label: 'Sofía Morales (RECEPTIONIST)',
+        action: 'UPDATE_INSTITUTION_MODE',
+        resource_affected: `institutions/${updated.id}`,
+        ip_address: '190.161.42.18',
+        payload_hash: 'a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0',
+      });
+      return updated;
+    };
+
+    try {
+      const updated = await requestJson<InstitutionConfig>(
+        '/api/v1/institutions/current/mode',
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ scheduling_only: schedulingOnly }),
+        },
+        applyDemo
+      );
+      writeInstitutionDemo(updated);
+      return updated;
+    } catch {
+      return applyDemo();
+    }
+  },
+
+  async listEnrichedAppointments(providerId?: string): Promise<EnrichedAppointment[]> {
+    const qs = providerId ? `?provider_id=${encodeURIComponent(providerId)}` : '';
+    const filterDemo = () => {
+      const all = readAppointmentsDemo();
+      return providerId ? all.filter((a) => a.provider_id === providerId) : all;
+    };
+    try {
+      const list = await requestJson<EnrichedAppointment[]>(
+        `/api/v1/reception/appointments${qs}`,
+        { method: 'GET' },
+        filterDemo
+      );
+      if (Array.isArray(list) && list.length > 0) {
+        return list.map((item) => ({
+          ...item,
+          copay_amount: Number(item.copay_amount || 0),
+        }));
+      }
+      return filterDemo();
+    } catch {
+      return filterDemo();
+    }
+  },
+
+  async createInPersonBooking(payload: InPersonBookingRequest): Promise<EnrichedAppointment> {
+    const createDemo = () => {
+      const all = readAppointmentsDemo();
+      const doc = DEMO_DOCTORS.find((d) => d.id === payload.provider_id);
+      const id = `apt-meson-${Date.now()}`;
+      const created: EnrichedAppointment = {
+        id,
+        patient_id: `pat-${Date.now()}`,
+        patient_name: `${payload.patient_first_name.trim()} ${payload.patient_last_name.trim()}`.trim(),
+        patient_rut: payload.patient_rut,
+        patient_email: payload.patient_email?.trim() || 'paciente.meson@iachi.cl',
+        provider_id: payload.provider_id,
+        provider_name: payload.provider_name || doc?.full_name || 'Médico RNPI',
+        provider_rnpi: payload.provider_rnpi || doc?.rnpi_registration || 'RNPI-482910',
+        specialty_name: payload.specialty_name || doc?.specialty_name || 'Medicina General',
+        slot_start: payload.slot_start,
+        slot_end: payload.slot_end,
+        status: payload.mark_checked_in
+          ? 'CHECKED_IN'
+          : payload.mark_paid
+          ? 'CONFIRMED'
+          : 'RESERVED',
+        payment_status: payload.mark_paid ? 'PAID' : 'PENDING',
+        modality: payload.modality,
+        payment_method: payload.payment_method,
+        payment_receipt_number:
+          payload.payment_receipt_number?.trim() ||
+          (payload.mark_paid ? `BOL-${Math.floor(10000 + Math.random() * 89999)}` : null),
+        payment_notes: payload.payment_notes?.trim() || null,
+        paid_at: payload.mark_paid ? new Date().toISOString() : null,
+        copay_amount: Number(payload.copay_amount || 0),
+        webrtc_room_token:
+          payload.modality === 'TELEMEDICINE'
+            ? `room-${Math.floor(1000 + Math.random() * 8999)}`
+            : null,
+        created_at: new Date().toISOString(),
+      };
+      writeAppointmentsDemo([created, ...all]);
+      appendDemoAuditLog({
+        actor_user_id: 'f1111111-1111-4111-8111-111111111111',
+        actor_label: 'Sofía Morales (RECEPTIONIST)',
+        action: `RECEPTION_BOOKING_${payload.payment_method}`,
+        resource_affected: `appointments/${created.id}`,
+        ip_address: '190.161.42.18',
+        payload_hash: 'c8f1a2b3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcd',
+      });
+      return created;
+    };
+
+    try {
+      const created = await requestJson<EnrichedAppointment>(
+        '/api/v1/reception/appointments',
+        { method: 'POST', body: JSON.stringify(payload) },
+        createDemo
+      );
+      return { ...created, copay_amount: Number(created.copay_amount || 0) };
+    } catch {
+      return createDemo();
+    }
+  },
+
+  async updateAppointmentStatus(
+    appointmentId: string,
+    status: AppointmentStatusType
+  ): Promise<EnrichedAppointment> {
+    const updateDemo = () => {
+      const all = readAppointmentsDemo();
+      let updatedItem: EnrichedAppointment | null = null;
+      const next = all.map((a) => {
+        if (a.id === appointmentId) {
+          updatedItem = { ...a, status };
+          return updatedItem;
+        }
+        return a;
+      });
+      writeAppointmentsDemo(next);
+      appendDemoAuditLog({
+        actor_user_id: 'usr-staff',
+        actor_label: 'Operación Clínica / Recepción',
+        action: `APPOINTMENT_STATUS_${status}`,
+        resource_affected: `appointments/${appointmentId}`,
+        ip_address: '190.161.42.18',
+        payload_hash: 'e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70819',
+      });
+      if (!updatedItem) {
+        throw new ApiError(404, 'NOT_FOUND', 'Cita no encontrada.');
+      }
+      return updatedItem;
+    };
+
+    try {
+      const updated = await requestJson<EnrichedAppointment>(
+        `/api/v1/appointments/${encodeURIComponent(appointmentId)}/status`,
+        { method: 'PATCH', body: JSON.stringify({ status }) },
+        updateDemo
+      );
+      return { ...updated, copay_amount: Number(updated.copay_amount || 0) };
+    } catch {
+      return updateDemo();
+    }
+  },
+
+  async recordInPersonPayment(
+    appointmentId: string,
+    payload: InPersonPaymentRequest
+  ): Promise<EnrichedAppointment> {
+    const updateDemo = () => {
+      const all = readAppointmentsDemo();
+      let updatedItem: EnrichedAppointment | null = null;
+      const next = all.map((a) => {
+        if (a.id === appointmentId) {
+          updatedItem = {
+            ...a,
+            payment_status: 'PAID',
+            status: a.status === 'RESERVED' ? 'CONFIRMED' : a.status,
+            payment_method: payload.payment_method,
+            payment_receipt_number:
+              payload.payment_receipt_number?.trim() ||
+              `BOL-${Math.floor(10000 + Math.random() * 89999)}`,
+            payment_notes: payload.payment_notes?.trim() || a.payment_notes || null,
+            copay_amount:
+              payload.copay_amount !== undefined ? payload.copay_amount : a.copay_amount,
+            paid_at: new Date().toISOString(),
+          };
+          return updatedItem;
+        }
+        return a;
+      });
+      writeAppointmentsDemo(next);
+      appendDemoAuditLog({
+        actor_user_id: 'f1111111-1111-4111-8111-111111111111',
+        actor_label: 'Sofía Morales (RECEPTIONIST)',
+        action: `IN_PERSON_PAYMENT_${payload.payment_method}`,
+        resource_affected: `appointments/${appointmentId}`,
+        ip_address: '190.161.42.18',
+        payload_hash: 'f1e2d3c4b5a69788796a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e',
+      });
+      if (!updatedItem) {
+        throw new ApiError(404, 'NOT_FOUND', 'Cita no encontrada.');
+      }
+      return updatedItem;
+    };
+
+    try {
+      const updated = await requestJson<EnrichedAppointment>(
+        `/api/v1/appointments/${encodeURIComponent(appointmentId)}/payment/in-person`,
+        { method: 'POST', body: JSON.stringify(payload) },
+        updateDemo
+      );
+      return { ...updated, copay_amount: Number(updated.copay_amount || 0) };
+    } catch {
+      return updateDemo();
+    }
+  },
+
+  async getProviderSchedule(providerId: string): Promise<ProviderScheduleDay[]> {
+    try {
+      const list = await requestJson<ProviderScheduleDay[]>(
+        `/api/v1/doctors/${encodeURIComponent(providerId)}/schedule`,
+        { method: 'GET' },
+        () => readScheduleDemo(providerId)
+      );
+      return Array.isArray(list) && list.length > 0 ? list : readScheduleDemo(providerId);
+    } catch {
+      return readScheduleDemo(providerId);
+    }
+  },
+
+  async saveProviderSchedule(
+    providerId: string,
+    days: ProviderScheduleDay[]
+  ): Promise<ProviderScheduleDay[]> {
+    const saveDemo = () => writeScheduleDemo(providerId, days);
+    try {
+      const saved = await requestJson<ProviderScheduleDay[]>(
+        `/api/v1/doctors/${encodeURIComponent(providerId)}/schedule`,
+        { method: 'PUT', body: JSON.stringify({ days }) },
+        saveDemo
+      );
+      writeScheduleDemo(providerId, saved);
+      return saved;
+    } catch {
+      return saveDemo();
     }
   },
 };

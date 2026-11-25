@@ -46,6 +46,7 @@ frontend/blob-report/
 frontend/playwright/.cache/
 
 # --- Scratch y Caché Local ---
+*.zip
 scratch/
 .idea/
 .vscode/

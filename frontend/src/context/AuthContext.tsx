@@ -1,7 +1,8 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { AuthUser, LoginResponse, UserRole, medicAppApi } from '@/lib/api';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { AuthUser, InstitutionConfig, LoginResponse, medicAppApi } from '@/lib/api';
+import { DEFAULT_INSTITUTION, DEMO_STORE_EVENT, readInstitutionDemo } from '@/lib/demoStore';
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -10,11 +11,15 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isPatient: boolean;
   isDoctor: boolean;
+  isReceptionist: boolean;
   isAdmin: boolean;
+  institution: InstitutionConfig;
+  toggleSchedulingOnly: (schedulingOnly: boolean) => Promise<void>;
   login: (response: LoginResponse) => void;
   logout: () => void;
   loginAsDemoPatient: () => Promise<LoginResponse>;
   loginAsDemoDoctor: () => Promise<LoginResponse>;
+  loginAsDemoReceptionist: () => Promise<LoginResponse>;
   loginAsDemoAdmin: () => Promise<LoginResponse>;
 }
 
@@ -26,6 +31,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [institution, setInstitution] = useState<InstitutionConfig>(DEFAULT_INSTITUTION);
 
   useEffect(() => {
     try {
@@ -33,7 +39,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed?.token && parsed?.user) {
-          // Si el token almacenado ya expiró, purgar la sesión obsoleta
           if (parsed.expires_at && Date.now() >= parsed.expires_at) {
             localStorage.removeItem(STORAGE_KEY);
             setToken(null);
@@ -51,7 +56,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Escuchar eventos globales de sesión expirada disparados al recibir HTTP 401
+  useEffect(() => {
+    let active = true;
+    setInstitution(readInstitutionDemo());
+    medicAppApi
+      .getInstitution()
+      .then((inst) => {
+        if (active) setInstitution(inst);
+      })
+      .catch(() => {
+        // mantiene configuración local
+      });
+
+    const handleStoreSync = () => {
+      setInstitution(readInstitutionDemo());
+    };
+    window.addEventListener(DEMO_STORE_EVENT, handleStoreSync);
+    return () => {
+      active = false;
+      window.removeEventListener(DEMO_STORE_EVENT, handleStoreSync);
+    };
+  }, []);
+
   useEffect(() => {
     const handleAuthExpired = () => {
       setToken(null);
@@ -59,6 +85,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener('medicapp_auth_expired', handleAuthExpired);
     return () => window.removeEventListener('medicapp_auth_expired', handleAuthExpired);
+  }, []);
+
+  const toggleSchedulingOnly = useCallback(async (schedulingOnly: boolean) => {
+    const updated = await medicAppApi.updateInstitutionMode(schedulingOnly);
+    setInstitution(updated);
   }, []);
 
   function login(response: LoginResponse) {
@@ -111,6 +142,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return resp;
   }
 
+  async function loginAsDemoReceptionist(): Promise<LoginResponse> {
+    const resp = await medicAppApi.login({
+      rut: '16901234-5',
+      password: 'MedicApp2026!',
+      role_hint: 'RECEPTIONIST',
+    });
+    login(resp);
+    return resp;
+  }
+
   async function loginAsDemoAdmin(): Promise<LoginResponse> {
     const resp = await medicAppApi.login({
       rut: '12345678-5',
@@ -125,6 +166,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const role = user?.role;
   const isPatient = role === 'PATIENT';
   const isDoctor = role === 'DOCTOR';
+  const isReceptionist = role === 'RECEPTIONIST';
   const isAdmin = role === 'ADMIN';
   const isAuthenticated = Boolean(user && token);
 
@@ -137,11 +179,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated,
         isPatient,
         isDoctor,
+        isReceptionist,
         isAdmin,
+        institution,
+        toggleSchedulingOnly,
         login,
         logout,
         loginAsDemoPatient,
         loginAsDemoDoctor,
+        loginAsDemoReceptionist,
         loginAsDemoAdmin,
       }}
     >

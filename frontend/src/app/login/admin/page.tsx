@@ -108,7 +108,7 @@ export default function AdminLoginPage() {
               </span>
             </div>
             <p className="text-xs text-clinical-subtext">
-              Oficial de Protección de Datos (Ley 21.719) e Inmutabilidad WORM
+              Gestión de Privacidad (Ley 21.719) y Registro de Auditoría
             </p>
           </div>
         </div>
@@ -210,10 +210,10 @@ export default function AdminLoginPage() {
             <div className="rounded-control bg-slate-50 border border-slate-200 p-3.5">
               <label htmlFor="totp" className="block text-sm font-semibold text-clinical-text flex items-center gap-1.5">
                 <Key size={16} weight="bold" className="text-slate-900" />
-                Segundo Factor 2FA TOTP (6 Dígitos)
+                Código de Verificación en 2 Pasos (6 dígitos)
               </label>
               <p className="text-xs text-clinical-subtext mt-0.5">
-                Requerido para acceso al log forense inmutable de auditoría (Ley 21.663 CSIRT).
+                Requerido para consultar el registro de auditoría y solicitudes ARCO+P.
               </p>
               <input
                 id="totp"

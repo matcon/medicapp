@@ -62,7 +62,9 @@ pub struct TotpSetupResponse {
 #[derive(Debug, Clone, Deserialize)]
 pub struct DoctorSearchQuery {
     pub specialty: Option<String>,
+    pub specialty_id: Option<Uuid>,
     pub q: Option<String>,
+    #[serde(alias = "telemedicine")]
     pub telemedicine_only: Option<bool>,
     pub max_fee_clp: Option<Decimal>,
 }

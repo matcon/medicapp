@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Buildings,
   FirstAidKit,
   List,
   SignOut,
@@ -12,25 +13,48 @@ import {
   Stethoscope,
   ShieldCheck,
   Pulse,
+  CalendarCheck,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/context/AuthContext';
-
-const BASE_NAV_LINKS = [
-  { href: '/directorio', label: 'Directorio Médico' },
-  { href: '/teleconsulta/room-nuble-2026', label: 'Teleconsulta WebRTC' },
-  { href: '/farmacia/validar', label: 'Validar Receta' },
-  { href: '/privacidad/arco', label: 'Privacidad ARCO+P' },
-];
 
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, isAuthenticated, isPatient, isDoctor, isAdmin, logout } = useAuth();
+  const {
+    user,
+    isAuthenticated,
+    isPatient,
+    isDoctor,
+    isReceptionist,
+    isAdmin,
+    institution,
+    logout,
+  } = useAuth();
+
+  const navLinks = [
+    { href: '/directorio', label: 'Directorio Médico', highlight: false },
+    ...(isReceptionist
+      ? [{ href: '/panel/recepcion', label: 'Panel Recepción', highlight: true }]
+      : []),
+    ...(isDoctor
+      ? [{ href: '/panel/medico', label: 'Panel Médico', highlight: true }]
+      : []),
+    ...(isPatient
+      ? [{ href: '/panel/paciente', label: 'Mis Horas', highlight: true }]
+      : []),
+    ...(!institution.scheduling_only
+      ? [{ href: '/teleconsulta/room-nuble-2026', label: 'Teleconsulta', highlight: false }]
+      : []),
+    { href: '/farmacia/validar', label: 'Validar Receta', highlight: false },
+    { href: '/privacidad/arco', label: 'Privacidad ARCO+P', highlight: false },
+  ];
 
   const roleLabel = isPatient
     ? 'Paciente'
     : isDoctor
     ? 'Médico RNPI'
+    : isReceptionist
+    ? 'Recepción'
     : isAdmin
     ? 'Oficial DPO'
     : '';
@@ -39,13 +63,17 @@ export function Navbar() {
     ? 'bg-teal-50 text-teal-700 border-teal-200/80'
     : isDoctor
     ? 'bg-sky-50 text-sky-700 border-sky-200/80'
+    : isReceptionist
+    ? 'bg-amber-50 text-amber-800 border-amber-200/80'
     : 'bg-purple-50 text-purple-700 border-purple-200/80';
 
   const userPortalHref = isPatient
-    ? '/login/paciente'
+    ? '/panel/paciente'
     : isDoctor
-    ? '/login/medico'
-    : '/login/admin';
+    ? '/panel/medico'
+    : isReceptionist
+    ? '/panel/recepcion'
+    : '/privacidad/arco';
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md shadow-clinical-sm transition-all duration-200">
@@ -57,17 +85,26 @@ export function Navbar() {
               <span />
               <span />
             </span>
-            <span className="font-semibold text-slate-700">Región de Ñuble</span>
+            <span className="font-semibold text-slate-700">{institution.name}</span>
             <span className="hidden sm:inline text-slate-300">|</span>
-            <span className="hidden sm:inline">Red Asistencial en Línea (Chillán, San Carlos, Bulnes)</span>
+            {institution.scheduling_only ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                <CalendarCheck size={11} weight="bold" />
+                Modo Solo Agendamiento Presencial
+              </span>
+            ) : (
+              <span className="hidden sm:inline">
+                Suite Completa · Agendamiento + Telemedicina (Ñuble)
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-3 font-mono">
             <span className="inline-flex items-center gap-1 text-emerald-700">
               <Pulse size={12} weight="bold" className="animate-pulse" />
-              <span>SLA p99: 61.8ms</span>
+              <span>Atención Activa</span>
             </span>
             <span className="text-slate-300">|</span>
-            <span className="text-slate-600 font-semibold">MINSAL / RNPI Activo</span>
+            <span className="text-slate-600 font-semibold">Prestadores Acreditados RNPI</span>
           </div>
         </div>
       </div>
@@ -92,20 +129,22 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav aria-label="Navegación principal" className="hidden items-center gap-1.5 lg:flex">
-          {BASE_NAV_LINKS.map((item) => {
+        <nav aria-label="Navegación principal" className="hidden items-center gap-1 lg:flex">
+          {navLinks.map((item) => {
             const isActive =
               item.href === '/'
                 ? pathname === '/'
-                : pathname?.startsWith(item.href.split('/').slice(0, 2).join('/'));
+                : pathname?.startsWith(item.href.split('/').slice(0, 3).join('/'));
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex min-h-[40px] items-center rounded-control px-3.5 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2 ${
+                className={`inline-flex min-h-[40px] items-center rounded-control px-3 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2 ${
                   isActive
                     ? 'border border-teal-200 bg-teal-50/80 text-medical-teal shadow-xs'
+                    : item.highlight
+                    ? 'border border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
                     : 'border border-transparent text-slate-600 hover:border-slate-200 hover:bg-slate-100/70 hover:text-slate-900'
                 }`}
               >
@@ -116,17 +155,19 @@ export function Navbar() {
         </nav>
 
         {/* Acciones de usuario a la derecha (Desktop) */}
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-2.5 lg:flex">
           {isAuthenticated && user ? (
             <div className="flex items-center gap-2">
               <Link
                 href={userPortalHref}
                 className="flex items-center gap-2.5 rounded-control border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-900 shadow-xs hover:border-slate-300 hover:bg-slate-50 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
-                title="Ver mi portal y datos clínicos"
+                title="Ir a mi panel operativo"
               >
                 <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-teal-50 text-medical-teal border border-teal-200">
                   {isDoctor ? (
                     <Stethoscope size={14} weight="bold" />
+                  ) : isReceptionist ? (
+                    <Buildings size={14} weight="bold" />
                   ) : isAdmin ? (
                     <ShieldCheck size={14} weight="bold" />
                   ) : (
@@ -165,15 +206,15 @@ export function Navbar() {
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              Ingresar
+              Portales
             </Link>
           )}
 
           <Link
-            href="/directorio"
+            href={isReceptionist ? '/panel/recepcion' : isDoctor ? '/panel/medico' : '/directorio'}
             className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-control bg-gradient-to-r from-medical-teal to-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:from-teal-700 hover:to-teal-800 hover:shadow-clinical-sm active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2"
           >
-            Agendar hora
+            {isReceptionist ? 'Ir a Mesón' : isDoctor ? 'Mi Agenda' : 'Agendar hora'}
           </Link>
         </div>
 
@@ -230,8 +271,8 @@ export function Navbar() {
           )}
 
           <nav aria-label="Navegación móvil" className="flex flex-col gap-1">
-            {BASE_NAV_LINKS.map((item) => {
-              const isActive = pathname?.startsWith(item.href.split('/').slice(0, 2).join('/'));
+            {navLinks.map((item) => {
+              const isActive = pathname?.startsWith(item.href.split('/').slice(0, 3).join('/'));
               return (
                 <Link
                   key={item.href}
@@ -258,14 +299,6 @@ export function Navbar() {
                 Ingresar a portales
               </Link>
             )}
-
-            <Link
-              href="/directorio"
-              onClick={() => setMobileOpen(false)}
-              className="mt-2 flex min-h-[44px] items-center justify-center rounded-control bg-medical-teal px-4 text-base font-semibold text-white hover:bg-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
-            >
-              Agendar hora
-            </Link>
           </nav>
         </div>
       )}

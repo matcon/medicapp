@@ -279,6 +279,7 @@ impl ClinicalService {
 
         let authorized = match actor_role {
             UserRole::Admin => true,
+            UserRole::Receptionist => false,
             UserRole::Patient => record.patient_id == actor_user_id,
             UserRole::Doctor => {
                 if let Some(provider) = self.doctor_repo.find_by_user_id(actor_user_id).await? {
