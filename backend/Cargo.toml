@@ -1,0 +1,81 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/shared",
+    "crates/domain",
+    "crates/infrastructure",
+    "crates/api",
+    "crates/server",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+authors = ["Pedro Matias Contreras Lagos <pedro@iachi.cl>", "Helmut Schweitzer <helmut@iachi.cl>"]
+license = "Proprietary"
+repository = "https://github.com/iachi-spa/medicapp-backend"
+
+[workspace.dependencies]
+# Runtime & Web
+tokio = { version = "1.39", features = ["full"] }
+axum = { version = "0.7", features = ["ws", "macros"] }
+tower = { version = "0.4", features = ["util"] }
+tower-http = { version = "0.5", features = ["cors", "trace", "request-id", "limit"] }
+futures-util = "0.3"
+async-trait = "0.1"
+
+# Database & Cache
+sqlx = { version = "0.7", features = [
+    "runtime-tokio",
+    "tls-rustls",
+    "postgres",
+    "uuid",
+    "chrono",
+    "json",
+    "rust_decimal",
+    "ipnetwork",
+    "migrate",
+] }
+redis = { version = "0.25", features = ["tokio-comp", "connection-manager"] }
+
+# Serialization & Types
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+uuid = { version = "1.10", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+rust_decimal = { version = "1.36", features = ["serde", "serde-with-float"] }
+ipnetwork = "0.20"
+
+# Cryptography & Auth
+aes-gcm = "0.10"
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+base64 = "0.22"
+rand = "0.8"
+argon2 = "0.5"
+jsonwebtoken = "9.3"
+totp-rs = { version = "5.6", features = ["qr", "gen_secret"] }
+subtle = "2.6"
+
+# HTTP Client & Storage
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+aws-config = "1.5"
+aws-sdk-s3 = "1.46"
+
+# Error Handling & Observability
+thiserror = "1.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+dotenvy = "0.15"
+
+# Testing
+testcontainers = "0.15"
+testcontainers-modules = { version = "0.3", features = ["postgres", "redis"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+strip = true

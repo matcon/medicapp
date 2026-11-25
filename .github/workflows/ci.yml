@@ -1,0 +1,149 @@
+# =============================================================================
+# MedicApp (IACHI SpA) — Pipeline DevSecOps CI/CD (ADR-01 / ISO 29119 / OWASP)
+# =============================================================================
+name: MedicApp DevSecOps CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  sdd-contract-validation:
+    name: SDD — Validación Contrato OpenAPI 3.1 y Compose
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validar sintaxis YAML (OpenAPI, Podman Compose, Prometheus)
+        run: |
+          pip install pyyaml openapi-spec-validator
+          python3 -c "
+          import yaml
+          for path in [
+              'specs/openapi.yaml',
+              'infra/podman/compose.yaml',
+              'infra/prometheus/prometheus.yml',
+              'infra/prometheus/alerts.yml',
+          ]:
+              with open(path, 'r', encoding='utf-8') as f:
+                  data = yaml.safe_load(f)
+              assert data is not None, f'{path} vacío'
+              print(f'[OK] YAML válido: {path}')
+          "
+          openapi-spec-validator specs/openapi.yaml
+
+  backend-rust-devsecops:
+    name: Backend Rust — fmt, clippy, audit, cargo test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Toolchain Rust estable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Caché Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+
+      - name: Verificar formato (cargo fmt --check)
+        run: cargo fmt --all -- --check
+
+      - name: Análisis estático estricto (cargo clippy)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Auditoría de vulnerabilidades SAST/SCA (cargo audit)
+        uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: backend
+
+      - name: Pruebas unitarias e integración ACID (cargo test + testcontainers-rs)
+        env:
+          RUST_LOG: info
+        run: cargo test --workspace --all-targets
+
+  frontend-nextjs-a11y:
+    name: Frontend Next.js — tsc, Playwright & axe-core (WCAG 2.1 AA)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Verificación de tipos estricta (tsc --noEmit)
+        run: npx tsc --noEmit
+
+      - name: Build de producción Next.js standalone
+        run: npm run build
+
+      - name: Instalar navegadores Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar pruebas E2E y accesibilidad WCAG 2.1 AA (Playwright + axe-core)
+        run: npx playwright test --reporter=list
+
+  staging-load-k6:
+    name: Staging — Smoke Test & k6 (PT-01 / PT-02)
+    runs-on: ubuntu-latest
+    needs: [sdd-contract-validation, backend-rust-devsecops, frontend-nextjs-a11y]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: staging
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Smoke Test Post-Despliegue (<= 5s)
+        env:
+          BASE_URL: ${{ vars.STAGING_API_URL }}
+        run: |
+          chmod +x qa/smoke_test.sh
+          ./qa/smoke_test.sh
+
+      - name: Instalar Grafana k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Ejecutar PT-01 (Carga Mixta 500 VUs, p95 < 200ms, 0% 5xx)
+        env:
+          BASE_URL: ${{ vars.STAGING_API_URL }}
+          AUTH_TOKEN: ${{ secrets.STAGING_K6_JWT }}
+        run: k6 run qa/k6/pt01_mixed_load_500vus.js
+
+      - name: Ejecutar PT-02 (Throughput 1.000 req/s x 10m, p99 < 85ms)
+        env:
+          BASE_URL: ${{ vars.STAGING_API_URL }}
+        run: k6 run qa/k6/pt02_throughput_1000rps.js

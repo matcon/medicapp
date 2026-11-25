@@ -1,0 +1,120 @@
+{
+  "proyecto": "MedicApp",
+  "modo": "nuevo",
+  "capa": "fullstack",
+  "stack_detectado": [
+    "Rust",
+    "Axum",
+    "Tokio",
+    "SQLx",
+    "Python",
+    "FastAPI",
+    "Django",
+    "Celery",
+    "TypeScript",
+    "Next.js",
+    "React",
+    "Tailwind",
+    "PostgreSQL",
+    "Redis",
+    "MinIO",
+    "S3",
+    "Docker",
+    "Podman",
+    "Caddy",
+    "Nginx",
+    "WebRTC",
+    "Coturn",
+    "k6",
+    "axe-core",
+    "Lighthouse",
+    "HL7 FHIR"
+  ],
+  "requerimientos_trazados": {
+    "RF": [
+      "RF-01",
+      "RF-02",
+      "RF-03",
+      "RF-04",
+      "RF-05",
+      "RF-07",
+      "RF-09",
+      "RF-10"
+    ],
+    "RNF": [
+      "RNF-0",
+      "RNF-01",
+      "RNF-05",
+      "RNF-08"
+    ]
+  },
+  "endpoints_referencia": [
+    "POST /api/v1/appointments/lock"
+  ],
+  "fuentes_tabulares": [],
+  "normativa": [
+    "D.S. 41",
+    "D.S. 58",
+    "D.S. N° 41",
+    "Ley N° 19.496",
+    "Ley N° 19.628",
+    "Ley N° 19.799",
+    "Ley N° 20.584",
+    "Ley N° 20.659",
+    "Ley N° 21.196",
+    "Ley N° 21.541",
+    "Ley N° 21.663",
+    "Ley N° 21.668",
+    "Ley N° 21.719",
+    "Ley N° 21.746"
+  ],
+  "reglas_estrictas": [
+    "Ningun criterio acepta adjetivos ambiguos sin umbral numerico.",
+    "Toda funcion o modificacion exige test RED previo antes de cambiar codigo.",
+    "Cualquier cambio frontend exige validar design-system/<proyecto>/MASTER.md."
+  ],
+  "criterios_aceptacion": [
+    {
+      "id": "CA-BE-01",
+      "descripcion": "100% de contratos API y casos de regresion aprobados.",
+      "metrica": "tasa_exito",
+      "operador": ">=",
+      "umbral": 1.0
+    },
+    {
+      "id": "CA-BE-02",
+      "descripcion": "Latencia p95 inferior o igual a 150 ms.",
+      "metrica": "latencia_p95_ms",
+      "operador": "<=",
+      "umbral": 150.0
+    },
+    {
+      "id": "CA-BE-03",
+      "descripcion": "Cobertura de pruebas unitarias de dominio >= 85%.",
+      "metrica": "cobertura_dominio",
+      "operador": ">=",
+      "umbral": 0.85
+    },
+    {
+      "id": "CA-FE-01",
+      "descripcion": "100% de flujos E2E criticos aprobados.",
+      "metrica": "tasa_exito_e2e",
+      "operador": ">=",
+      "umbral": 1.0
+    },
+    {
+      "id": "CA-FE-02",
+      "descripcion": "LCP p95 inferior o igual a 1500 ms.",
+      "metrica": "lcp_ms",
+      "operador": "<=",
+      "umbral": 1500.0
+    },
+    {
+      "id": "CA-FE-03",
+      "descripcion": "Cero violaciones criticas o serias WCAG 2.1 AA (axe-core).",
+      "metrica": "violaciones_wcag_criticas",
+      "operador": "==",
+      "umbral": 0
+    }
+  ]
+}

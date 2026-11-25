@@ -1,0 +1,28 @@
+# =============================================================================
+# MedicApp (IACHI SpA) — Prometheus 2.48+ Scrape & Alerting (ADR-01 / SLA-01)
+# =============================================================================
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: pilot-nuble
+    service: medicapp
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: medicapp-backend
+    metrics_path: /metrics
+    scrape_interval: 5s
+    static_configs:
+      - targets:
+          - medicapp-backend:3000
+        labels:
+          tier: app
+          component: rust-axum
+
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090

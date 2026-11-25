@@ -1,0 +1,25 @@
+[Unit]
+Description=MedicApp MinIO S3 Object Lock Compliance WORM 15 Años (D.S. 41)
+After=network-online.target data_net-network.service
+Requires=data_net-network.service
+
+[Container]
+ContainerName=medicapp-minio
+Image=docker.io/minio/minio:RELEASE.2024-08-29T01-40-52Z
+Network=data_net.network
+NoNewPrivileges=true
+EnvironmentFile=%h/.config/medicapp/minio.env
+Volume=/data/minio-worm:/data:Z
+Exec=server /data --console-address :9001
+HealthCmd=mc ready local
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=10
+
+[Service]
+Restart=always
+RestartSec=5s
+TimeoutStartSec=60s
+
+[Install]
+WantedBy=default.target

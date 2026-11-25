@@ -1,0 +1,558 @@
+{
+  "proyecto": "MedicApp (IACHI SpA)",
+  "arquitectura": "ADR-01 Hexagonal Rust + Next.js 14 + Podman Rootless",
+  "generated_at_utc": "2026-11-23T14:16:19.558253+00:00",
+  "total_files": 110,
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "bytes": 4597,
+      "sha256": "e1b43b4234463b2af27b041245cbb253ff60144cccfa62dc483506d355a68be6"
+    },
+    {
+      "path": "Makefile",
+      "bytes": 1859,
+      "sha256": "708643557cb0a407ea9d5ed6487264390c5f065232340d6a5f2a4132d556c90c"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6631,
+      "sha256": "545df639889b7edd4d3ea3c8b40bdec6483d011702024c487adaf13f716e3195"
+    },
+    {
+      "path": "backend/.env.example",
+      "bytes": 2391,
+      "sha256": "13265b7788476029af57c43a3ff01321c6f7e2903615c00f5d069a0832a61fa9"
+    },
+    {
+      "path": "backend/Cargo.toml",
+      "bytes": 2044,
+      "sha256": "ea0fd14be3736cd1858d706551fed9f53bc3fed38af7e7847d5ad724231e8c42"
+    },
+    {
+      "path": "backend/crates/api/Cargo.toml",
+      "bytes": 530,
+      "sha256": "42b59099d2221dd7200501f79f5b24a29b0b6b3a6fd1cdcf816ea61f563a185e"
+    },
+    {
+      "path": "backend/crates/api/src/lib.rs",
+      "bytes": 3092,
+      "sha256": "3b0a33ce2c4ee5a995655fe48540139bbfba80b71f046db175518577e328f43d"
+    },
+    {
+      "path": "backend/crates/api/src/middleware.rs",
+      "bytes": 2852,
+      "sha256": "bd9b0cd4486746eb4502ef5bc4da6aac0f1a7a719a6db61a7a26fd2eed796f19"
+    },
+    {
+      "path": "backend/crates/api/src/routes/appointments.rs",
+      "bytes": 2244,
+      "sha256": "89fadf7d6f87b8e5e16f8e1ab671d1b41dbdca3de4f183cf2527219bf1f98be9"
+    },
+    {
+      "path": "backend/crates/api/src/routes/arco.rs",
+      "bytes": 2179,
+      "sha256": "2070d0ff9fd43dc8ec58f6adf53fd9d33a515233cf94c7e462b5fc7957983086"
+    },
+    {
+      "path": "backend/crates/api/src/routes/auth.rs",
+      "bytes": 1690,
+      "sha256": "dd139914321d8fe7e2a83644cf02cfffcce579e49f7cc5141e60b6376c4bfbe2"
+    },
+    {
+      "path": "backend/crates/api/src/routes/clinical.rs",
+      "bytes": 2566,
+      "sha256": "b659a652f7f03ef572f1228fc6d1787698f0416fa75e89d251213f1080c16e54"
+    },
+    {
+      "path": "backend/crates/api/src/routes/doctors.rs",
+      "bytes": 1543,
+      "sha256": "7df9bf794205d5abeab804d75ab1610351678a5de015cccf98295e7e33eeea20"
+    },
+    {
+      "path": "backend/crates/api/src/routes/health.rs",
+      "bytes": 2532,
+      "sha256": "13548430a3995219b90f9016026198f600ca40a4801aa553683aea10a49274df"
+    },
+    {
+      "path": "backend/crates/api/src/routes/mod.rs",
+      "bytes": 161,
+      "sha256": "ca8596e06b7bf2e871b6efaa17b48bf4b3509a8c08ce741cf40a71f25eec2b54"
+    },
+    {
+      "path": "backend/crates/api/src/routes/payments.rs",
+      "bytes": 1066,
+      "sha256": "2c66336cacd4ba74d017b768c172794890b02010bfbd489d027eda1141a363fa"
+    },
+    {
+      "path": "backend/crates/api/src/routes/prescriptions.rs",
+      "bytes": 1956,
+      "sha256": "19bc834f3f1df3fffc7f0455b65928a50d80cd2c779858aeda85a4d71e287a06"
+    },
+    {
+      "path": "backend/crates/api/src/routes/signaling.rs",
+      "bytes": 6331,
+      "sha256": "b96ed41c3d7e82ec3c067b3d7ddb53eb128f359dd0d17a0d06f5caa386937e23"
+    },
+    {
+      "path": "backend/crates/domain/Cargo.toml",
+      "bytes": 347,
+      "sha256": "48c3f267b3954d21426233379d85fc12c3b1343f67bbbde4657bce4992b18e54"
+    },
+    {
+      "path": "backend/crates/domain/src/entities/appointment.rs",
+      "bytes": 5690,
+      "sha256": "09e8c7f1bd43c203ced93d849d13decb80ae55c4e7852757b422db9e96e1464f"
+    },
+    {
+      "path": "backend/crates/domain/src/entities/arco.rs",
+      "bytes": 4568,
+      "sha256": "4a9a079dc42a136aa210257f6e607e9a77a6e253e61dbf550358849f23c042a3"
+    },
+    {
+      "path": "backend/crates/domain/src/entities/audit_log.rs",
+      "bytes": 1721,
+      "sha256": "da48225ca53128dfe72e00826d7708cbdd48187752c35a8fd0a939cac271eb89"
+    },
+    {
+      "path": "backend/crates/domain/src/entities/consent.rs",
+      "bytes": 1140,
+      "sha256": "4520351f54b934d212f5073415259acfdd1b36ec26811a6a2997378daa83d2ed"
+    },
+    {
+      "path": "backend/crates/domain/src/entities/medical_record.rs",
+      "bytes": 2713,
+      "sha256": "2fda7412c392aa259e5f9b111b9afd6f8aa371a5ae2954bac53e8eb75773835c"
+    },
+    {
+      "path": "backend/crates/domain/src/entities/mod.rs",
+      "bytes": 149,
+      "sha256": "4fc64386480bd8de77b638fea83d7226d921e5d6c9b4bcad066fc056b1a4c606"
+    },
+    {
+      "path": "backend/crates/domain/src/entities/prescription.rs",
+      "bytes": 2793,
+      "sha256": "c02228ae644fb2ac6014d6b6a9125ec9caaf073a42c238b37df62ecadd4d27b1"
+    },
+    {
+      "path": "backend/crates/domain/src/entities/provider.rs",
+      "bytes": 1052,
+      "sha256": "9c63c67a5f065b87051fd359ddf744bb2905e9a1a3255db035722ab4205419e9"
+    },
+    {
+      "path": "backend/crates/domain/src/entities/user.rs",
+      "bytes": 2548,
+      "sha256": "13a69ca1c120889619afc6ac5f206583fd2e084ad324551f07a8910f2a74a2d2"
+    },
+    {
+      "path": "backend/crates/domain/src/fhir.rs",
+      "bytes": 10278,
+      "sha256": "11d97adb669d5559976e7aeef3aa9e61ac2bca6480019b94dc3d3d4621e71ab3"
+    },
+    {
+      "path": "backend/crates/domain/src/lib.rs",
+      "bytes": 65,
+      "sha256": "b099c28167dbfb276f63375e989244ce34c268d0312e4cf4040550c0583302c9"
+    },
+    {
+      "path": "backend/crates/domain/src/ports.rs",
+      "bytes": 8095,
+      "sha256": "88b61a262450f749238c37cf6b920fd4d039f7c51c7df2c50c503a22d662214f"
+    },
+    {
+      "path": "backend/crates/domain/src/services/appointment_service.rs",
+      "bytes": 16303,
+      "sha256": "78350b856d226f8bd6210f12383cdc7c146acd7be5e2fedcd9eef0168e8626f4"
+    },
+    {
+      "path": "backend/crates/domain/src/services/arco_service.rs",
+      "bytes": 5846,
+      "sha256": "8a0982087669c905dde6c9c99cca7a82c22e2f10855506b073db441d2c146165"
+    },
+    {
+      "path": "backend/crates/domain/src/services/auth_service.rs",
+      "bytes": 8116,
+      "sha256": "2a623dc3f107227cee238f40c6080a9e0d8e38aee5c368e03cba4e36a610f00f"
+    },
+    {
+      "path": "backend/crates/domain/src/services/clinical_service.rs",
+      "bytes": 11811,
+      "sha256": "67e1284b2cc65bef0b2a7e137e438350770889e7bf6fe7575b4a942821185b87"
+    },
+    {
+      "path": "backend/crates/domain/src/services/mod.rs",
+      "bytes": 129,
+      "sha256": "31de5752018c5da4f5affaf9c5106ac8532381169d14853448a7f058b64be1a3"
+    },
+    {
+      "path": "backend/crates/domain/src/services/prescription_service.rs",
+      "bytes": 8428,
+      "sha256": "0551f72ce83d8b662c5fe659fc37049eef31ac83614348d37ff2ee9acc0256c3"
+    },
+    {
+      "path": "backend/crates/infrastructure/Cargo.toml",
+      "bytes": 643,
+      "sha256": "19dc5c5cdbb4f6664617972ab928bbac8bd1f87bbfc7f8194c38a488d2b4505b"
+    },
+    {
+      "path": "backend/crates/infrastructure/src/flow_gateway.rs",
+      "bytes": 7444,
+      "sha256": "df0f35c8b9c3e6939c9a2352a8a3c5adea0ffb09e950fc390aaa68a971d96d6d"
+    },
+    {
+      "path": "backend/crates/infrastructure/src/hsm_fea.rs",
+      "bytes": 4853,
+      "sha256": "b78d4d49b4e8813b57ce95d0824702ebae64ca878ad79c00eecfaf0c11deb8d1"
+    },
+    {
+      "path": "backend/crates/infrastructure/src/lib.rs",
+      "bytes": 115,
+      "sha256": "c4b048ad69b56f63213ad88291c36f8da89b460bf4207456f63faff67aace44b"
+    },
+    {
+      "path": "backend/crates/infrastructure/src/minio_worm.rs",
+      "bytes": 6298,
+      "sha256": "b3f3302270dd3b152e66459518e685ab9da733056626bd8a5f1a5c6551dd9174"
+    },
+    {
+      "path": "backend/crates/infrastructure/src/password.rs",
+      "bytes": 3900,
+      "sha256": "29d0841d1ccf01c69f58bd18fb1870ea7ac10aa023b941ebf99fcd191a7b89ac"
+    },
+    {
+      "path": "backend/crates/infrastructure/src/postgres/audit_repo.rs",
+      "bytes": 2900,
+      "sha256": "635463f23bca5ebf2a1204ae8e7cf085086ce1b479f93b521d05200ad1408a47"
+    },
+    {
+      "path": "backend/crates/infrastructure/src/postgres/mod.rs",
+      "bytes": 36677,
+      "sha256": "27410ea359fe2a8b4a437836c9b1b207b424e9a3051d4be1340791b9108337ca"
+    },
+    {
+      "path": "backend/crates/infrastructure/src/redis_lock.rs",
+      "bytes": 4016,
+      "sha256": "f3350fe3a4956ee3b3b9a97c4976785a4b17dbd9a961ace9ba2eb01f57853148"
+    },
+    {
+      "path": "backend/crates/server/Cargo.toml",
+      "bytes": 895,
+      "sha256": "3e82176f801364e069eb7d81ee2114d174d29dc753fe14156490dc458b454f9f"
+    },
+    {
+      "path": "backend/crates/server/src/main.rs",
+      "bytes": 10810,
+      "sha256": "ca8e0e19d2a56a6afc3148cd0668850ff40e84217141e7c986ea91d8c6d9b066"
+    },
+    {
+      "path": "backend/crates/server/tests/integration_atomic_lock.rs",
+      "bytes": 16888,
+      "sha256": "aed77c1b569ffeb282b77d7c4d0b79d9e2797f7781e5144eccc8df258b6ffdb7"
+    },
+    {
+      "path": "backend/crates/shared/Cargo.toml",
+      "bytes": 467,
+      "sha256": "c0251c45b38ca87d93798bad608996e6cd92bc9848e67986ee80a4daccc6c626"
+    },
+    {
+      "path": "backend/crates/shared/src/crypto.rs",
+      "bytes": 11524,
+      "sha256": "c0e9afa4446a759febdd2ace4b4a9a0b5c1741daa6dcab6c1f4efedaebdad272"
+    },
+    {
+      "path": "backend/crates/shared/src/dto.rs",
+      "bytes": 5978,
+      "sha256": "58c69bc75b68204e214ff7e27f7b6068cf38d5a3c7b52965dacacb32b97de80d"
+    },
+    {
+      "path": "backend/crates/shared/src/error.rs",
+      "bytes": 3117,
+      "sha256": "3f4132910892664a3b46169ad9f6c3b07c02835bcbbdd5105799d8909c25c30a"
+    },
+    {
+      "path": "backend/crates/shared/src/lib.rs",
+      "bytes": 117,
+      "sha256": "9f8e2056f43ce595ac4696adf7389e8fbef6f7ea9a42c32b91e768b35c8cdb9b"
+    },
+    {
+      "path": "backend/crates/shared/src/rut.rs",
+      "bytes": 6205,
+      "sha256": "e6f4c89a4f1270ab120c67b3d2c9f426ea33d73d443a5203bc428c52a37b4f0e"
+    },
+    {
+      "path": "backend/migrations/001_initial_schema.sql",
+      "bytes": 11122,
+      "sha256": "15d8d3125aa62c2a0bb8b92100890570eb1d86a3e4a8d5585d01ff1af8dad16b"
+    },
+    {
+      "path": "frontend/.env.local.example",
+      "bytes": 507,
+      "sha256": "26a7fa79c56d9aee2be4713b56c5c089df0f7b37e66f54177bbe1e3bdb121c16"
+    },
+    {
+      "path": "frontend/next.config.mjs",
+      "bytes": 208,
+      "sha256": "c70ccda2bdc1f53ee9f3bf185baddc60b78cb68b45ac49819e2d38b2dd8f954f"
+    },
+    {
+      "path": "frontend/package.json",
+      "bytes": 985,
+      "sha256": "54e1fcb6160f371c357f63efcc50b9e813c0c6e2e191ffa9ab7bb7814b961a76"
+    },
+    {
+      "path": "frontend/playwright.config.ts",
+      "bytes": 463,
+      "sha256": "8ed5bd20ed4f354c318a4956f09495dd0101d841c4a976c271ca3c1855d33679"
+    },
+    {
+      "path": "frontend/postcss.config.mjs",
+      "bytes": 157,
+      "sha256": "efa65c65e17d51d58570edce9d702b0604fdf6a9b8db65afaed8f075af8867c7"
+    },
+    {
+      "path": "frontend/src/app/directorio/page.tsx",
+      "bytes": 10559,
+      "sha256": "23918e648a9b6f3cd8724cb3300bfad2df6b81b2355a344067c0603cc36bf870"
+    },
+    {
+      "path": "frontend/src/app/farmacia/validar/page.tsx",
+      "bytes": 11674,
+      "sha256": "aab6ea919f382eb64b4621192ae60757348ebba7fd7a2dc28402fd76acfc7876"
+    },
+    {
+      "path": "frontend/src/app/globals.css",
+      "bytes": 1560,
+      "sha256": "2ce537841e83fb4d881e188fefa818aa966d0cc1d618e057d9349592606f7fbb"
+    },
+    {
+      "path": "frontend/src/app/layout.tsx",
+      "bytes": 2970,
+      "sha256": "70ad19b6a1b07802546e6d4c15010f751572f2144589a28d0f7b0934030e570a"
+    },
+    {
+      "path": "frontend/src/app/login/page.tsx",
+      "bytes": 12119,
+      "sha256": "55cae5e603a1d7968e053ddc3c7ecbbbcccc27d12016a77b673ab97bae2255df"
+    },
+    {
+      "path": "frontend/src/app/page.tsx",
+      "bytes": 11340,
+      "sha256": "6f97fa0cb79421070df1bd3aeb75a3f16bccb5d4ba58c6fbd1c323eb8ab2836f"
+    },
+    {
+      "path": "frontend/src/app/privacidad/arco/page.tsx",
+      "bytes": 15665,
+      "sha256": "2f5f17b7daf5986b7e0c38a5bbdde9d80ceef29918412d8c204e92fc39c0aac7"
+    },
+    {
+      "path": "frontend/src/app/teleconsulta/[roomId]/page.tsx",
+      "bytes": 15229,
+      "sha256": "b7e867df7b8f30949b41fb9a3f820542b1d06437249b3af781cbb2cc4e1d981c"
+    },
+    {
+      "path": "frontend/src/components/ClinicalRecordPanel.tsx",
+      "bytes": 17546,
+      "sha256": "5abda895315de368cbc854f86da17ecf425eab651f663e3aa81e33811dc621e5"
+    },
+    {
+      "path": "frontend/src/components/Navbar.tsx",
+      "bytes": 5393,
+      "sha256": "02f4b1925d197472b075621c9a13045d5a2ad002799fe729f8789cb20b330620"
+    },
+    {
+      "path": "frontend/src/components/SlotBookingModal.tsx",
+      "bytes": 18278,
+      "sha256": "4a18bd6d289caebccb03ee0889614421d63c009d144d04a1f87798f320c5db40"
+    },
+    {
+      "path": "frontend/src/lib/api.ts",
+      "bytes": 22682,
+      "sha256": "b6b283c9dc8a81334bf1bd62d8b2fc6bfb79879fdda8a69c6e5635e9407786de"
+    },
+    {
+      "path": "frontend/src/lib/rut.ts",
+      "bytes": 1861,
+      "sha256": "820e4803199f40d18b672340fc20e5d5e54a88401504496f76a479fecb5cdb43"
+    },
+    {
+      "path": "frontend/src/lib/useWebRTC.ts",
+      "bytes": 8502,
+      "sha256": "cc5ef8022ab41a1c8999390975119aeb43bd1d44eb86fa13a1a2655dcb259dda"
+    },
+    {
+      "path": "frontend/tailwind.config.ts",
+      "bytes": 1058,
+      "sha256": "149860dec92ace4db1e9de5a58eb560742d776c87aca6f65961a3291391a0119"
+    },
+    {
+      "path": "frontend/tests/e2e/a11y.spec.ts",
+      "bytes": 2334,
+      "sha256": "858e9c60b8b98c20d9b2f97411d7488c1e21122741ab0f8b0be8926e0b3b6efa"
+    },
+    {
+      "path": "frontend/tests/rut.test.mjs",
+      "bytes": 2599,
+      "sha256": "38749cb61f18888faea1602aa28238f9261cb5d3d66738c214e2c483e14a91e7"
+    },
+    {
+      "path": "frontend/tsconfig.json",
+      "bytes": 578,
+      "sha256": "53f96418e60724de8c624de8d7d1b549f64a6c34a5f40f07a7596af4380c92f6"
+    },
+    {
+      "path": "infra/caddy/Caddyfile",
+      "bytes": 2809,
+      "sha256": "e6251e22baa501f37043daf1bf328801ef6844163020a1f72983b8d10252bf18"
+    },
+    {
+      "path": "infra/coturn/turnserver.conf",
+      "bytes": 1218,
+      "sha256": "fb8088954ed0f89fc0ee96739080980d86c0ba7877e9fa011d8ed942f595e430"
+    },
+    {
+      "path": "infra/dockerfiles/Containerfile.backend",
+      "bytes": 2714,
+      "sha256": "c1a03251e865861cc72eb245a8ab1ad502678bba173d0ae8d59448cd05d4da13"
+    },
+    {
+      "path": "infra/dockerfiles/Containerfile.frontend",
+      "bytes": 1943,
+      "sha256": "bb3c019e217fb2fe80382515e25da221d0f0557842cd2ff46b141e76d19cb56c"
+    },
+    {
+      "path": "infra/podman/compose.yaml",
+      "bytes": 8696,
+      "sha256": "8c42a014db1b831d805599b27d3a20f1722f7a342573e3ae2b61608b7202323a"
+    },
+    {
+      "path": "infra/prometheus/alerts.yml",
+      "bytes": 2511,
+      "sha256": "4a568cf9de4d03406cbd74e95857bf35faa7ab80d67721baa004b59d80f83890"
+    },
+    {
+      "path": "infra/prometheus/prometheus.yml",
+      "bytes": 739,
+      "sha256": "300d36e26da3ad0ee469a16a03e490b9580ec5634fa3a150e93acf9361ddd71f"
+    },
+    {
+      "path": "infra/quadlets/app_net.network",
+      "bytes": 268,
+      "sha256": "933638b95196ce7c1fe201297a848ba6f82b778d2134b62276e575e58d9a47dd"
+    },
+    {
+      "path": "infra/quadlets/data_net.network",
+      "bytes": 306,
+      "sha256": "3f81700b1d5c593927d4f9971993a1fae97aa68db87ac5e3af0264b480f42a02"
+    },
+    {
+      "path": "infra/quadlets/dmz_net.network",
+      "bytes": 258,
+      "sha256": "562bea3f8598ebf868f7cb669a9059085a51629745b094105ef6203e997d5a3e"
+    },
+    {
+      "path": "infra/quadlets/medicapp-backend.container",
+      "bytes": 896,
+      "sha256": "e21a691d1d553ca6ea77b5cec62eab7948b166846679c8ec54ff2df3f7039c24"
+    },
+    {
+      "path": "infra/quadlets/medicapp-minio.container",
+      "bytes": 609,
+      "sha256": "5936f2dc4dcfe43df36b591833f66c1e08d7fa0bc2c24eea343315df5c704c47"
+    },
+    {
+      "path": "infra/quadlets/medicapp-postgres.container",
+      "bytes": 711,
+      "sha256": "ea8e7041236c89e4f47735c6ea81f032252b563c8c2e11bd3d0159b5a964d0c9"
+    },
+    {
+      "path": "infra/quadlets/medicapp-redis.container",
+      "bytes": 706,
+      "sha256": "7c784dfc9d3ac09f2ff55ccd43c044e64c633cace97a22899e62e5eee5f245b5"
+    },
+    {
+      "path": "qa/k6/pt01_mixed_load_500vus.js",
+      "bytes": 4077,
+      "sha256": "0b6ec489d5a7dd794d779d65fad9474ae688f0b25cc40305d939087eca643ae0"
+    },
+    {
+      "path": "qa/k6/pt02_throughput_1000rps.js",
+      "bytes": 1268,
+      "sha256": "25f60d5e1575e5b93e154332231e290555a38ec3a8d45d01c5b258680b611c0c"
+    },
+    {
+      "path": "qa/smoke_test.sh",
+      "bytes": 1489,
+      "sha256": "048c669c8bcea48ec381ff2cfc4dc8e45a8d67ea44b29134f0df3663ee0ce105"
+    },
+    {
+      "path": "sdd_kit/contexto_ingesta/contexto_proyecto.json",
+      "bytes": 3990,
+      "sha256": "dd7e2b4f0830709ede5c21ad1e00d89b2944217314be7c6069cbdfcac3495a46"
+    },
+    {
+      "path": "sdd_kit/contexto_ingesta/resumen_ingesta.md",
+      "bytes": 1133,
+      "sha256": "5797b625628fa37e4d165344b3bc1a36de6bfd814fba0b1b9d2976045fc8e74d"
+    },
+    {
+      "path": "sdd_kit/design-system/medicapp/MASTER.md",
+      "bytes": 7492,
+      "sha256": "b6041ac5c65c576224d847f0f0594e9ef8022dc85ebd73bfa8ce463a68ccbc76"
+    },
+    {
+      "path": "sdd_kit/kit_sdd_medicapp.py",
+      "bytes": 2241,
+      "sha256": "c4b6ccfe7b519913743db780f4a48001d801197a8ca770ba12bd9723b50eb1a2"
+    },
+    {
+      "path": "sdd_kit/kit_tdd_medicapp.py",
+      "bytes": 2563,
+      "sha256": "b6f5ac4ab11429f4585f5894416d545ded72db099322414f45f0b2b48b2a0fae"
+    },
+    {
+      "path": "sdd_kit/matriz_trazabilidad.md",
+      "bytes": 1305,
+      "sha256": "55c00e9b56b866d29f41084323b28a97c6c95d1c744ec7ad39f33ea0fd25efb7"
+    },
+    {
+      "path": "sdd_kit/resultados_sdd/eval_v1.csv",
+      "bytes": 276,
+      "sha256": "9af06479c1c79d5eb09f3cdd62657bd31a34f8d1edc13922bb1af1b7464a896b"
+    },
+    {
+      "path": "sdd_kit/resultados_sdd/manifiesto_sdd.json",
+      "bytes": 207,
+      "sha256": "f03515da368359d06f5c31c7a7233ca16b4949cc98dc54af76232bcad9af4328"
+    },
+    {
+      "path": "sdd_kit/resultados_tdd/bitacora_tdd.csv",
+      "bytes": 179,
+      "sha256": "611d984e462e6dd44a30b5387732878522b64072dad0be2384e433f50b3cd627"
+    },
+    {
+      "path": "sdd_kit/resultados_tdd/manifiesto_tdd.json",
+      "bytes": 146,
+      "sha256": "b798a4761e505f25777ff62f3b67adcbb157f5627282508bfb631a8239acb3aa"
+    },
+    {
+      "path": "sdd_kit/spec_medicapp_fullstack.json",
+      "bytes": 2545,
+      "sha256": "9769a516e62e73b3c5aaff53430601163d1977f254b1bac0ac32fc5a64305f24"
+    },
+    {
+      "path": "specs/adr/ADR-01-consolidacion-arquitectonica.md",
+      "bytes": 9379,
+      "sha256": "c85dd7a4ceb822c0f8995a92bcbb7288a6a9d1a32ac800cd6b584577e1419868"
+    },
+    {
+      "path": "specs/compliance_matrix.md",
+      "bytes": 7526,
+      "sha256": "d9dbdc723c13e2bd3e252c688d2828bb61a33b4fb75adb6ef6560f2071795782"
+    },
+    {
+      "path": "specs/openapi.yaml",
+      "bytes": 51142,
+      "sha256": "81178540fb2e5e90843a6f77492e3233d42f68509c9bf505c8a8e45e430572f3"
+    }
+  ]
+}

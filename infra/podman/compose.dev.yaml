@@ -1,0 +1,108 @@
+# =============================================================================
+# MedicApp (IACHI SpA) — Orquestación Local Dev Podman Rootless (ADR-01)
+# Servicios de datos y almacenamiento con puertos mapeados a localhost
+# =============================================================================
+name: medicapp-dev
+
+networks:
+  dev_net:
+    driver: bridge
+
+volumes:
+  dev_pg_data:
+  dev_redis_data:
+  dev_minio_data:
+
+services:
+  postgres:
+    image: docker.io/library/postgres:15.4-alpine
+    container_name: medicapp-dev-postgres
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-medicapp}
+      POSTGRES_USER: ${POSTGRES_USER:-medicapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medicapp_dev_secret}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - dev_pg_data:/var/lib/postgresql/data:Z
+      - ../../backend/migrations:/docker-entrypoint-initdb.d:ro,Z
+    networks:
+      - dev_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-medicapp} -d ${POSTGRES_DB:-medicapp}"]
+      interval: 3s
+      timeout: 2s
+      retries: 15
+
+  redis:
+    image: docker.io/library/redis:7.2-alpine
+    container_name: medicapp-dev-redis
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:-redis_dev_secret}
+      - --maxmemory
+      - 256mb
+    ports:
+      - "6379:6379"
+    volumes:
+      - dev_redis_data:/data:Z
+    networks:
+      - dev_net
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-redis_dev_secret} ping | grep -q PONG"]
+      interval: 3s
+      timeout: 2s
+      retries: 15
+
+  minio:
+    image: docker.io/minio/minio:RELEASE.2024-08-29T01-40-52Z
+    container_name: medicapp-dev-minio
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-medicapp_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-medicapp_minio_secret_2026}
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - dev_minio_data:/data:Z
+    networks:
+      - dev_net
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  minio-worm-init:
+    image: docker.io/minio/mc:RELEASE.2024-08-26T10-49-58Z
+    container_name: medicapp-dev-minio-init
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-medicapp_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-medicapp_minio_secret_2026}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --with-lock --ignore-existing local/medicapp-clinical-worm
+        mc retention set --default COMPLIANCE 5475d local/medicapp-clinical-worm || true
+    networks:
+      - dev_net

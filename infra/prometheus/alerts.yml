@@ -1,0 +1,58 @@
+# =============================================================================
+# MedicApp (IACHI SpA) — Reglas de Alerta SLA-01 / SLA-02 (ITIL v4)
+# Umbrales críticos: RAM > 85%, Latencia API p99 > 85ms, HTTP 5xx > 0.1%
+# =============================================================================
+groups:
+  - name: medicapp_sla_alerts
+    rules:
+      - alert: MedicAppHighMemoryUsage
+        expr: (process_resident_memory_bytes{job="medicapp-backend"} / (150 * 1024 * 1024)) > 0.85
+        for: 2m
+        labels:
+          severity: critical
+          sla: SLA-01
+        annotations:
+          summary: "Uso de RAM RSS > 85% en medicapp-backend (umbral 150 MB)"
+          description: "El binario Rust superó el 85% del presupuesto de memoria bajo carga (ADR-01)."
+
+      - alert: MedicAppHostMemoryAbove85Percent
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 3m
+        labels:
+          severity: critical
+          sla: SLA-01
+        annotations:
+          summary: "Memoria RAM del host dedicada > 85%"
+          description: "Saturación de memoria del nodo Rocky/AlmaLinux 9 supera 85%."
+
+      - alert: MedicAppApiLatencyP99High
+        expr: histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{job="medicapp-backend"}[5m])) by (le)) > 0.085
+        for: 2m
+        labels:
+          severity: critical
+          sla: SLA-01
+          kpi: KPI-04
+        annotations:
+          summary: "Latencia API p99 > 85 ms (incumplimiento KPI-04 / PT-02)"
+          description: "El percentil 99 de respuesta HTTP del backend Axum excede los 85 ms sostenidos."
+
+      - alert: MedicAppHttp5xxErrorRate
+        expr: (sum(rate(http_requests_total{job="medicapp-backend",status=~"5.."}[5m])) / sum(rate(http_requests_total{job="medicapp-backend"}[5m]))) > 0.001
+        for: 1m
+        labels:
+          severity: critical
+          sla: SLA-01
+        annotations:
+          summary: "Tasa de errores HTTP 5xx > 0.1% en medicapp-backend"
+          description: "Se detectaron errores internos 5xx sobre el umbral permitido en SLA-01."
+
+      - alert: MedicAppBackendDown
+        expr: up{job="medicapp-backend"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          sla: SLA-01
+          priority: P1
+        annotations:
+          summary: "Caída total de medicapp-backend (Incidente P1)"
+          description: "El objetivo medicapp-backend:3000/metrics no responde; escalar a Nivel 3 Tech Lead."

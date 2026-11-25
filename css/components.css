@@ -1,0 +1,223 @@
+/**
+ * MedicApp Component Styles — "Clinical Luxury"
+ * Clases de componentes de salud digital de alta fidelidad
+ */
+
+/* Glassmorphism clínico */
+.glass-clinical {
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-surface-border);
+}
+
+/* Tarjeta clínica estándar */
+.card-clinical {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-clinical-sm);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-clinical:hover {
+  box-shadow: var(--shadow-clinical-md);
+  border-color: rgba(2, 132, 199, 0.3);
+}
+
+.card-clinical-interactive {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-clinical-sm);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-clinical-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-clinical-lg);
+  border-color: rgba(2, 132, 199, 0.4);
+}
+
+/* Badge RNPI verificado con halo */
+.badge-rnpi {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  background-color: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  position: relative;
+}
+
+.badge-rnpi-dot {
+  position: relative;
+  display: flex;
+  height: 0.5rem;
+  width: 0.5rem;
+}
+
+.badge-rnpi-dot span:first-child {
+  position: absolute;
+  display: inline-flex;
+  height: 100%;
+  width: 100%;
+  border-radius: 9999px;
+  background-color: #34d399;
+  opacity: 0.75;
+  animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.badge-rnpi-dot span:last-child {
+  position: relative;
+  display: inline-flex;
+  height: 0.5rem;
+  width: 0.5rem;
+  border-radius: 9999px;
+  background-color: #10b981;
+}
+
+/* Animación ECG para Sala de Espera y Telemetría */
+@keyframes ecg-scan {
+  0% {
+    stroke-dashoffset: 400;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ecg-line {
+  stroke-dasharray: 400;
+  animation: ecg-scan 2.4s linear infinite;
+}
+
+/* Pulso cardíaco latido */
+@keyframes heart-beat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.18);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.12);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+
+.animate-heart-beat {
+  animation: heart-beat 1.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* Badges de Tramos Fonasa */
+.badge-fonasa-a {
+  background-color: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.badge-fonasa-b {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.badge-fonasa-c {
+  background-color: #f3e8ff;
+  color: #6b21a8;
+  border: 1px solid #e9d5ff;
+}
+
+.badge-fonasa-d {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+/* Canvas de firma digital Ley 19.799 */
+.signature-canvas {
+  touch-action: none;
+  background-color: #ffffff;
+  border: 1.5px dashed var(--color-surface-border);
+  border-radius: var(--radius-md);
+  cursor: crosshair;
+}
+
+.signature-canvas:focus-visible {
+  outline: 2px solid var(--color-medical-primary);
+  outline-offset: 2px;
+}
+
+/* Barra de progreso de stepper de agendamiento */
+.stepper-progress-track {
+  height: 4px;
+  background-color: var(--color-surface-muted);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.stepper-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0284c7 0%, #0F766E 100%);
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Timer de bloqueo Redis 10 min */
+.redis-lock-meter {
+  height: 6px;
+  background-color: #e2e8f0;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.redis-lock-fill {
+  height: 100%;
+  transition: width 1s linear, background-color 0.5s ease;
+}
+
+/* Toast hospitalario */
+.toast-medical {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-clinical-lg);
+  border-left-width: 4px;
+  font-size: 0.875rem;
+}
+
+.toast-medical-success {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  border-left-color: #10b981;
+}
+
+.toast-medical-alert {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  border-left-color: #f59e0b;
+}
+
+.toast-medical-urgent {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  border-left-color: #ef4444;
+}
+
+.toast-medical-info {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  border-left-color: #0284c7;
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=MedicApp Red Privada de Aplicación (app_net — 10.0.2.0/24)
+After=network-online.target
+
+[Network]
+NetworkName=medicapp_app_net
+Driver=bridge
+Subnet=10.0.2.0/24
+Gateway=10.0.2.1
+Label=app=medicapp
+Label=zone=app
+
+[Install]
+WantedBy=default.target

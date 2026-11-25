@@ -1,0 +1,4 @@
+id_item,fase,ok,fail,cobertura,valido,nota
+ITEM-01,RED,0,1,0.2,True,Fallo inicial
+ITEM-01,GREEN,1,0,0.88,True,Implementacion minima
+ITEM-01,REFACTOR,1,0,0.92,True,Refactor limpio

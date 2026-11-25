@@ -1,0 +1,25 @@
+[Unit]
+Description=MedicApp Redis 7.2 Locks Atómicos AOF Sync (Red Aislada data_net)
+After=network-online.target data_net-network.service
+Requires=data_net-network.service
+
+[Container]
+ContainerName=medicapp-redis
+Image=docker.io/library/redis:7.2-alpine
+Network=data_net.network
+NoNewPrivileges=true
+EnvironmentFile=%h/.config/medicapp/redis.env
+Volume=/data/redis:/data:Z
+Exec=redis-server --appendonly yes --appendfsync always --maxmemory 512mb --maxmemory-policy noeviction --requirepass ${REDIS_PASSWORD}
+HealthCmd=redis-cli -a "${REDIS_PASSWORD}" ping
+HealthInterval=5s
+HealthTimeout=3s
+HealthRetries=10
+
+[Service]
+Restart=always
+RestartSec=3s
+TimeoutStartSec=30s
+
+[Install]
+WantedBy=default.target

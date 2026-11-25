@@ -1,0 +1,14 @@
+[Unit]
+Description=MedicApp Red DMZ de Borde (dmz_net — 10.0.1.0/24)
+After=network-online.target
+
+[Network]
+NetworkName=medicapp_dmz_net
+Driver=bridge
+Subnet=10.0.1.0/24
+Gateway=10.0.1.1
+Label=app=medicapp
+Label=zone=dmz
+
+[Install]
+WantedBy=default.target

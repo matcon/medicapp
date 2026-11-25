@@ -1,0 +1,15 @@
+[Unit]
+Description=MedicApp Red de Datos Aislada sin Salida a Internet (data_net — 10.0.3.0/24)
+After=network-online.target
+
+[Network]
+NetworkName=medicapp_data_net
+Driver=bridge
+Subnet=10.0.3.0/24
+Internal=true
+Label=app=medicapp
+Label=zone=data
+Label=policy=drop-wan
+
+[Install]
+WantedBy=default.target

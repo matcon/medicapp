@@ -1,0 +1,1553 @@
+openapi: 3.1.0
+info:
+  title: MedicApp API — Plataforma de Telemedicina, Agendamiento Atómico e Interoperabilidad Clínica
+  version: 1.0.0
+  summary: Contrato SDD oficial del núcleo backend Rust (Axum/Tokio) de MedicApp (IACHI SpA, Región de Ñuble, Chile).
+  description: |
+    Especificación OpenAPI 3.1.0 bajo enfoque Specification-Driven Development (SDD) y Arquitectura Hexagonal
+    (Ports & Adapters), consolidada conforme a **ADR-01 (EV3/EV4/Final)**.
+
+    ### Garantías de Seguridad y Cumplimiento Regulatorio (Chile)
+    - **Autenticación y RBAC**: JWT RS256 (expiración 15 min), contraseñas Argon2id, validación de RUT chileno (Módulo 11) y MFA TOTP obligatorio para roles `DOCTOR` y `ADMIN`.
+    - **Agendamiento Atómico (Cero Double-Booking)**: Bloqueo temporal en Redis (`SET slot_key client_id NX PX 600000`, TTL 600 s + liberación Lua) respaldado por índice único parcial ACID `uq_active_provider_slot` en PostgreSQL 15.
+    - **Pagos**: Webhooks de Flow API v2 (Webpay Plus) verificados mediante firma criptográfica HMAC-SHA256 e idempotencia transaccional; arquitectura abierta a validador I-Med.
+    - **Telemedicina WebRTC E2EE**: Señalización unificada en Rust/Tokio (`GET /ws/telemedicine/{room_token}`) y credenciales efímeras STUN/TURN Coturn (DTLS-SRTP).
+    - **Ficha Clínica e Interoperabilidad**: Cifrado AES-256-GCM, hash SHA-256 (`record_hash`), custodia inmutable WORM 15 años en MinIO S3 Object Lock Compliance (Ley 20.584 / D.S. 41) y exportación HL7 FHIR R4 CL Core (Ley 21.668).
+    - **Receta Electrónica**: HL7 FHIR R4 `MedicationRequest` con Firma Electrónica Avanzada PKCS#7/CMS vía HSM (Ley 19.799 / D.S. 58/2020) y control contra doble dispensación.
+    - **Protección de Datos y Ciberseguridad**: Portal ARCO+P con SLA estatutario de 15 días hábiles (Ley 21.719) y bitácora forense inmutable `audit_logs` (Ley 21.663).
+  contact:
+    name: Ingeniería y Arquitectura TI — IACHI SpA
+    email: arquitectura@iachi.cl
+    url: https://medicapp.iachi.cl
+  license:
+    name: Propietaria — Innovación Asistencial y Clínica de Chile SpA (IACHI SpA)
+
+servers:
+  - url: https://api.medicapp.iachi.cl
+    description: Producción (Host Dedicado Podman Rootless + Caddy/Coraza WAF TLS 1.3)
+  - url: https://staging-api.medicapp.iachi.cl
+    description: Staging / Pre-producción (Pruebas k6 PT-01 / PT-02)
+  - url: http://localhost:3000
+    description: Desarrollo local (Backend Rust Axum directo)
+
+tags:
+  - name: Health & Observability
+    description: Sondas de salud Kubernetes/Caddy y métricas Prometheus.
+  - name: Auth
+    description: Registro con validación RUT Módulo 11, login Argon2id/JWT RS256 y MFA TOTP (RF-01).
+  - name: Directory
+    description: Catálogo de especialidades DEIS/FONASA y directorio de médicos habilitados RNPI (RF-05, RF-06).
+  - name: Appointments
+    description: Motor de agendamiento atómico Redis TTL 600s + PostgreSQL ACID (RF-02).
+  - name: Payments
+    description: Integración Flow API v2 (Webpay Plus) con webhooks HMAC-SHA256 e idempotencia (RF-03).
+  - name: Telemedicine
+    description: Credenciales ICE/Coturn y señalización WebRTC E2EE vía Tokio WebSockets (RF-04).
+  - name: Clinical Records
+    description: Consentimiento informado, ficha clínica inmutable WORM D.S. 41 y serialización HL7 FHIR R4 CL Core (RF-08).
+  - name: Prescriptions
+    description: Receta médica electrónica DCI con FEA HSM (Ley 19.799) y dispensación en farmacia (RF-09).
+  - name: Compliance & Audit
+    description: Portal ARCO+P (Ley 21.719) y auditoría forense inmutable (Ley 21.663) (RF-10).
+
+paths:
+  /health/liveness:
+    get:
+      tags: [Health & Observability]
+      operationId: healthLiveness
+      summary: Sonda de vida del proceso Rust/Axum
+      description: Verifica que el binario nativo `medicapp-backend` esté activo y aceptando conexiones HTTP. SLA smoke test <= 5s.
+      responses:
+        '200':
+          description: Proceso activo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+
+  /health/readiness:
+    get:
+      tags: [Health & Observability]
+      operationId: healthReadiness
+      summary: Sonda de disponibilidad de dependencias críticas
+      description: |
+        Verifica conectividad y estado operativo de PostgreSQL 15, Redis 7 (AOF) y MinIO S3 WORM.
+        Utilizada por Caddy cada 5 segundos para balanceo y failover.
+      responses:
+        '200':
+          description: Todas las dependencias operativas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessStatus'
+        '503':
+          description: Alguna dependencia crítica no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessStatus'
+
+  /metrics:
+    get:
+      tags: [Health & Observability]
+      operationId: prometheusMetrics
+      summary: Exposición de métricas Prometheus
+      description: Expone métricas en formato OpenMetrics/Prometheus (latencias HTTP percentiles p95/p99, uso de memoria RSS, colisiones de locks Redis, conexiones SQLx). Acceso restringido a red interna `app_net`.
+      responses:
+        '200':
+          description: Métricas en texto plano formato Prometheus
+          content:
+            text/plain; version=0.0.4:
+              schema:
+                type: string
+                example: |
+                  # HELP http_request_duration_seconds Latencia HTTP del backend Axum
+                  # TYPE http_request_duration_seconds histogram
+                  http_request_duration_seconds_bucket{le="0.085"} 594000
+
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      operationId: registerUser
+      summary: Registrar nuevo usuario (Paciente, Médico o Administrador)
+      description: Valida RUT chileno mediante algoritmo Módulo 11, cifra contraseña con Argon2id y registra el usuario en PostgreSQL. Los médicos requieren inscripción RNPI vigente (Ley 21.541).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Usuario registrado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: loginUser
+      summary: Autenticar usuario y emitir JWT RS256
+      description: Verifica credenciales (email o RUT + contraseña Argon2id). Si el usuario tiene 2FA TOTP habilitado (obligatorio para `DOCTOR` y `ADMIN`), exige `totp_code`. Emite token JWT RS256 con expiración de 15 minutos.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Autenticación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/auth/totp/setup:
+    post:
+      tags: [Auth]
+      operationId: setupTotp
+      summary: Configurar autenticación multifactor (2FA TOTP)
+      description: Genera secreto TOTP (RFC 6238) y URI `otpauth://` para aplicaciones autenticadoras. Obligatorio para facultativos (`DOCTOR`) y administradores (`ADMIN`).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Secreto TOTP y URI QR generados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotpSetupResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: Obtener perfil del usuario autenticado
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Perfil del usuario autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/specialties:
+    get:
+      tags: [Directory]
+      operationId: listSpecialties
+      summary: Listar especialidades médicas estandarizadas (DEIS/FONASA)
+      responses:
+        '200':
+          description: Catálogo de especialidades médicas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Specialty'
+
+  /api/v1/doctors:
+    get:
+      tags: [Directory]
+      operationId: searchDoctors
+      summary: Buscar médicos especialistas acreditados RNPI
+      description: Búsqueda optimizada con índice GIN `pg_trgm` (< 20 ms) filtrando por especialidad, modalidad telemedicina, arancel máximo y texto libre. Solo retorna facultativos activos con `rnpi_registration` validado.
+      parameters:
+        - name: specialty_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          description: Búsqueda difusa por especialidad o nombre
+          schema:
+            type: string
+            maxLength: 100
+        - name: telemedicine_enabled
+          in: query
+          schema:
+            type: boolean
+        - name: max_copay_clp
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: Lista de médicos disponibles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProviderSummary'
+
+  /api/v1/doctors/{provider_id}/slots:
+    get:
+      tags: [Directory]
+      operationId: getDoctorSlots
+      summary: Consultar bloques horarios disponibles de un médico
+      description: Retorna bloques disponibles para la fecha o rango solicitado, excluyendo cupos confirmados en PostgreSQL y cupos con lock activo en Redis.
+      parameters:
+        - name: provider_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Bloques horarios con estado de disponibilidad
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimeSlot'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/appointments/lock:
+    post:
+      tags: [Appointments]
+      operationId: lockAppointmentSlot
+      summary: Adquirir bloqueo atómico temporal de un cupo médico (TTL 600 s)
+      description: |
+        Ejecuta el algoritmo de agendamiento atómico en dos capas (ADR-01):
+        1. Adquiere lock en Redis mediante `SET lock:provider:{provider_id}:slot:{slot_start_ts} {patient_id} NX PX 600000` (TTL 10 minutos).
+        2. Inserta cita en PostgreSQL con `status = 'RESERVED'` y `payment_status = 'PENDING'` protegido por el índice único parcial `uq_active_provider_slot`.
+        3. Genera orden de pago en Flow API v2 (Webpay Plus) retornando `payment_url` y `lock_expires_at`.
+
+        Ante cualquier contención concurrente (100+ hilos simultáneos sobre el mismo slot), exactamente 1 solicitud retorna `200 OK` y las restantes retornan `409 Conflict`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LockSlotRequest'
+      responses:
+        '200':
+          description: Bloqueo atómico concedido y orden de pago iniciada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LockSlotResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Conflicto — El bloque horario ya fue reservado o bloqueado por otro paciente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: SLOT_ALREADY_LOCKED
+                message: El bloque horario seleccionado ya se encuentra reservado por otro paciente.
+                trace_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+
+  /api/v1/appointments:
+    get:
+      tags: [Appointments]
+      operationId: listAppointments
+      summary: Listar citas del paciente o médico autenticado
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AppointmentStatus'
+      responses:
+        '200':
+          description: Listado de citas asociadas al actor autenticado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/payments/webhook:
+    post:
+      tags: [Payments]
+      operationId: handleFlowPaymentWebhook
+      summary: Recibir notificación asíncrona de pago Flow API v2 (HMAC-SHA256)
+      description: |
+        Webhook invocado por Flow S.A. (Webpay Plus) al concluir una transacción de copago.
+        - Valida firma criptográfica `X-Flow-Signature` (HMAC-SHA256 en tiempo constante).
+        - Garantiza idempotencia por `flow_order_id` / `token`.
+        - Confirma cita en PostgreSQL (`status='CONFIRMED'`, `payment_status='PAID'`), genera `webrtc_room_token` y libera el lock en Redis mediante script atómico Lua.
+        - **Defensa ante webhook tardío (TC-01b)**: si el TTL expiró y otro paciente confirmó el bloque, PostgreSQL lanza SQLSTATE `23505` (`uq_active_provider_slot`), el backend ejecuta rollback y gatilla compensación automática (`payment_status='REFUNDED'`).
+      parameters:
+        - name: X-Flow-Signature
+          in: header
+          required: true
+          description: Firma HMAC-SHA256 hexadecimal del payload ordenada alfabéticamente según especificación Flow API v2.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowWebhookPayload'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FlowWebhookPayload'
+      responses:
+        '200':
+          description: Webhook procesado (confirmado, idempotente o compensado con reembolso)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookAckResponse'
+        '401':
+          description: Firma HMAC-SHA256 inválida o ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/telemedicine/{appointment_id}/ice-servers:
+    get:
+      tags: [Telemedicine]
+      operationId: getIceServers
+      summary: Obtener credenciales efímeras STUN/TURN (Coturn) para WebRTC
+      description: Genera credenciales temporales HMAC-SHA1 (RFC 8489 / TURN REST API) para el servidor Coturn en `dmz_net` (TCP/UDP 3478, relay UDP 49152-49500) y retorna `room_token` para la señalización WebSocket.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: appointment_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Configuración ICE/STUN/TURN y parámetros de sala WebRTC
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IceServersResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /ws/telemedicine/{room_token}:
+    get:
+      tags: [Telemedicine]
+      operationId: telemedicineSignalingWs
+      summary: Canal WebSocket (WSS) unificado en Rust/Tokio para señalización WebRTC E2EE
+      description: |
+        Endpoint de actualización HTTP -> WebSocket (`Upgrade: websocket`, `Connection: Upgrade`) servido directamente por el binario Rust/Axum sobre Tokio (eliminando el runtime secundario Python/FastAPI según ADR-01).
+
+        ### Autenticación
+        - Requiere JWT RS256 válido vía cabecera `Authorization: Bearer <token>` o parámetro de consulta `?token=<jwt>` y validación de pertenencia a la cita asociada a `room_token` en estado `CONFIRMED`.
+
+        ### Protocolo de Mensajes JSON (Señalización SDP/ICE)
+        - `{"type": "waiting_room_join", "role": "PATIENT" | "DOCTOR"}` — Ingreso a sala de espera virtual.
+        - `{"type": "admit_patient", "appointment_id": "<uuid>"}` — Solo `DOCTOR`: admite al paciente e inicia negociación P2P.
+        - `{"type": "sdp_offer", "sdp": "..."}` — Oferta SDP WebRTC (DTLS-SRTP obligatorio).
+        - `{"type": "sdp_answer", "sdp": "..."}` — Respuesta SDP WebRTC.
+        - `{"type": "ice_candidate", "candidate": "...", "sdpMid": "...", "sdpMLineIndex": 0}` — Intercambio de candidatos ICE.
+        - `{"type": "session_end", "reason": "completed"}` — Cierre ordenado con registro forense en `audit_logs` (sin grabación de audio/video).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: room_token
+          in: path
+          required: true
+          description: Token criptográfico de sala emitido tras confirmar el pago de la cita.
+          schema:
+            type: string
+            maxLength: 128
+        - name: Upgrade
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: [websocket]
+        - name: Connection
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: [Upgrade]
+      responses:
+        '101':
+          description: Switching Protocols — Conexión WebSocket establecida
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/consents:
+    post:
+      tags: [Clinical Records]
+      operationId: createInformedConsent
+      summary: Registrar firma electrónica de consentimiento informado
+      description: Registra consentimiento informado previo a la teleconsulta (Leyes 20.584, 21.541 y 21.719) sellado con hash SHA-256, dirección IP del paciente y estampa UTC.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InformedConsentRequest'
+      responses:
+        '201':
+          description: Consentimiento informado registrado e inmutabilizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InformedConsent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/clinical-records:
+    post:
+      tags: [Clinical Records]
+      operationId: createClinicalRecord
+      summary: Crear ficha clínica inmutable con cifrado AES-256-GCM y custodia WORM 15 años
+      description: |
+        Solo accesible por rol `DOCTOR` asignado a la cita (TC-02):
+        1. Construye representación canónica de la atención (anamnesis, examen físico, diagnóstico CIE-10, indicaciones).
+        2. Calcula digest `record_hash` (SHA-256 hex 64 chars) y firma digital CMS/PKCS#7 vía HSM FEA.
+        3. Cifra contenido clínico en reposo con AES-256-GCM (`enc_key_id`).
+        4. Persiste en PostgreSQL (`medical_records`, protegida por trigger `prevent_medical_record_tampering` SQLSTATE `P0001`) y archiva objeto en MinIO S3 con Object Lock modo `COMPLIANCE` a 15 años (D.S. 41).
+        5. Registra evento en `audit_logs`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClinicalRecordRequest'
+      responses:
+        '201':
+          description: Ficha clínica creada, firmada y archivada en WORM
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalRecord'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/clinical-records/{id}:
+    get:
+      tags: [Clinical Records]
+      operationId: getClinicalRecord
+      summary: Consultar ficha clínica descifrada con registro de auditoría forense
+      description: Permite acceso únicamente al paciente titular, al médico suscriptor o a un auditor autorizado. Cada lectura genera un registro inmutable en `audit_logs` (Ley 21.663 / Ley 20.584).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ficha clínica verificada contra `record_hash`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalRecord'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/clinical-records/{id}/fhir:
+    get:
+      tags: [Clinical Records]
+      operationId: exportClinicalRecordFhir
+      summary: Exportar ficha clínica como Bundle HL7 FHIR R4 (Perfil CL Core)
+      description: Serializa la atención clínica a un Bundle `document`/`collection` conforme a HL7 FHIR R4 y perfil chileno CL Core (`Patient`, `Practitioner`, `Encounter`, `Condition` CIE-10, `MedicationRequest`) según Ley 21.668.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Bundle HL7 FHIR R4 CL Core en JSON
+          content:
+            application/fhir+json:
+              schema:
+                $ref: '#/components/schemas/FhirBundle'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FhirBundle'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/prescriptions:
+    post:
+      tags: [Prescriptions]
+      operationId: createPrescription
+      summary: Emitir receta médica electrónica DCI con FEA HSM (Ley 19.799)
+      description: Genera Bundle HL7 FHIR R4 `MedicationRequest` en Denominación Común Internacional (DCI), estampa Firma Electrónica Avanzada (PKCS#7/CMS vía HSM con sello de tiempo TSA), archiva en MinIO WORM y genera URL QR de verificación pública en farmacias.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePrescriptionRequest'
+      responses:
+        '201':
+          description: Receta emitida y firmada con FEA
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prescription'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/prescriptions/verify/{id}:
+    get:
+      tags: [Prescriptions]
+      operationId: verifyPrescription
+      summary: Verificar autenticidad y vigencia de receta electrónica vía QR (Farmacias)
+      description: Endpoint público de consulta rápida para farmacias (UC-08). Valida firma criptográfica PKCS#7/CMS, vigencia (`valid_until`) y estado (`ACTIVE`, `DISPENSED`, `EXPIRED`) sin exponer datos sensibles innecesarios de anamnesis.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Resultado de verificación criptográfica y estado de dispensación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionVerificationResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/prescriptions/{id}/dispense:
+    post:
+      tags: [Prescriptions]
+      operationId: dispensePrescription
+      summary: Marcar receta electrónica como dispensada en farmacia (Anti doble dispensación)
+      description: Transiciona atómicamente el estado de la receta de `ACTIVE` a `DISPENSED` evitando doble dispensación (D.S. 58/2020 MINSAL). Registra evento forense en `audit_logs`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DispensePrescriptionRequest'
+      responses:
+        '200':
+          description: Receta marcada como dispensada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prescription'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: La receta ya fue dispensada previamente o se encuentra expirada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/arco:
+    get:
+      tags: [Compliance & Audit]
+      operationId: listArcoRequests
+      summary: Listar solicitudes ARCO+P (Ley 21.719)
+      description: Retorna solicitudes del titular autenticado o el backlog completo para rol `ADMIN`/DPO con cálculo de vencimiento estatutario (15 días hábiles).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Listado de tickets ARCO+P
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArcoRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Compliance & Audit]
+      operationId: createArcoRequest
+      summary: Ingresar nueva solicitud de derechos ARCO+P (Acceso, Rectificación, Cancelación, Oposición, Portabilidad)
+      description: Emite ticket numerado con fecha límite de 15 días hábiles conforme al Art. 16 de la Ley N° 21.719 y notifica al DPO.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateArcoRequest'
+      responses:
+        '201':
+          description: Solicitud ARCO+P registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArcoRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/arco/{id}/export:
+    get:
+      tags: [Compliance & Audit]
+      operationId: exportArcoPortability
+      summary: Exportar expediente portable del titular (Derecho de Portabilidad Ley 21.719)
+      description: Genera paquete JSON estructurado (incluyendo recursos HL7 FHIR R4 CL Core) con datos personales, citas, consentimientos, fichas clínicas y recetas del titular para cumplimiento del derecho de portabilidad.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Expediente portable en JSON firmado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArcoExportBundle'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/audit-logs:
+    get:
+      tags: [Compliance & Audit]
+      operationId: listAuditLogs
+      summary: Consultar pista de auditoría forense inmutable (Ley 21.663)
+      description: Solo accesible para rol `ADMIN`/Auditor. Permite filtrar registros inmutables (`audit_logs`) protegidos contra UPDATE/DELETE por trigger SQL y verificables mediante `payload_hash` SHA-256 para reportes al CSIRT/ANCI.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: actor_user_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: action
+          in: query
+          schema:
+            type: string
+            example: ACCESS_RECORD
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 50
+      responses:
+        '200':
+          description: Registros forenses de auditoría
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditLogEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token JWT firmado con RS256 (expiración 15 minutos) obtenido en `/api/v1/auth/login`.
+
+  responses:
+    BadRequest:
+      description: Error de validación de esquema o regla de negocio (ej. RUT Módulo 11 inválido)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: No autenticado — Token JWT ausente, expirado o firma inválida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Acceso denegado por política RBAC o propiedad de recurso (OWASP A01)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Conflicto de estado o violación de unicidad
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: Límite de tasa excedido (Rate Limiting Redis / WAF)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: INVALID_RUT
+        message:
+          type: string
+          example: El RUT ingresado no cumple el dígito verificador Módulo 11.
+        trace_id:
+          type: string
+          format: uuid
+
+    HealthStatus:
+      type: object
+      required: [status, service, version, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        service:
+          type: string
+          example: medicapp-backend
+        version:
+          type: string
+          example: 1.0.0
+        timestamp:
+          type: string
+          format: date-time
+
+    ReadinessStatus:
+      type: object
+      required: [status, checks, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [ready, degraded]
+        checks:
+          type: object
+          required: [postgres, redis, minio]
+          properties:
+            postgres:
+              type: string
+              enum: [up, down]
+            redis:
+              type: string
+              enum: [up, down]
+            minio:
+              type: string
+              enum: [up, down]
+        timestamp:
+          type: string
+          format: date-time
+
+    UserRole:
+      type: string
+      enum: [PATIENT, DOCTOR, ADMIN]
+
+    RegisterRequest:
+      type: object
+      required: [rut, first_name, last_name, email, password, role]
+      properties:
+        rut:
+          type: string
+          pattern: '^[0-9]{7,8}-[0-9kK]{1}$'
+          example: '18456789-K'
+        first_name:
+          type: string
+          minLength: 2
+          maxLength: 100
+        last_name:
+          type: string
+          minLength: 2
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        password:
+          type: string
+          minLength: 12
+          description: Contraseña en texto plano sobre TLS 1.3; almacenada exclusivamente como hash Argon2id.
+        role:
+          $ref: '#/components/schemas/UserRole'
+        rnpi_registration:
+          type: string
+          maxLength: 50
+          description: Obligatorio cuando role = DOCTOR (Ley 21.541).
+        specialty_id:
+          type: string
+          format: uuid
+          description: Obligatorio cuando role = DOCTOR.
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        totp_code:
+          type: string
+          pattern: '^[0-9]{6}$'
+          description: Código TOTP de 6 dígitos (requerido si 2FA está activo).
+
+    AuthResponse:
+      type: object
+      required: [access_token, token_type, expires_in, user]
+      properties:
+        access_token:
+          type: string
+          description: JWT RS256 firmado.
+        token_type:
+          type: string
+          enum: [Bearer]
+        expires_in:
+          type: integer
+          example: 900
+        user:
+          $ref: '#/components/schemas/UserProfile'
+
+    TotpSetupResponse:
+      type: object
+      required: [secret_base32, otpauth_uri]
+      properties:
+        secret_base32:
+          type: string
+        otpauth_uri:
+          type: string
+          format: uri
+          example: otpauth://totp/MedicApp:dra.gonzalez@iachi.cl?secret=JBSWY3DPEHPK3PXP&issuer=MedicApp
+
+    UserProfile:
+      type: object
+      required: [id, rut, first_name, last_name, email, role, active, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        rut:
+          type: string
+          pattern: '^[0-9]{7,8}-[0-9kK]{1}$'
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/UserRole'
+        active:
+          type: boolean
+        is_2fa_enabled:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    Specialty:
+      type: object
+      required: [id, name, code_deis]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Medicina Interna
+        code_deis:
+          type: string
+          example: DEIS-0102
+
+    ProviderSummary:
+      type: object
+      required: [id, user_id, full_name, rnpi_registration, specialty, telemedicine_enabled]
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        rnpi_registration:
+          type: string
+        specialty:
+          $ref: '#/components/schemas/Specialty'
+        telemedicine_enabled:
+          type: boolean
+        copay_amount_clp:
+          type: number
+          format: double
+          example: 25000
+
+    TimeSlot:
+      type: object
+      required: [slot_start, slot_end, available]
+      properties:
+        slot_start:
+          type: string
+          format: date-time
+        slot_end:
+          type: string
+          format: date-time
+        available:
+          type: boolean
+        locked:
+          type: boolean
+
+    AppointmentStatus:
+      type: string
+      enum: [RESERVED, CONFIRMED, CANCELLED, COMPLETED]
+
+    PaymentStatus:
+      type: string
+      enum: [PENDING, PAID, REFUNDED]
+
+    LockSlotRequest:
+      type: object
+      required: [provider_id, slot_start, slot_end]
+      properties:
+        provider_id:
+          type: string
+          format: uuid
+        slot_start:
+          type: string
+          format: date-time
+        slot_end:
+          type: string
+          format: date-time
+
+    LockSlotResponse:
+      type: object
+      required: [appointment_id, status, payment_status, lock_ttl_seconds, lock_expires_at, payment_url]
+      properties:
+        appointment_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/AppointmentStatus'
+        payment_status:
+          $ref: '#/components/schemas/PaymentStatus'
+        copay_amount:
+          type: number
+          format: double
+        lock_ttl_seconds:
+          type: integer
+          example: 600
+        lock_expires_at:
+          type: string
+          format: date-time
+        payment_url:
+          type: string
+          format: uri
+          description: URL de redirección a Flow API v2 (Webpay Plus).
+
+    Appointment:
+      type: object
+      required: [id, patient_id, provider_id, slot_start, slot_end, status, payment_status, copay_amount, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        provider_id:
+          type: string
+          format: uuid
+        slot_start:
+          type: string
+          format: date-time
+        slot_end:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/AppointmentStatus'
+        payment_status:
+          $ref: '#/components/schemas/PaymentStatus'
+        copay_amount:
+          type: number
+          format: double
+        webrtc_room_token:
+          type: [string, 'null']
+          maxLength: 128
+        created_at:
+          type: string
+          format: date-time
+
+    FlowWebhookPayload:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          description: Token de orden emitido por Flow API v2.
+        flow_order:
+          type: integer
+        commerce_order:
+          type: string
+          format: uuid
+          description: Corresponde a `appointment_id`.
+        status:
+          type: integer
+          description: '1=Pendiente, 2=Pagada, 3=Rechazada, 4=Anulada'
+        amount:
+          type: number
+          format: double
+
+    WebhookAckResponse:
+      type: object
+      required: [received, appointment_id, payment_status, action_taken]
+      properties:
+        received:
+          type: boolean
+        appointment_id:
+          type: string
+          format: uuid
+        payment_status:
+          $ref: '#/components/schemas/PaymentStatus'
+        action_taken:
+          type: string
+          enum: [CONFIRMED, IDEMPOTENT_SKIP, COMPENSATED_REFUND, REJECTED]
+
+    IceServersResponse:
+      type: object
+      required: [appointment_id, room_token, ws_signaling_url, ice_servers, ttl_seconds]
+      properties:
+        appointment_id:
+          type: string
+          format: uuid
+        room_token:
+          type: string
+        ws_signaling_url:
+          type: string
+          format: uri
+          example: wss://api.medicapp.iachi.cl/ws/telemedicine/rt_8f9a2b...
+        ttl_seconds:
+          type: integer
+          example: 3600
+        ice_servers:
+          type: array
+          items:
+            type: object
+            required: [urls]
+            properties:
+              urls:
+                type: array
+                items:
+                  type: string
+              username:
+                type: string
+              credential:
+                type: string
+
+    InformedConsentRequest:
+      type: object
+      required: [appointment_id, consent_version, accepted]
+      properties:
+        appointment_id:
+          type: string
+          format: uuid
+        consent_version:
+          type: string
+          example: 'v1.0-telemedicina-cl-2026'
+        accepted:
+          type: boolean
+          const: true
+
+    InformedConsent:
+      type: object
+      required: [id, appointment_id, patient_id, consent_version, consent_hash, ip_address, signed_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        appointment_id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        consent_version:
+          type: string
+        consent_hash:
+          type: string
+          minLength: 64
+          maxLength: 64
+        ip_address:
+          type: string
+        signed_at:
+          type: string
+          format: date-time
+
+    CreateClinicalRecordRequest:
+      type: object
+      required: [appointment_id, anamnesis, cie10_code, indications]
+      properties:
+        appointment_id:
+          type: string
+          format: uuid
+        anamnesis:
+          type: string
+          minLength: 10
+        physical_exam:
+          type: [string, 'null']
+        cie10_code:
+          type: string
+          maxLength: 10
+          example: J06.9
+        indications:
+          type: string
+          minLength: 5
+        fea_pin_otp:
+          type: string
+          description: OTP/PIN transitorio para autorizar firma PKCS#11 en HSM (no se persiste).
+
+    ClinicalRecord:
+      type: object
+      required:
+        - id
+        - appointment_id
+        - patient_id
+        - provider_id
+        - anamnesis
+        - cie10_code
+        - indications
+        - record_hash
+        - worm_object_key
+        - enc_key_id
+        - registered_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        appointment_id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        provider_id:
+          type: string
+          format: uuid
+        anamnesis:
+          type: string
+        physical_exam:
+          type: [string, 'null']
+        cie10_code:
+          type: string
+        indications:
+          type: string
+        record_hash:
+          type: string
+          minLength: 64
+          maxLength: 64
+          description: Hash SHA-256 canónico inmutable.
+        signature_cert_serial:
+          type: [string, 'null']
+        worm_object_key:
+          type: string
+          description: Clave de objeto inmutable en MinIO S3 Object Lock Compliance (15 años).
+        worm_object_version_id:
+          type: [string, 'null']
+        enc_key_id:
+          type: string
+        registered_at:
+          type: string
+          format: date-time
+
+    FhirBundle:
+      type: object
+      required: [resourceType, id, type, timestamp, entry]
+      properties:
+        resourceType:
+          type: string
+          enum: [Bundle]
+        id:
+          type: string
+        meta:
+          type: object
+          properties:
+            profile:
+              type: array
+              items:
+                type: string
+              example: ['https://hl7chile.cl/fhir/ig/clcore/StructureDefinition/CorePacienteCl']
+        type:
+          type: string
+          enum: [document, collection]
+        timestamp:
+          type: string
+          format: date-time
+        entry:
+          type: array
+          items:
+            type: object
+            properties:
+              fullUrl:
+                type: string
+              resource:
+                type: object
+                additionalProperties: true
+
+    CreatePrescriptionRequest:
+      type: object
+      required: [record_id, medication_name, dosage_instructions, valid_until]
+      properties:
+        record_id:
+          type: string
+          format: uuid
+        medication_name:
+          type: string
+          maxLength: 200
+          description: Denominación Común Internacional (DCI) validada contra Vademécum MINSAL.
+        dosage_instructions:
+          type: string
+        valid_until:
+          type: string
+          format: date
+        fea_pin_otp:
+          type: string
+
+    PrescriptionStatus:
+      type: string
+      enum: [ACTIVE, DISPENSED, EXPIRED]
+
+    Prescription:
+      type: object
+      required:
+        - id
+        - record_id
+        - medication_name
+        - dosage_instructions
+        - fhir_bundle
+        - fea_signature_b64
+        - fea_cert_serial
+        - validation_qr_url
+        - valid_until
+        - status
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        record_id:
+          type: string
+          format: uuid
+        medication_name:
+          type: string
+        dosage_instructions:
+          type: string
+        fhir_bundle:
+          type: object
+          additionalProperties: true
+          description: Recurso HL7 FHIR R4 MedicationRequest canónico.
+        fea_signature_b64:
+          type: string
+          description: Firma Electrónica Avanzada PKCS#7 / CMS en Base64 (Ley 19.799).
+        fea_cert_serial:
+          type: string
+        validation_qr_url:
+          type: string
+          format: uri
+        valid_until:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/PrescriptionStatus'
+        created_at:
+          type: string
+          format: date-time
+
+    PrescriptionVerificationResponse:
+      type: object
+      required: [prescription_id, valid, status, medication_name, valid_until, fea_cert_serial, provider_rnpi]
+      properties:
+        prescription_id:
+          type: string
+          format: uuid
+        valid:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/PrescriptionStatus'
+        medication_name:
+          type: string
+        dosage_instructions:
+          type: string
+        valid_until:
+          type: string
+          format: date
+        fea_cert_serial:
+          type: string
+        provider_rnpi:
+          type: string
+        verified_at:
+          type: string
+          format: date-time
+
+    DispensePrescriptionRequest:
+      type: object
+      required: [pharmacy_rut, pharmacist_rut]
+      properties:
+        pharmacy_rut:
+          type: string
+          pattern: '^[0-9]{7,8}-[0-9kK]{1}$'
+        pharmacist_rut:
+          type: string
+          pattern: '^[0-9]{7,8}-[0-9kK]{1}$'
+        notes:
+          type: string
+          maxLength: 500
+
+    ArcoRightType:
+      type: string
+      enum: [ACCESS, RECTIFICATION, CANCELLATION, OPPOSITION, PORTABILITY]
+
+    CreateArcoRequest:
+      type: object
+      required: [right_type, details]
+      properties:
+        right_type:
+          $ref: '#/components/schemas/ArcoRightType'
+        details:
+          type: string
+          minLength: 10
+          maxLength: 2000
+
+    ArcoRequest:
+      type: object
+      required: [id, ticket_code, user_id, right_type, status, due_business_date, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticket_code:
+          type: string
+          example: ARCO-2026-00042
+        user_id:
+          type: string
+          format: uuid
+        right_type:
+          $ref: '#/components/schemas/ArcoRightType'
+        details:
+          type: string
+        status:
+          type: string
+          enum: [OPEN, IN_REVIEW, RESOLVED, REJECTED]
+        due_business_date:
+          type: string
+          format: date
+          description: Vencimiento fatal de 15 días hábiles conforme Art. 16 Ley 21.719.
+        created_at:
+          type: string
+          format: date-time
+
+    ArcoExportBundle:
+      type: object
+      required: [request_id, exported_at, sha256_checksum, patient_profile, appointments, clinical_records_fhir, prescriptions]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+        exported_at:
+          type: string
+          format: date-time
+        sha256_checksum:
+          type: string
+          minLength: 64
+          maxLength: 64
+        patient_profile:
+          $ref: '#/components/schemas/UserProfile'
+        appointments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Appointment'
+        clinical_records_fhir:
+          type: array
+          items:
+            $ref: '#/components/schemas/FhirBundle'
+        prescriptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Prescription'
+
+    AuditLogEntry:
+      type: object
+      required: [id, actor_user_id, action, resource_affected, ip_address, payload_hash, timestamp]
+      properties:
+        id:
+          type: string
+          format: uuid
+        actor_user_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          example: ACCESS_RECORD
+        resource_affected:
+          type: string
+          example: medical_records
+        ip_address:
+          type: string
+          example: 190.161.42.10
+        payload_delta:
+          type: [object, 'null']
+          additionalProperties: true
+        payload_hash:
+          type: string
+          minLength: 64
+          maxLength: 64
+        timestamp:
+          type: string
+          format: date-time

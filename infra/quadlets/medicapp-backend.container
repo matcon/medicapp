@@ -1,0 +1,32 @@
+[Unit]
+Description=MedicApp Backend — Núcleo Hexagonal Rust Axum/Tokio (ADR-01)
+After=network-online.target app_net-network.service data_net-network.service medicapp-postgres.service medicapp-redis.service medicapp-minio.service
+Requires=medicapp-postgres.service medicapp-redis.service medicapp-minio.service
+
+[Container]
+ContainerName=medicapp-backend
+Image=localhost/medicapp-backend:1.0.0
+Network=app_net.network
+Network=data_net.network
+User=1001:1001
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,size=64m
+NoNewPrivileges=true
+DropCapability=ALL
+EnvironmentFile=%h/.config/medicapp/backend.env
+Environment=APP_HOST=0.0.0.0
+Environment=APP_PORT=3000
+Environment=REDIS_LOCK_TTL_MS=600000
+Environment=JWT_TTL_SECONDS=900
+SecurityLabelType=container_t
+AutoUpdate=local
+
+[Service]
+Restart=always
+RestartSec=3s
+TimeoutStartSec=30s
+MemoryMax=256M
+MemoryHigh=150M
+
+[Install]
+WantedBy=default.target

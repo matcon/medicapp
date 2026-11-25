@@ -1,0 +1,108 @@
+# =============================================================================
+# MedicApp (IACHI SpA) — Caddy 2.7 + Coraza WAF (OWASP CRS v4)
+# Terminación TLS 1.3, cabeceras de seguridad HSTS/CSP y healthchecks cada 5s
+# =============================================================================
+
+{
+	order coraza_waf first
+	email arquitectura@iachi.cl
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.medicapp.iachi.cl wss://api.medicapp.iachi.cl; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=(), payment=(self)"
+		-Server
+	}
+}
+
+(coraza_owasp_crs) {
+	coraza_waf {
+		load_owasp_crs
+		directives `
+			SecRuleEngine On
+			SecRequestBodyAccess On
+			SecRequestBodyLimit 10485760
+			SecRequestBodyNoFilesLimit 131072
+			SecResponseBodyAccess Off
+			SecAuditEngine RelevantOnly
+			SecAuditLogRelevantStatus "^(?:5|4(?!04))"
+			SecAuditLogFormat JSON
+			Include @coraza.conf-recommended
+			Include @crs-setup.conf.example
+			Include @owasp_crs/*.conf
+		`
+	}
+}
+
+# --- API REST + Señalización WebRTC WSS (Backend Rust Axum:3000) ---
+api.medicapp.iachi.cl {
+	tls {
+		protocols tls1.3
+	}
+
+	import security_headers
+	import coraza_owasp_crs
+
+	# Bloquear acceso externo al endpoint de métricas Prometheus
+	@metrics path /metrics
+	respond @metrics 403
+
+	# Proxy para señalización WebSocket WebRTC (Tokio WSS)
+	@ws {
+		path /ws/telemedicine/*
+		header Connection *Upgrade*
+		header Upgrade websocket
+	}
+	handle @ws {
+		reverse_proxy medicapp-backend:3000 {
+			health_uri /health/readiness
+			health_interval 5s
+			health_timeout 3s
+			health_status 200
+			fail_duration 15s
+			max_fails 2
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	# Proxy REST API v1 y sondas de salud
+	handle {
+		reverse_proxy medicapp-backend:3000 {
+			health_uri /health/readiness
+			health_interval 5s
+			health_timeout 3s
+			health_status 200
+			fail_duration 15s
+			max_fails 2
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+}
+
+# --- Portal Web / PWA (Frontend Next.js Standalone:3001) ---
+medicapp.iachi.cl {
+	tls {
+		protocols tls1.3
+	}
+
+	import security_headers
+	import coraza_owasp_crs
+
+	reverse_proxy medicapp-frontend:3001 {
+		health_uri /
+		health_interval 5s
+		health_timeout 3s
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

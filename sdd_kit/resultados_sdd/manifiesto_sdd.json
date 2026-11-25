@@ -1,0 +1,10 @@
+{
+  "proyecto": "MedicApp",
+  "modo": "nuevo",
+  "version": "v1",
+  "veredicto": "APROBADO",
+  "aprobados": 6,
+  "total": 6,
+  "avisos_ambiguedad": [],
+  "timestamp_utc": "2026-11-23T14:02:04.826118+00:00"
+}

@@ -1,0 +1,26 @@
+[Unit]
+Description=MedicApp PostgreSQL 15.4 ACID (Red Aislada data_net)
+After=network-online.target data_net-network.service
+Requires=data_net-network.service
+
+[Container]
+ContainerName=medicapp-postgres
+Image=docker.io/library/postgres:15.4-alpine
+Network=data_net.network
+NoNewPrivileges=true
+EnvironmentFile=%h/.config/medicapp/postgres.env
+Environment=PGDATA=/var/lib/postgresql/data/pgdata
+Volume=/data/postgres:/var/lib/postgresql/data:Z
+Volume=%h/medicapp_sdd/backend/migrations:/docker-entrypoint-initdb.d:ro,Z
+HealthCmd=pg_isready -U medicapp -d medicapp
+HealthInterval=5s
+HealthTimeout=3s
+HealthRetries=10
+
+[Service]
+Restart=always
+RestartSec=5s
+TimeoutStartSec=60s
+
+[Install]
+WantedBy=default.target

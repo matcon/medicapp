@@ -1,0 +1,56 @@
+# =============================================================================
+# MedicApp (.gitignore)
+# =============================================================================
+
+# --- Entornos y Secretos Criptográficos (Seguridad y Compliance) ---
+*.env
+*.env.local
+*.env.development.local
+*.env.test.local
+*.env.production.local
+!*.env.example
+!*.env.local.example
+!*.env.template
+*.pem
+backend/keys/*.pem
+
+# --- Rust & Cargo ---
+/backend/target/
+target/
+**/*.rs.bk
+
+# --- Node.js & Next.js ---
+node_modules/
+/frontend/node_modules/
+.next/
+/frontend/.next/
+/frontend/dist_standalone/
+dist_standalone/
+.turbo/
+
+# --- Logs y Artefactos Temporales ---
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# --- Testing y QA ---
+qa/k6/reports/
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/playwright/.cache/
+
+# --- Scratch y Caché Local ---
+scratch/
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

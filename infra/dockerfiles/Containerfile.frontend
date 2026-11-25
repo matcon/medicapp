@@ -1,0 +1,59 @@
+# syntax=docker/dockerfile:1.7
+# =============================================================================
+# MedicApp Frontend — Multi-stage Node 20 -> Next.js Standalone (UID 1001)
+# ADR-01: TypeScript 5.x + Next.js 14 + Tailwind CSS (WCAG 2.1 AA)
+# =============================================================================
+
+# --- Stage 1: Dependencies ---
+FROM docker.io/library/node:20-alpine AS deps
+
+WORKDIR /app
+RUN apk add --no-cache libc6-compat
+
+COPY frontend/package.json frontend/package-lock.json* frontend/pnpm-lock.yaml* ./
+RUN if [ -f package-lock.json ]; then npm ci; \
+    elif [ -f pnpm-lock.yaml ]; then corepack enable && pnpm install --frozen-lockfile; \
+    else npm install; fi
+
+# --- Stage 2: Builder ---
+FROM docker.io/library/node:20-alpine AS builder
+
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY frontend/ ./
+
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV NODE_ENV=production
+
+RUN npm run build
+
+# --- Stage 3: Runtime Standalone Non-Root (UID 1001) ---
+FROM docker.io/library/node:20-alpine AS runtime
+
+LABEL org.opencontainers.image.title="medicapp-frontend" \
+      org.opencontainers.image.vendor="IACHI SpA (Región de Ñuble, Chile)" \
+      org.opencontainers.image.description="Portal Web/PWA Next.js 14 WCAG 2.1 AA — MedicApp" \
+      org.opencontainers.image.version="1.0.0"
+
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    HOSTNAME=0.0.0.0 \
+    PORT=3001
+
+RUN addgroup --system --gid 1001 medicapp \
+    && adduser --system --uid 1001 --ingroup medicapp medicapp
+
+COPY --from=builder --chown=1001:1001 /app/public ./public
+COPY --from=builder --chown=1001:1001 /app/.next/standalone ./
+COPY --from=builder --chown=1001:1001 /app/.next/static ./.next/static
+
+USER 1001:1001
+
+EXPOSE 3001
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3001/ >/dev/null 2>&1 || exit 1
+
+CMD ["node", "server.js"]
