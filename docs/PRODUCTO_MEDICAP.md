@@ -49,7 +49,7 @@ La videollamada comercial y la teleconsulta clínica son contextos diferentes. E
 
 - El sitio público tiene portada y catálogo de capacidades; aún no tiene solicitud de llamada ni demo guiada.
 - Existen login y paneles de paciente, médico, recepción y auditoría, además de WebRTC clínico.
-- La migración `003` agrega `institutions` y vínculos parciales, pero `get_current_institution` selecciona la primera institución activa y varias rutas carecen de contexto institucional autenticado. Esto impide llamar al producto multi-clínica terminado.
+- La migración `003` agrega `institutions` y vínculos parciales. La primera corrección de esta etapa vincula el contexto autenticado a recepción y sus citas; las demás rutas clínicas aún requieren aislamiento. Esto impide llamar al producto multi-clínica terminado.
 - El envío de correo comercial, la administración global, las invitaciones y el alta autónoma de clínicas no existen todavía.
 
 ## Secuencia de construcción

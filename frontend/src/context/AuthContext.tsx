@@ -59,14 +59,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     setInstitution(readInstitutionDemo());
-    medicAppApi
-      .getInstitution()
-      .then((inst) => {
-        if (active) setInstitution(inst);
-      })
-      .catch(() => {
-        // mantiene configuración local
-      });
+    if (token) {
+      medicAppApi
+        .getInstitution()
+        .then((inst) => {
+          if (active) setInstitution(inst);
+        })
+        .catch(() => {
+          // mantiene configuración local para la demostración
+        });
+    }
 
     const handleStoreSync = () => {
       setInstitution(readInstitutionDemo());
@@ -76,7 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       active = false;
       window.removeEventListener(DEMO_STORE_EVENT, handleStoreSync);
     };
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     const handleAuthExpired = () => {

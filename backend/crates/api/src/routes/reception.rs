@@ -1,7 +1,7 @@
 use axum::{
     extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
-    routing::{get, patch, post, put},
+    routing::{get, patch, post},
     Json, Router,
 };
 use serde::Deserialize;
@@ -67,8 +67,8 @@ struct UpsertScheduleRequest {
     days: Vec<ProviderScheduleDayDto>,
 }
 
-async fn get_current_institution(State(state): State<AppState>) -> AppResult<Json<InstitutionDto>> {
-    let inst = state.pg_adapter.get_current_institution().await?;
+async fn get_current_institution(State(state): State<AppState>, auth: AuthUser) -> AppResult<Json<InstitutionDto>> {
+    let inst = state.pg_adapter.get_current_institution(auth.require_institution()?).await?;
     Ok(Json(inst))
 }
 
@@ -81,7 +81,7 @@ async fn update_institution_mode(
     auth.require_roles(&[UserRole::Receptionist, UserRole::Admin])?;
     let updated = state
         .pg_adapter
-        .update_institution_mode(payload.scheduling_only)
+        .update_institution_mode(auth.require_institution()?, payload.scheduling_only)
         .await?;
 
     let ip = extract_client_ip(&headers);
@@ -119,7 +119,7 @@ async fn list_enriched_appointments(
 
     let list = state
         .pg_adapter
-        .list_enriched_appointments(provider_filter, patient_filter)
+        .list_enriched_appointments(auth.require_institution()?, provider_filter, patient_filter)
         .await?;
     Ok(Json(list))
 }
@@ -134,7 +134,7 @@ async fn create_in_person_appointment(
 
     let created = state
         .pg_adapter
-        .create_in_person_appointment(auth.user_id, payload)
+        .create_in_person_appointment(auth.require_institution()?, auth.user_id, payload)
         .await?;
 
     let ip = extract_client_ip(&headers);
@@ -169,7 +169,7 @@ async fn update_appointment_status(
     let next_status = AppointmentStatus::from_str(&payload.status)?;
     let updated = state
         .pg_adapter
-        .update_appointment_status_enriched(id, next_status)
+        .update_appointment_status_enriched(id, auth.require_institution()?, next_status)
         .await?;
 
     let ip = extract_client_ip(&headers);
@@ -198,7 +198,7 @@ async fn record_in_person_payment(
     auth.require_roles(&[UserRole::Receptionist, UserRole::Admin])?;
     let updated = state
         .pg_adapter
-        .record_in_person_payment(id, auth.user_id, payload)
+        .record_in_person_payment(id, auth.require_institution()?, auth.user_id, payload)
         .await?;
 
     let ip = extract_client_ip(&headers);
@@ -221,8 +221,10 @@ async fn record_in_person_payment(
 
 async fn get_provider_schedule(
     State(state): State<AppState>,
+    auth: AuthUser,
     Path(provider_id): Path<Uuid>,
 ) -> AppResult<Json<Vec<ProviderScheduleDayDto>>> {
+    state.pg_adapter.require_provider_institution(provider_id, auth.require_institution()?).await?;
     let schedule = state.pg_adapter.get_provider_schedule(provider_id).await?;
     Ok(Json(schedule))
 }
@@ -235,9 +237,15 @@ async fn upsert_provider_schedule(
     Json(payload): Json<UpsertScheduleRequest>,
 ) -> AppResult<Json<Vec<ProviderScheduleDayDto>>> {
     auth.require_roles(&[UserRole::Doctor, UserRole::Receptionist, UserRole::Admin])?;
+    if auth.role == UserRole::Doctor {
+        let provider = state.doctor_repo.find_by_user_id(auth.user_id).await?;
+        if provider.map(|p| p.id) != Some(provider_id) {
+            return Err(medicapp_shared::DomainError::Forbidden("Solo puedes cambiar tu propio horario".into()));
+        }
+    }
     let updated = state
         .pg_adapter
-        .upsert_provider_schedule(provider_id, payload.days)
+        .upsert_provider_schedule(provider_id, auth.require_institution()?, payload.days)
         .await?;
 
     let ip = extract_client_ip(&headers);

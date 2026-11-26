@@ -9,7 +9,7 @@ use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use std::sync::Arc;
 use std::time::Duration;
-use testcontainers::clients::Cli;
+use testcontainers::{clients::Cli, core::WaitFor, GenericImage};
 use testcontainers_modules::{postgres::Postgres, redis::Redis};
 use tokio::sync::Barrier;
 use uuid::Uuid;
@@ -41,6 +41,65 @@ async fn bootstrap_postgres(pool: &PgPool) {
         .run(pool)
         .await
         .expect("Las migraciones SQL deben aplicarse sin errores");
+}
+
+/// Two institutions may coexist without exposing reception appointments or
+/// allowing an appointment status change across tenant boundaries.
+#[tokio::test]
+async fn test_reception_isolated_between_institutions() {
+    let docker = Cli::default();
+    let container = docker.run(
+        GenericImage::new("postgres", "15.4-alpine")
+            .with_env_var("POSTGRES_DB", "postgres")
+            .with_env_var("POSTGRES_USER", "postgres")
+            .with_env_var("POSTGRES_PASSWORD", "postgres")
+            .with_wait_for(WaitFor::message_on_stderr("database system is ready to accept connections")),
+    );
+    let url = format!(
+        "postgres://postgres:postgres@127.0.0.1:{}/postgres",
+        container.get_host_port_ipv4(5432)
+    );
+    let pool = PgPoolOptions::new().connect(&url).await.expect("PostgreSQL efímero");
+    bootstrap_postgres(&pool).await;
+    let pg = PostgresSqlxAdapter::new(pool.clone());
+    let pilot_id = Uuid::parse_str("e1111111-1111-4111-8111-111111111111").unwrap();
+    let other_id = Uuid::new_v4();
+    sqlx::query("INSERT INTO institutions (id, name, rut, commune) VALUES ($1, 'Clínica B', '12345678-5', 'Concepción')")
+        .bind(other_id).execute(&pool).await.unwrap();
+
+    let patient_id: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE role = 'PATIENT' LIMIT 1")
+        .fetch_one(&pool).await.unwrap();
+    let original_provider: Uuid = sqlx::query_scalar("SELECT id FROM providers LIMIT 1")
+        .fetch_one(&pool).await.unwrap();
+    let other_doctor = Uuid::new_v4();
+    let other_provider = Uuid::new_v4();
+    let specialty_id: Uuid = sqlx::query_scalar("SELECT id FROM specialties LIMIT 1")
+        .fetch_one(&pool).await.unwrap();
+    sqlx::query("INSERT INTO users (id, rut, first_name, last_name, email, password_hash, role, institution_id) VALUES ($1, '22222222-2', 'Doctor', 'B', 'doctor.b@example.cl', 'test-hash', 'DOCTOR', $2)")
+        .bind(other_doctor).bind(other_id).execute(&pool).await.unwrap();
+    sqlx::query("INSERT INTO providers (id, user_id, rnpi_registration, specialty_id, institution_id) VALUES ($1, $2, 'RNPI-OTHER-CLINIC', $3, $4)")
+        .bind(other_provider).bind(other_doctor).bind(specialty_id).bind(other_id)
+        .execute(&pool).await.unwrap();
+    let pilot_appointment = Uuid::new_v4();
+    let other_appointment = Uuid::new_v4();
+    for (id, provider_id, institution_id) in [(pilot_appointment, original_provider, pilot_id), (other_appointment, other_provider, other_id)] {
+        sqlx::query(
+            "INSERT INTO appointments (id, patient_id, provider_id, slot_start, slot_end, status, payment_status, copay_amount, platform_fee_amount, provider_net_amount, institution_id) VALUES ($1, $2, $3, CURRENT_TIMESTAMP + INTERVAL '7 days', CURRENT_TIMESTAMP + INTERVAL '7 days 30 minutes', 'CONFIRMED', 'PAID', 1000, 70, 930, $4)"
+        )
+        .bind(id).bind(patient_id).bind(provider_id).bind(institution_id)
+        .execute(&pool).await.unwrap();
+    }
+
+    let pilot = pg.list_enriched_appointments(pilot_id, None, None).await.unwrap();
+    assert!(pilot.iter().any(|a| a.id == pilot_appointment));
+    assert!(!pilot.iter().any(|a| a.id == other_appointment));
+    let other = pg.list_enriched_appointments(other_id, None, None).await.unwrap();
+    assert!(!other.iter().any(|a| a.id == pilot_appointment));
+    assert!(other.iter().any(|a| a.id == other_appointment));
+    assert!(matches!(
+        pg.update_appointment_status_enriched(other_appointment, pilot_id, AppointmentStatus::Cancelled).await,
+        Err(DomainError::NotFound(_))
+    ));
 }
 
 async fn seed_doctor_and_patients(

@@ -5,6 +5,7 @@ use axum::{
 };
 use std::str::FromStr;
 use uuid::Uuid;
+use sqlx::Row;
 
 use medicapp_domain::entities::user::UserRole;
 use medicapp_shared::DomainError;
@@ -17,6 +18,7 @@ pub struct AuthUser {
     pub user_id: Uuid,
     pub rut: String,
     pub role: UserRole,
+    pub institution_id: Option<Uuid>,
 }
 
 impl AuthUser {
@@ -30,6 +32,14 @@ impl AuthUser {
                 self.role.as_str()
             )))
         }
+    }
+
+    /// Clinic scope is loaded from the database on each request, so a moved or
+    /// disabled account cannot keep using a stale tenant claim in its JWT.
+    pub fn require_institution(&self) -> Result<Uuid, DomainError> {
+        self.institution_id.ok_or_else(|| {
+            DomainError::Forbidden("La cuenta no pertenece a una clínica activa".into())
+        })
     }
 }
 
@@ -59,10 +69,25 @@ where
         let claims = app_state.jwt_service.verify_token(token)?;
         let role = UserRole::from_str(&claims.role)?;
 
+        let row = sqlx::query(
+            "SELECT u.institution_id, u.role, u.rut FROM users u LEFT JOIN institutions i ON i.id = u.institution_id WHERE u.id = $1 AND u.active = true AND (u.institution_id IS NULL OR i.active = true)",
+        )
+        .bind(claims.sub)
+        .fetch_optional(app_state.pg_adapter.pool())
+        .await
+        .map_err(|e| DomainError::Infrastructure(format!("Error verificando cuenta: {}", e)))?
+        .ok_or_else(|| DomainError::Unauthorized("Cuenta inactiva o institución deshabilitada".into()))?;
+        let current_role: String = row.try_get("role").map_err(|e| DomainError::Infrastructure(e.to_string()))?;
+        let current_rut: String = row.try_get("rut").map_err(|e| DomainError::Infrastructure(e.to_string()))?;
+        if current_role != role.as_str() || current_rut != claims.rut {
+            return Err(DomainError::Unauthorized("La sesión ya no coincide con la cuenta".into()));
+        }
+
         Ok(Self {
             user_id: claims.sub,
             rut: claims.rut,
             role,
+            institution_id: row.try_get("institution_id").map_err(|e| DomainError::Infrastructure(e.to_string()))?,
         })
     }
 }

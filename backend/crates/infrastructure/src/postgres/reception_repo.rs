@@ -136,16 +136,35 @@ fn row_to_enriched_appointment(
 }
 
 impl PostgresSqlxAdapter {
-    pub async fn get_current_institution(&self) -> Result<InstitutionDto, DomainError> {
+    pub async fn require_provider_institution(
+        &self,
+        provider_id: Uuid,
+        institution_id: Uuid,
+    ) -> Result<(), DomainError> {
+        let found: Option<(Uuid,)> = sqlx::query_as(
+            "SELECT id FROM providers WHERE id = $1 AND institution_id = $2",
+        )
+        .bind(provider_id)
+        .bind(institution_id)
+        .fetch_optional(self.pool())
+        .await
+        .map_err(map_sqlx_error)?;
+        if found.is_some() {
+            Ok(())
+        } else {
+            Err(DomainError::NotFound("Profesional no encontrado en esta clínica".into()))
+        }
+    }
+
+    pub async fn get_current_institution(&self, institution_id: Uuid) -> Result<InstitutionDto, DomainError> {
         let row = sqlx::query(
             r#"
             SELECT id, name, rut, commune, address, scheduling_only, telemedicine_enabled
             FROM institutions
-            WHERE active = true
-            ORDER BY created_at ASC
-            LIMIT 1
+            WHERE id = $1 AND active = true
             "#,
         )
+        .bind(institution_id)
         .fetch_optional(self.pool())
         .await
         .map_err(map_sqlx_error)?
@@ -164,9 +183,10 @@ impl PostgresSqlxAdapter {
 
     pub async fn update_institution_mode(
         &self,
+        institution_id: Uuid,
         scheduling_only: bool,
     ) -> Result<InstitutionDto, DomainError> {
-        let current = self.get_current_institution().await?;
+        let current = self.get_current_institution(institution_id).await?;
         let telemedicine_enabled = !scheduling_only;
 
         let row = sqlx::query(
@@ -197,6 +217,7 @@ impl PostgresSqlxAdapter {
 
     pub async fn list_enriched_appointments(
         &self,
+        institution_id: Uuid,
         provider_id_filter: Option<Uuid>,
         patient_id_filter: Option<Uuid>,
     ) -> Result<Vec<EnrichedAppointmentDto>, DomainError> {
@@ -229,12 +250,15 @@ impl PostgresSqlxAdapter {
             INNER JOIN providers p ON p.id = a.provider_id
             INNER JOIN users du ON du.id = p.user_id
             INNER JOIN specialties s ON s.id = p.specialty_id
-            WHERE ($1::uuid IS NULL OR a.provider_id = $1)
-              AND ($2::uuid IS NULL OR a.patient_id = $2)
+            WHERE a.institution_id = $1
+              AND p.institution_id = $1
+              AND ($2::uuid IS NULL OR a.provider_id = $2)
+              AND ($3::uuid IS NULL OR a.patient_id = $3)
             ORDER BY a.slot_start ASC
             LIMIT 200
             "#,
         )
+        .bind(institution_id)
         .bind(provider_id_filter)
         .bind(patient_id_filter)
         .fetch_all(self.pool())
@@ -246,6 +270,7 @@ impl PostgresSqlxAdapter {
 
     pub async fn create_in_person_appointment(
         &self,
+        institution_id: Uuid,
         recorded_by_user_id: Uuid,
         params: CreateInPersonAppointmentParams,
     ) -> Result<EnrichedAppointmentDto, DomainError> {
@@ -259,6 +284,8 @@ impl PostgresSqlxAdapter {
         let payment_method = validate_payment_method(&params.payment_method)?;
         let modality = validate_modality(params.modality.as_deref())?;
         let split = calculate_commission_split(params.copay_amount)?;
+
+        self.require_provider_institution(params.provider_id, institution_id).await?;
 
         // Buscar o crear paciente presencial (walk-in) por RUT
         let existing_patient = sqlx::query("SELECT id FROM users WHERE rut = $1")
@@ -336,8 +363,6 @@ impl PostgresSqlxAdapter {
         } else {
             None
         };
-        let institution_id = self.get_current_institution().await.ok().map(|i| i.id);
-
         sqlx::query(
             r#"
             INSERT INTO appointments (
@@ -372,12 +397,13 @@ impl PostgresSqlxAdapter {
         .await
         .map_err(map_sqlx_error)?;
 
-        self.find_enriched_appointment_by_id(appointment_id).await
+        self.find_enriched_appointment_by_id(appointment_id, institution_id).await
     }
 
     pub async fn find_enriched_appointment_by_id(
         &self,
         appointment_id: Uuid,
+        institution_id: Uuid,
     ) -> Result<EnrichedAppointmentDto, DomainError> {
         let row = sqlx::query(
             r#"
@@ -408,10 +434,11 @@ impl PostgresSqlxAdapter {
             INNER JOIN providers p ON p.id = a.provider_id
             INNER JOIN users du ON du.id = p.user_id
             INNER JOIN specialties s ON s.id = p.specialty_id
-            WHERE a.id = $1
+            WHERE a.id = $1 AND a.institution_id = $2 AND p.institution_id = $2
             "#,
         )
         .bind(appointment_id)
+        .bind(institution_id)
         .fetch_optional(self.pool())
         .await
         .map_err(map_sqlx_error)?
@@ -423,11 +450,13 @@ impl PostgresSqlxAdapter {
     pub async fn record_in_person_payment(
         &self,
         appointment_id: Uuid,
+        institution_id: Uuid,
         recorded_by_user_id: Uuid,
         params: RecordInPersonPaymentParams,
     ) -> Result<EnrichedAppointmentDto, DomainError> {
         let payment_method = validate_payment_method(&params.payment_method)?;
         let now = Utc::now();
+        self.find_enriched_appointment_by_id(appointment_id, institution_id).await?;
 
         if let Some(amount) = params.copay_amount {
             let split = calculate_commission_split(amount)?;
@@ -444,7 +473,7 @@ impl PostgresSqlxAdapter {
                     copay_amount = $6,
                     platform_fee_amount = $7,
                     provider_net_amount = $8
-                WHERE id = $9
+                WHERE id = $9 AND institution_id = $10
                 "#,
             )
             .bind(&payment_method)
@@ -456,6 +485,7 @@ impl PostgresSqlxAdapter {
             .bind(split.platform_fee)
             .bind(split.provider_net)
             .bind(appointment_id)
+            .bind(institution_id)
             .execute(self.pool())
             .await
             .map_err(map_sqlx_error)?;
@@ -470,7 +500,7 @@ impl PostgresSqlxAdapter {
                     payment_recorded_by = $3,
                     payment_notes = $4,
                     paid_at = $5
-                WHERE id = $6
+                WHERE id = $6 AND institution_id = $7
                 "#,
             )
             .bind(&payment_method)
@@ -479,27 +509,30 @@ impl PostgresSqlxAdapter {
             .bind(&params.payment_notes)
             .bind(now)
             .bind(appointment_id)
+            .bind(institution_id)
             .execute(self.pool())
             .await
             .map_err(map_sqlx_error)?;
         }
 
-        self.find_enriched_appointment_by_id(appointment_id).await
+        self.find_enriched_appointment_by_id(appointment_id, institution_id).await
     }
 
     pub async fn update_appointment_status_enriched(
         &self,
         appointment_id: Uuid,
+        institution_id: Uuid,
         status: AppointmentStatus,
     ) -> Result<EnrichedAppointmentDto, DomainError> {
-        sqlx::query("UPDATE appointments SET status = $1 WHERE id = $2")
+        sqlx::query("UPDATE appointments SET status = $1 WHERE id = $2 AND institution_id = $3")
             .bind(status.as_str())
             .bind(appointment_id)
+            .bind(institution_id)
             .execute(self.pool())
             .await
             .map_err(map_sqlx_error)?;
 
-        self.find_enriched_appointment_by_id(appointment_id).await
+        self.find_enriched_appointment_by_id(appointment_id, institution_id).await
     }
 
     pub async fn get_provider_schedule(
@@ -537,8 +570,10 @@ impl PostgresSqlxAdapter {
     pub async fn upsert_provider_schedule(
         &self,
         provider_id: Uuid,
+        institution_id: Uuid,
         days: Vec<ProviderScheduleDayDto>,
     ) -> Result<Vec<ProviderScheduleDayDto>, DomainError> {
+        self.require_provider_institution(provider_id, institution_id).await?;
         for day in days {
             let start = NaiveTime::parse_from_str(&day.start_time, "%H:%M")
                 .map_err(|_| DomainError::Validation("Formato start_time esperado HH:MM".into()))?;
