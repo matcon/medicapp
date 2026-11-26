@@ -252,6 +252,9 @@ pub struct InvitationDto {
     pub role: String,
     pub expires_at: DateTime<Utc>,
     pub used: bool,
+    /// Token en texto plano — solo se devuelve al crear (simulación envío correo)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

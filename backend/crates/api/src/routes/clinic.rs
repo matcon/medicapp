@@ -193,6 +193,7 @@ async fn create_invitation(
         used: row.try_get::<Option<chrono::DateTime<Utc>>, _>("used_at")
             .map(|v| v.is_some())
             .unwrap_or(false),
+        token: Some(raw_token),
     };
 
     Ok((StatusCode::CREATED, Json(dto)))

@@ -166,11 +166,8 @@ async fn create_invitation(
         used: row.try_get::<Option<chrono::DateTime<Utc>>, _>("used_at")
             .map(|v| v.is_some())
             .unwrap_or(false),
+        token: Some(raw_token), // simulación: en prod se enviaría por correo
     };
-
-    // TODO: enviar email con raw_token cuando canal de correo esté configurado
-    // Por ahora se devuelve el token en la respuesta para uso manual / demo
-    let _ = raw_token; // será usado al integrar el canal de correo
 
     Ok((StatusCode::CREATED, Json(dto)))
 }

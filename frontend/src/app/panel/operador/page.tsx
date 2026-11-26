@@ -86,6 +86,7 @@ export default function OperadorPanel() {
   const [inviteTarget, setInviteTarget] = useState<Institution | null>(null);
   const [invite, setInvite] = useState({ email: '', role: 'ADMIN' });
   const [inviteResult, setInviteResult] = useState('');
+  const [inviteLink, setInviteLink] = useState('');
   const [inviteLoading, setInviteLoading] = useState(false);
 
   useEffect(() => {
@@ -98,8 +99,8 @@ export default function OperadorPanel() {
     setLoading(true);
     try {
       const [inst, demos] = await Promise.all([
-        medicAppApi.getJson('/api/v1/admin/institutions', token!),
-        medicAppApi.getJson('/api/v1/admin/demo-requests', token!),
+        medicAppApi.getJson<Institution[]>('/api/v1/admin/institutions', token!),
+        medicAppApi.getJson<DemoRequest[]>('/api/v1/admin/demo-requests', token!),
       ]);
       setInstitutions(inst);
       setDemoRequests(demos);
@@ -133,13 +134,17 @@ export default function OperadorPanel() {
     if (!inviteTarget) return;
     setInviteLoading(true);
     setInviteResult('');
+    setInviteLink('');
     try {
-      await medicAppApi.postJson('/api/v1/admin/invitations', {
+      const resp = await medicAppApi.postJson<{ token?: string }>('/api/v1/admin/invitations', {
         institution_id: inviteTarget.id,
         email: invite.email,
         role: invite.role,
       }, token!);
-      setInviteResult('Invitación creada. Se enviará por correo cuando el canal esté configurado.');
+      if (resp.token) {
+        setInviteLink(`${window.location.origin}/invitacion?token=${resp.token}`);
+      }
+      setInviteResult('Invitación creada. Copia el link y compártelo con el usuario.');
     } catch (e: unknown) {
       setInviteResult('Error: ' + (e instanceof Error ? e.message : 'desconocido'));
     } finally {
@@ -378,6 +383,15 @@ export default function OperadorPanel() {
                   {inviteResult.startsWith('Error') ? <WarningCircle size={13} /> : <CheckCircle size={13} />}
                   {inviteResult}
                 </p>
+              )}
+              {inviteLink && (
+                <div className="mt-2 p-2 bg-surface-muted rounded border border-border">
+                  <p className="text-xs text-content-muted mb-1">Link de activación (simulado):</p>
+                  <div className="flex gap-2 items-center">
+                    <input readOnly className="input text-xs flex-1" value={inviteLink} />
+                    <button className="btn-secondary text-xs px-2 py-1" onClick={() => navigator.clipboard.writeText(inviteLink)}>Copiar</button>
+                  </div>
+                </div>
               )}
             </div>
             <div className="flex justify-end gap-2 mt-5">

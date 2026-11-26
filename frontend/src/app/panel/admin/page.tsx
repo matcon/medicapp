@@ -71,6 +71,7 @@ export default function AdminPanel() {
   const [invite, setInvite] = useState({ email: '', role: 'RECEPTIONIST' });
   const [inviteLoading, setInviteLoading] = useState(false);
   const [inviteResult, setInviteResult] = useState('');
+  const [inviteLink, setInviteLink] = useState('');
 
   useEffect(() => {
     if (!user) { router.push('/login'); return; }
@@ -118,9 +119,14 @@ export default function AdminPanel() {
   async function handleInvite() {
     setInviteLoading(true);
     setInviteResult('');
+    setInviteLink('');
     try {
-      await medicAppApi.postJson('/api/v1/clinic/invitations', invite, token!);
-      setInviteResult('Invitación creada. Comparte el token manualmente con el usuario.');
+      const resp = await medicAppApi.postJson<{ token?: string }>('/api/v1/clinic/invitations', invite, token!);
+      if (resp.token) {
+        const link = `${window.location.origin}/invitacion?token=${resp.token}`;
+        setInviteLink(link);
+      }
+      setInviteResult('Invitación creada. Copia el link y compártelo con el usuario.');
     } catch (e: unknown) {
       setInviteResult('Error: ' + (e instanceof Error ? e.message : 'desconocido'));
     } finally {
@@ -319,6 +325,18 @@ export default function AdminPanel() {
                   {inviteResult.startsWith('Error') ? <WarningCircle size={13} /> : <CheckCircle size={13} />}
                   {inviteResult}
                 </p>
+              )}
+              {inviteLink && (
+                <div className="mt-2 p-2 bg-surface-muted rounded border border-border">
+                  <p className="text-xs text-content-muted mb-1">Link de activación (simulado — en prod se envía por correo):</p>
+                  <div className="flex gap-2 items-center">
+                    <input readOnly className="input text-xs flex-1" value={inviteLink} />
+                    <button
+                      className="btn-secondary text-xs px-2 py-1"
+                      onClick={() => navigator.clipboard.writeText(inviteLink)}
+                    >Copiar</button>
+                  </div>
+                </div>
               )}
             </div>
             <div className="flex justify-end gap-2 mt-5">
