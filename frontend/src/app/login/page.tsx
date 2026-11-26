@@ -1,163 +1,133 @@
 'use client';
 
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Buildings,
-  LockKey,
-  ShieldCheck,
-  Stethoscope,
-  User,
-} from '@phosphor-icons/react';
+import { ArrowLeft, Stethoscope, User, Buildings, LockKey } from '@phosphor-icons/react';
+import { useAuth } from '@/context/AuthContext';
 
-export default function LoginHubPage() {
+type Role = 'medico' | 'recepcion' | 'admin' | 'paciente';
+
+const ROLES: { id: Role; label: string; desc: string; icon: React.ReactNode; color: string; ring: string; dest: string }[] = [
+  {
+    id: 'medico',
+    label: 'Médico',
+    desc: 'Agenda del día, teleconsultas y ficha clínica',
+    icon: <Stethoscope size={22} weight="duotone" />,
+    color: 'border-emerald-400 bg-emerald-50 text-emerald-700',
+    ring: 'ring-emerald-400',
+    dest: '/panel/medico',
+  },
+  {
+    id: 'recepcion',
+    label: 'Recepción',
+    desc: 'Agenda presencial, pagos y sala de espera',
+    icon: <Buildings size={22} weight="duotone" />,
+    color: 'border-amber-400 bg-amber-50 text-amber-700',
+    ring: 'ring-amber-400',
+    dest: '/panel/recepcion',
+  },
+  {
+    id: 'admin',
+    label: 'Admin clínica',
+    desc: 'Configuración de la clínica e invitación de personal',
+    icon: <LockKey size={22} weight="duotone" />,
+    color: 'border-indigo-400 bg-indigo-50 text-indigo-700',
+    ring: 'ring-indigo-400',
+    dest: '/panel/admin',
+  },
+  {
+    id: 'paciente',
+    label: 'Paciente',
+    desc: 'Mis citas, recetas y teleconsultas',
+    icon: <User size={22} weight="duotone" />,
+    color: 'border-teal-400 bg-teal-50 text-teal-700',
+    ring: 'ring-teal-400',
+    dest: '/panel/paciente',
+  },
+];
+
+const DEMO_USERS: Record<Role, { id: string; first_name: string; last_name: string; email: string; rut: string; role: 'DOCTOR' | 'RECEPTIONIST' | 'ADMIN' | 'PATIENT' }> = {
+  medico:    { id: 'usr-doc-101', first_name: 'Dra. Marcela', last_name: 'Gonzalez Rojas',  email: 'mgonzalez@iachi.cl',  rut: '15892410-2', role: 'DOCTOR'       },
+  recepcion: { id: 'usr-rec-101', first_name: 'Sofía',        last_name: 'Morales Vera',    email: 'recepcion@iachi.cl', rut: '16901234-5', role: 'RECEPTIONIST'  },
+  admin:     { id: 'usr-adm-001', first_name: 'Pedro M.',     last_name: 'Contreras Lagos', email: 'dpo@iachi.cl',       rut: '12345678-5', role: 'ADMIN'         },
+  paciente:  { id: 'usr-pac-001', first_name: 'Juan',         last_name: 'Pérez Morales',   email: 'juan@nuble.cl',      rut: '18293847-5', role: 'PATIENT'       },
+};
+
+export default function LoginPage() {
+  const { login } = useAuth();
+  const router = useRouter();
+  const [selected, setSelected] = useState<Role | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogin() {
+    if (!selected) return;
+    setLoading(true);
+    const u = DEMO_USERS[selected];
+    login({
+      access_token: 'demo.jwt.solo-front',
+      token_type: 'Bearer',
+      expires_in: 86400,
+      requires_2fa: false,
+      user: { ...u, is_2fa_enabled: false },
+      demo_mode: true,
+    });
+    router.push(ROLES.find(r => r.id === selected)!.dest);
+  }
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-      {/* Encabezado Institucional */}
-      <div className="text-center">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-control bg-teal-50 text-medical-teal mb-3 border border-teal-200">
-          <ShieldCheck size={28} weight="bold" aria-hidden="true" />
-        </span>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-          Portales de Acceso MedicApp
-        </h1>
-        <p className="mx-auto mt-3 max-w-2xl text-base text-slate-600">
-          Selecciona tu perfil de acceso. Cada portal está separado según tu rol para resguardar la privacidad de los datos clínicos conforme a la normativa sanitaria chilena (Leyes 20.584, 21.541 y 21.719).
-        </p>
-      </div>
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 mb-6">
+          <ArrowLeft size={14} /> Volver
+        </Link>
 
-      {/* Grid de 4 Portales por Rol */}
-      <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-        {/* 1. Portal Pacientes */}
-        <div className="flex flex-col justify-between rounded-card border-2 border-slate-200 bg-white p-6 shadow-clinical-sm transition-all hover:border-medical-teal hover:shadow-clinical-md">
-          <div>
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-control bg-teal-50 text-medical-teal">
-              <User size={22} weight="bold" aria-hidden="true" />
-            </div>
-            <h2 className="mt-4 text-lg font-bold text-slate-900">Portal Pacientes</h2>
-            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-              Reserva horas presenciales o por telemedicina, revisa tus citas y accede a tus recetas y comprobantes.
-            </p>
-            <div className="mt-4 space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
-              <p className="flex items-center gap-1.5 font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-medical-teal" />
-                Ingreso simple con RUT
-              </p>
-              <p className="flex items-center gap-1.5 font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-medical-teal" />
-                Mis horas y recetas digitales
-              </p>
-            </div>
-          </div>
-          <div className="mt-6 pt-2">
-            <Link
-              href="/login/paciente"
-              className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-control bg-medical-teal px-4 text-sm font-semibold text-white transition-all hover:bg-teal-700 active:scale-[0.98]"
-            >
-              Ingresar
-              <ArrowRight size={16} weight="bold" />
-            </Link>
-          </div>
-        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
+          <div className="mb-1 text-xs font-bold uppercase tracking-widest text-slate-400">Software clínica</div>
+          <h1 className="text-xl font-bold text-slate-900 mb-1">Centro Médico IACHI Chillán</h1>
+          <p className="text-sm text-slate-500 mb-6">Selecciona tu rol para ingresar</p>
 
-        {/* 2. Portal Recepción / Institución (B2B) */}
-        <div className="relative flex flex-col justify-between rounded-card border-2 border-amber-300/80 bg-white p-6 shadow-clinical-sm transition-all hover:border-amber-500 hover:shadow-clinical-md">
-          <div className="absolute -top-3 right-4 rounded-full bg-amber-600 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
-            Clínicas y Centros
+          {/* Demo badge */}
+          <div className="mb-5 p-3 rounded-xl bg-blue-50 border border-blue-200">
+            <p className="text-xs font-bold text-blue-800">Modo demo — sin backend</p>
+            <p className="text-xs text-blue-700 mt-0.5">Selecciona un rol y haz clic en "Ingresar". Las credenciales no importan.</p>
           </div>
-          <div>
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-control bg-amber-50 text-amber-700">
-              <Buildings size={22} weight="bold" aria-hidden="true" />
-            </div>
-            <h2 className="mt-4 text-lg font-bold text-slate-900">Recepción / Secretaría</h2>
-            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-              Agendamiento presencial en mesón, consulta de bloques médicos, cobro en efectivo o tarjeta y control de sala de espera.
-            </p>
-            <div className="mt-4 space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
-              <p className="flex items-center gap-1.5 font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
-                Modo Solo Agendamiento o Suite
-              </p>
-              <p className="flex items-center gap-1.5 font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
-                Constancia de pago y caja diaria
-              </p>
-            </div>
-          </div>
-          <div className="mt-6 pt-2">
-            <Link
-              href="/login/recepcion"
-              className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-control bg-amber-600 px-4 text-sm font-semibold text-white transition-all hover:bg-amber-700 active:scale-[0.98]"
-            >
-              Portal Recepción
-              <ArrowRight size={16} weight="bold" />
-            </Link>
-          </div>
-        </div>
 
-        {/* 3. Portal Prestadores Médicos RNPI */}
-        <div className="relative flex flex-col justify-between rounded-card border-2 border-emerald-200 bg-white p-6 shadow-clinical-sm transition-all hover:border-emerald-600 hover:shadow-clinical-md">
-          <div className="absolute -top-3 right-4 rounded-full bg-emerald-700 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
-            Acreditado RNPI
+          {/* Role selector */}
+          <div className="grid gap-2 mb-6">
+            {ROLES.map((r) => (
+              <button
+                key={r.id}
+                onClick={() => setSelected(r.id)}
+                className={`flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all ${
+                  selected === r.id
+                    ? `${r.color} ring-2 ${r.ring}`
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <span className={`p-1.5 rounded-lg ${selected === r.id ? '' : 'bg-slate-100 text-slate-500'}`}>
+                  {r.icon}
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">{r.label}</p>
+                  <p className="text-xs text-slate-500">{r.desc}</p>
+                </div>
+              </button>
+            ))}
           </div>
-          <div>
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-control bg-emerald-50 text-emerald-700">
-              <Stethoscope size={22} weight="bold" aria-hidden="true" />
-            </div>
-            <h2 className="mt-4 text-lg font-bold text-slate-900">Panel Médico</h2>
-            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-              Agenda del día, pacientes en sala de espera, configuración de horarios, ficha clínica y receta con Firma Electrónica.
-            </p>
-            <div className="mt-4 space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
-              <p className="flex items-center gap-1.5 font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                Acceso protegido en 2 pasos
-              </p>
-              <p className="flex items-center gap-1.5 font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                Receta Electrónica (Ley 19.799)
-              </p>
-            </div>
-          </div>
-          <div className="mt-6 pt-2">
-            <Link
-              href="/login/medico"
-              className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-control bg-emerald-700 px-4 text-sm font-semibold text-white transition-all hover:bg-emerald-800 active:scale-[0.98]"
-            >
-              Portal Médico
-              <ArrowRight size={16} weight="bold" />
-            </Link>
-          </div>
-        </div>
 
-        {/* 4. Portal Administración & Privacidad */}
-        <div className="flex flex-col justify-between rounded-card border-2 border-slate-200 bg-white p-6 shadow-clinical-sm transition-all hover:border-slate-800 hover:shadow-clinical-md">
-          <div>
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-control bg-slate-100 text-slate-800">
-              <LockKey size={22} weight="bold" aria-hidden="true" />
-            </div>
-            <h2 className="mt-4 text-lg font-bold text-slate-900">Privacidad y Auditoría</h2>
-            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-              Encargado de Protección de Datos y dirección clínica. Seguimiento de solicitudes ARCO+P y registro de trazabilidad.
-            </p>
-            <div className="mt-4 space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
-              <p className="flex items-center gap-1.5 font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-slate-800" />
-                Cumplimiento Ley 21.719
-              </p>
-              <p className="flex items-center gap-1.5 font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-slate-800" />
-                Resguardo legal de 15 años (D.S. 41)
-              </p>
-            </div>
-          </div>
-          <div className="mt-6 pt-2">
-            <Link
-              href="/login/admin"
-              className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-control bg-slate-900 px-4 text-sm font-semibold text-white transition-all hover:bg-slate-800 active:scale-[0.98]"
-            >
-              Portal Auditoría
-              <ArrowRight size={16} weight="bold" />
+          <button
+            onClick={handleLogin}
+            disabled={!selected || loading}
+            className="w-full py-3 rounded-xl bg-teal-700 text-white font-semibold text-sm hover:bg-teal-800 transition-colors disabled:opacity-40"
+          >
+            {loading ? 'Ingresando…' : 'Ingresar →'}
+          </button>
+
+          <div className="mt-4 text-center text-xs text-slate-400">
+            ¿Paciente sin cuenta?{' '}
+            <Link href="/agenda/centro-medico-iachi-chillan" className="text-teal-700 hover:underline font-medium">
+              Reserva una hora aquí
             </Link>
           </div>
         </div>

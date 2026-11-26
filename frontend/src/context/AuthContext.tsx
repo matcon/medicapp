@@ -123,46 +123,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  function makeDemoLogin(role: import('@/lib/api').UserRole, profile: { id: string; first_name: string; last_name: string; email: string }, rut: string): LoginResponse {
+    return {
+      access_token: 'demo.jwt.solo-front',
+      token_type: 'Bearer',
+      expires_in: 86400,
+      requires_2fa: false,
+      user: { ...profile, rut, role, is_2fa_enabled: false },
+      demo_mode: true,
+    };
+  }
+
   async function loginAsDemoPatient(): Promise<LoginResponse> {
-    const resp = await medicAppApi.login({
-      rut: '18293847-5',
-      password: 'MedicApp2026!',
-      role_hint: 'PATIENT',
-    });
-    login(resp);
-    return resp;
+    const resp = makeDemoLogin('PATIENT', { id: 'b2222222-2222-4222-8222-222222222222', first_name: 'Juan', last_name: 'Pérez Morales', email: 'juan.perez@nuble.cl' }, '18293847-5');
+    login(resp); return resp;
   }
 
   async function loginAsDemoDoctor(): Promise<LoginResponse> {
-    const resp = await medicAppApi.login({
-      rut: '15892410-2',
-      password: 'MedicApp2026!',
-      totp_code: '123456',
-      role_hint: 'DOCTOR',
-    });
-    login(resp);
-    return resp;
+    const resp = makeDemoLogin('DOCTOR', { id: 'usr-doc-101', first_name: 'Marcela', last_name: 'Gonzalez Rojas', email: 'mgonzalez@iachi.cl' }, '15892410-2');
+    login(resp); return resp;
   }
 
   async function loginAsDemoReceptionist(): Promise<LoginResponse> {
-    const resp = await medicAppApi.login({
-      rut: '16901234-5',
-      password: 'MedicApp2026!',
-      role_hint: 'RECEPTIONIST',
-    });
-    login(resp);
-    return resp;
+    const resp = makeDemoLogin('RECEPTIONIST', { id: 'f1111111-1111-4111-8111-111111111111', first_name: 'Sofía', last_name: 'Morales Vera', email: 'recepcion@iachi.cl' }, '16901234-5');
+    login(resp); return resp;
   }
 
   async function loginAsDemoAdmin(): Promise<LoginResponse> {
-    const resp = await medicAppApi.login({
-      rut: '12345678-5',
-      password: 'MedicApp2026!',
-      totp_code: '123456',
-      role_hint: 'ADMIN',
-    });
-    login(resp);
-    return resp;
+    const resp = makeDemoLogin('ADMIN', { id: 'usr-adm-001', first_name: 'Pedro M.', last_name: 'Contreras Lagos', email: 'dpo@iachi.cl' }, '12345678-5');
+    login(resp); return resp;
   }
 
   const role = user?.role;

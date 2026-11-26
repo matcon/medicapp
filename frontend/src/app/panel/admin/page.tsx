@@ -14,6 +14,7 @@ import {
 } from '@phosphor-icons/react';
 import { useAuth } from '@/context/AuthContext';
 import { medicAppApi } from '@/lib/api';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 
 // ---------------------------------------------------------------------------
 // Types
@@ -52,7 +53,7 @@ const ROLE_LABEL: Record<string, string> = {
 // ---------------------------------------------------------------------------
 
 export default function AdminPanel() {
-  const { user, token } = useAuth();
+  const { user, token, isLoading } = useAuth();
   const router = useRouter();
 
   const [tab, setTab] = useState<'config' | 'staff'>('config');
@@ -75,23 +76,24 @@ export default function AdminPanel() {
   const [inviteLink, setInviteLink] = useState('');
 
   useEffect(() => {
+    if (isLoading) return;
     if (!user) { router.push('/login'); return; }
     if (user.role !== 'ADMIN') { router.push('/'); return; }
     loadAll();
-  }, [user]);
+  }, [user, isLoading]);
 
   async function loadAll() {
     setLoading(true);
     try {
       const [cfg, members] = await Promise.all([
-        medicAppApi.getJson<ClinicConfig>('/api/v1/clinic/config', token!),
-        medicAppApi.getJson<StaffMember[]>('/api/v1/clinic/staff', token!),
+        medicAppApi.getClinicConfig(),
+        medicAppApi.getClinicStaff(),
       ]);
-      setConfig(cfg);
+      setConfig(cfg as ClinicConfig);
       setForm({ name: cfg.name, commune: cfg.commune, address: cfg.address ?? '' });
       setTelemedicine(cfg.telemedicine_enabled);
       setSchedulingOnly(cfg.scheduling_only);
-      setStaff(members);
+      setStaff(members as StaffMember[]);
     } finally {
       setLoading(false);
     }
@@ -101,14 +103,14 @@ export default function AdminPanel() {
     setSaving(true);
     setSaveMsg('');
     try {
-      const updated = await medicAppApi.patchJson<ClinicConfig>('/api/v1/clinic/config', {
+      const updated = await medicAppApi.updateClinicConfig({
         name: form.name || undefined,
         commune: form.commune || undefined,
         address: form.address || undefined,
         telemedicine_enabled: telemedicine,
         scheduling_only: schedulingOnly,
-      }, token!);
-      setConfig(updated);
+      });
+      setConfig(updated as ClinicConfig);
       setSaveMsg('Guardado correctamente.');
     } catch {
       setSaveMsg('Error al guardar. Intenta de nuevo.');
@@ -122,7 +124,7 @@ export default function AdminPanel() {
     setInviteResult('');
     setInviteLink('');
     try {
-      const resp = await medicAppApi.postJson<{ token?: string }>('/api/v1/clinic/invitations', invite, token!);
+      const resp = await medicAppApi.createClinicInvitation(invite);
       if (resp.token) {
         const link = `${window.location.origin}/invitacion?token=${resp.token}`;
         setInviteLink(link);

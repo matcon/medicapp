@@ -10,7 +10,7 @@ import {
   writeScheduleDemo,
 } from './demoStore';
 
-export type UserRole = 'PATIENT' | 'DOCTOR' | 'RECEPTIONIST' | 'ADMIN';
+export type UserRole = 'PATIENT' | 'DOCTOR' | 'RECEPTIONIST' | 'ADMIN' | 'OPERATOR';
 
 export type PaymentMethod =
   | 'CASH'
@@ -310,6 +310,8 @@ const API_BASE =
     ? ''
     : (process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') || 'http://localhost:3000');
 const DEMO_FALLBACK = process.env.NEXT_PUBLIC_DEMO_FALLBACK !== 'false';
+// Solo-front: skip real HTTP, usar mock en todo momento
+const OFFLINE_MODE = process.env.NEXT_PUBLIC_OFFLINE_MODE === 'true';
 
 const DEMO_SPECIALTIES: Specialty[] = [
   { id: 'sp-med-int', name: 'Medicina Interna', code_deis: 'DEIS-0102' },
@@ -553,6 +555,10 @@ async function requestJson<T>(
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers as Record<string, string> | undefined),
   };
+
+  if (OFFLINE_MODE && fallback) {
+    return fallback();
+  }
 
   try {
     const response = await fetch(`${API_BASE}${path}`, {
@@ -1353,5 +1359,195 @@ export const medicAppApi = {
     } catch {
       return saveDemo();
     }
+  },
+
+  async getJson<T = unknown>(path: string, token: string): Promise<T> {
+    return requestJson<T>(path, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async postJson<T = unknown>(path: string, body: unknown, token: string): Promise<T> {
+    return requestJson<T>(path, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async patchJson<T = unknown>(path: string, body: unknown, token: string): Promise<T> {
+    return requestJson<T>(path, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  // ── Clínica admin (solo-front) ────────────────────────────────────────────
+
+  async getClinicConfig(): Promise<InstitutionConfig> {
+    return requestJson('/api/v1/clinic/config', { method: 'GET' }, () => readInstitutionDemo());
+  },
+
+  async updateClinicConfig(payload: Partial<InstitutionConfig>): Promise<InstitutionConfig> {
+    return requestJson('/api/v1/clinic/config', { method: 'PATCH', body: JSON.stringify(payload) }, () => {
+      const current = readInstitutionDemo();
+      const updated = { ...current, ...payload } as InstitutionConfig;
+      writeInstitutionDemo(updated);
+      return updated;
+    });
+  },
+
+  async getClinicStaff(): Promise<{ id: string; rut: string; first_name: string; last_name: string; email: string; role: UserRole; active: boolean }[]> {
+    return requestJson('/api/v1/clinic/staff', { method: 'GET' }, () => [
+      { id: 'usr-doc-101', rut: '15892410-2', first_name: 'Marcela', last_name: 'Gonzalez Rojas', email: 'mgonzalez@iachi.cl', role: 'DOCTOR' as UserRole, active: true },
+      { id: 'usr-doc-102', rut: '14819302-7', first_name: 'Rodrigo', last_name: 'Fuentes Valdes', email: 'rfuentes@iachi.cl', role: 'DOCTOR' as UserRole, active: true },
+      { id: 'f1111111-1111-4111-8111-111111111111', rut: '16901234-5', first_name: 'Sofía', last_name: 'Morales Vera', email: 'recepcion@iachi.cl', role: 'RECEPTIONIST' as UserRole, active: true },
+    ]);
+  },
+
+  async createClinicInvitation(payload: { email: string; role: string }): Promise<{ token?: string; id?: string }> {
+    return requestJson('/api/v1/clinic/invitations', { method: 'POST', body: JSON.stringify(payload) }, () => ({
+      id: `inv-${Date.now()}`,
+      token: `demo-invite-${Math.random().toString(36).slice(2, 10)}`,
+    }));
+  },
+
+  // ── Agenda pública (solo-front) ────────────────────────────────────────────
+
+  async getAgendaClinic(slug: string): Promise<{
+    id: string; name: string; commune: string; address: string | null;
+    telemedicine_enabled: boolean; slug: string;
+    doctors: { provider_id: string; full_name: string; specialty: string;
+               telemedicine_enabled: boolean; consultation_fee_clp: number | null }[];
+  }> {
+    return requestJson(
+      `/api/v1/agenda/${encodeURIComponent(slug)}`,
+      { method: 'GET' },
+      () => ({
+        id: 'e1111111-1111-4111-8111-111111111111',
+        name: 'Centro Médico IACHI Chillán',
+        commune: 'Chillán',
+        address: 'Av. Libertad 540, Chillán, Región de Ñuble',
+        telemedicine_enabled: true,
+        slug,
+        doctors: DEMO_DOCTORS.map((d) => ({
+          provider_id: d.id,
+          full_name: d.full_name,
+          specialty: d.specialty_name,
+          telemedicine_enabled: d.telemedicine_enabled,
+          consultation_fee_clp: d.copay_amount,
+        })),
+      })
+    );
+  },
+
+  async bookPublic(payload: {
+    provider_id: string; slot_start: string; slot_end: string;
+    patient_name: string; patient_email: string;
+  }): Promise<{ appointment_id: string; webrtc_room_token: string; slot_start: string; slot_end: string; provider_name: string }> {
+    return requestJson(
+      '/api/v1/agenda/book',
+      { method: 'POST', body: JSON.stringify(payload) },
+      () => {
+        const doc = DEMO_DOCTORS.find((d) => d.id === payload.provider_id);
+        const id = `apt-pub-${Date.now()}`;
+        const token = `room-${id.replace(/\D/g, '').slice(-8)}`;
+        return {
+          appointment_id: id,
+          webrtc_room_token: token,
+          slot_start: payload.slot_start,
+          slot_end: payload.slot_end,
+          provider_name: doc?.full_name ?? 'Médico',
+        };
+      }
+    );
+  },
+
+  // ── Operador IACHI (solo-front) ───────────────────────────────────────────
+
+  async getOperatorInstitutions(): Promise<unknown[]> {
+    return requestJson('/api/v1/admin/institutions', { method: 'GET' }, () => [
+      {
+        id: 'e1111111-1111-4111-8111-111111111111',
+        name: 'Centro Médico IACHI Chillán',
+        rut: '76543210-5',
+        commune: 'Chillán',
+        address: 'Av. Libertad 540, Chillán, Región de Ñuble',
+        scheduling_only: false,
+        telemedicine_enabled: true,
+        active: true,
+        created_at: '2024-01-15T10:00:00Z',
+      },
+    ]);
+  },
+
+  async getOperatorDemoRequests(): Promise<unknown[]> {
+    return requestJson('/api/v1/admin/demo-requests', { method: 'GET' }, () => [
+      {
+        id: 'demo-req-001',
+        name: 'Carlos Muñoz',
+        clinic_name: 'Clínica Ñuble',
+        email: 'cmunoz@clinica-nuble.cl',
+        phone: '+56 9 1234 5678',
+        goal: 'Implementar agenda online y telemedicina para 5 médicos',
+        status: 'PENDING' as const,
+        notes: null,
+        created_at: '2026-11-20T09:00:00Z',
+      },
+      {
+        id: 'demo-req-002',
+        name: 'Patricia Lagos',
+        clinic_name: 'Centro Salud Talca',
+        email: 'plagos@saludtalca.cl',
+        phone: null,
+        goal: null,
+        status: 'CONTACTED' as const,
+        notes: 'Llamada pendiente para el jueves',
+        created_at: '2026-11-18T14:00:00Z',
+      },
+    ]);
+  },
+
+  async createOperatorInstitution(data: { name: string; rut: string; commune: string; address: string }): Promise<unknown> {
+    return requestJson('/api/v1/admin/institutions', { method: 'POST', body: JSON.stringify(data) }, () => ({
+      id: `inst-${Date.now()}`,
+      ...data,
+      scheduling_only: false,
+      telemedicine_enabled: true,
+      active: true,
+      created_at: new Date().toISOString(),
+    }));
+  },
+
+  async deactivateOperatorInstitution(id: string): Promise<void> {
+    return requestJson(`/api/v1/admin/institutions/${id}/deactivate`, { method: 'POST', body: '{}' }, () => undefined as unknown as void);
+  },
+
+  async createOperatorInvitation(payload: { institution_id: string; email: string; role: string }): Promise<{ token?: string }> {
+    return requestJson('/api/v1/admin/invitations', { method: 'POST', body: JSON.stringify(payload) }, () => ({
+      token: `inv-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    }));
+  },
+
+  async updateOperatorDemoStatus(id: string, status: string): Promise<void> {
+    return requestJson(`/api/v1/admin/demo-requests/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }, () => undefined as unknown as void);
+  },
+
+  async requestDemo(payload: { name: string; clinic_name: string; email: string; phone?: string; goal?: string }): Promise<void> {
+    return requestJson('/api/v1/demo-requests', { method: 'POST', body: JSON.stringify(payload) }, () => undefined as unknown as void);
+  },
+
+  async validateInvitationToken(token: string): Promise<{ email: string; role: string; institution_name: string }> {
+    return requestJson(`/api/v1/invitations/${token}`, { method: 'GET' }, () => ({
+      email: 'nuevo@usuario.cl',
+      role: 'RECEPTIONIST',
+      institution_name: 'Centro Médico IACHI Chillán',
+    }));
+  },
+
+  async acceptInvitation(token: string, payload: { password: string; first_name: string; last_name: string; rut: string }): Promise<void> {
+    return requestJson(`/api/v1/invitations/${token}/accept`, { method: 'POST', body: JSON.stringify(payload) }, () => undefined as unknown as void);
   },
 };

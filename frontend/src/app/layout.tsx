@@ -72,34 +72,6 @@ export default function RootLayout({
             <main id="contenido-principal" className="flex-1">
               {children}
             </main>
-            <footer className="border-t border-clinical-border bg-clinical-surface/90 backdrop-blur-md">
-              <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                  <div>
-                    <p className="text-base font-bold text-clinical-text">Medicap</p>
-                    <p className="mt-1 text-sm text-clinical-subtext">
-                      Plataforma de atención para clínicas y centros de salud.
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-clinical-text">
-                      Conoce la plataforma
-                    </p>
-                    <p className="mt-1 text-sm text-clinical-subtext">
-                      Agenda, recepción, telemedicina y continuidad clínica.
-                    </p>
-                  </div>
-                  <div className="md:text-right">
-                    <p className="text-sm font-semibold text-clinical-text">
-                      Acceso al software
-                    </p>
-                    <p className="mt-1 text-sm text-clinical-subtext font-mono tabular-nums">
-                      Portales para pacientes, médicos y recepción.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </footer>
           </div>
         </AuthProvider>
       </body>

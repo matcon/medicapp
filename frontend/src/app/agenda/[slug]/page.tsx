@@ -3,15 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import {
-  CalendarBlank,
-  Clock,
-  Stethoscope,
-  VideoCamera,
-  WarningCircle,
-  CheckCircle,
-  ArrowLeft,
+  CalendarBlank, Clock, Stethoscope, VideoCamera,
+  WarningCircle, CheckCircle, ArrowLeft,
 } from '@phosphor-icons/react';
 import Link from 'next/link';
+import { medicAppApi } from '@/lib/api';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -35,11 +31,7 @@ interface Clinic {
   doctors: Doctor[];
 }
 
-interface Slot {
-  slot_start: string;
-  slot_end: string;
-  available: boolean;
-}
+interface Slot { slot_start: string; slot_end: string; available: boolean; }
 
 // ---------------------------------------------------------------------------
 // Page
@@ -53,7 +45,6 @@ export default function AgendaPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Booking flow
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
@@ -66,8 +57,7 @@ export default function AgendaPage() {
   const [roomToken, setRoomToken] = useState('');
 
   useEffect(() => {
-    fetch(`/api/v1/agenda/${encodeURIComponent(slug)}`)
-      .then(r => r.ok ? r.json() : Promise.reject('Clínica no encontrada'))
+    medicAppApi.getAgendaClinic(slug)
       .then(setClinic)
       .catch(() => setError('No se encontró la clínica. Verifica el link.'))
       .finally(() => setLoading(false));
@@ -78,11 +68,8 @@ export default function AgendaPage() {
     setSelectedSlot(null);
     setSlots([]);
     setSlotsLoading(true);
-    const from = new Date().toISOString();
-    const to = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     try {
-      const res = await fetch(`/api/v1/doctors/${doctor.provider_id}/slots?from=${from}&to=${to}`);
-      const data: Slot[] = await res.json();
+      const data = await medicAppApi.getDoctorSlots(doctor.provider_id);
       setSlots(data.filter(s => s.available));
     } catch {
       setSlots([]);
@@ -96,22 +83,13 @@ export default function AgendaPage() {
     setBooking(true);
     setBookingError('');
     try {
-      const res = await fetch('/api/v1/agenda/book', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider_id: selectedDoctor.provider_id,
-          slot_start: selectedSlot.slot_start,
-          slot_end: selectedSlot.slot_end,
-          patient_name: patientName,
-          patient_email: patientEmail,
-        }),
+      const data = await medicAppApi.bookPublic({
+        provider_id: selectedDoctor.provider_id,
+        slot_start: selectedSlot.slot_start,
+        slot_end: selectedSlot.slot_end,
+        patient_name: patientName,
+        patient_email: patientEmail,
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error((err as { error?: string }).error || 'No se pudo reservar la hora.');
-      }
-      const data = await res.json() as { webrtc_room_token: string };
       setRoomToken(data.webrtc_room_token);
       setBooked(true);
     } catch (e) {
@@ -165,9 +143,7 @@ export default function AgendaPage() {
               <button
                 className="btn-secondary text-xs px-2 py-1 shrink-0"
                 onClick={() => navigator.clipboard.writeText(`${window.location.origin}/teleconsulta/${roomToken}`)}
-              >
-                Copiar
-              </button>
+              >Copiar</button>
             </div>
             <a
               href={`/teleconsulta/${roomToken}`}
@@ -184,7 +160,9 @@ export default function AgendaPage() {
           <p className="font-semibold mb-1">📧 Simulación de correo</p>
           <p>En producción, este link llegaría al correo <strong>{patientEmail}</strong>.</p>
         </div>
-        <button className="btn-secondary w-full" onClick={() => { setBooked(false); setRoomToken(''); setSelectedSlot(null); setSelectedDoctor(null); }}>
+        <button className="btn-secondary w-full" onClick={() => {
+          setBooked(false); setRoomToken(''); setSelectedSlot(null); setSelectedDoctor(null);
+        }}>
           Agendar otra hora
         </button>
       </div>
@@ -193,12 +171,13 @@ export default function AgendaPage() {
 
   return (
     <div className="min-h-screen bg-surface-muted">
-      {/* Header clínica */}
       <header className="bg-surface border-b border-border px-6 py-5">
         <div className="max-w-3xl mx-auto">
           <p className="text-xs text-content-muted uppercase tracking-wide mb-1">Agenda en línea</p>
           <h1 className="text-2xl font-bold text-content">{clinic!.name}</h1>
-          <p className="text-sm text-content-muted mt-0.5">{clinic!.commune}{clinic!.address ? ` · ${clinic!.address}` : ''}</p>
+          <p className="text-sm text-content-muted mt-0.5">
+            {clinic!.commune}{clinic!.address ? ` · ${clinic!.address}` : ''}
+          </p>
           {clinic!.telemedicine_enabled && (
             <span className="inline-flex items-center gap-1 mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
               <VideoCamera size={12} /> Telemedicina disponible
@@ -271,7 +250,8 @@ export default function AgendaPage() {
                   >
                     <CalendarBlank size={12} className="inline mr-1" />
                     {new Date(slot.slot_start).toLocaleString('es-CL', {
-                      weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                      weekday: 'short', day: 'numeric', month: 'short',
+                      hour: '2-digit', minute: '2-digit',
                     })}
                   </button>
                 ))}
@@ -295,11 +275,11 @@ export default function AgendaPage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-content-muted">Correo Gmail</label>
+                <label className="text-xs font-medium text-content-muted">Correo electrónico</label>
                 <input
                   className="input w-full mt-1"
                   type="email"
-                  placeholder="tu@gmail.com"
+                  placeholder="tu@correo.cl"
                   value={patientEmail}
                   onChange={e => setPatientEmail(e.target.value)}
                 />

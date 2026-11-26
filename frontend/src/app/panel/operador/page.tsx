@@ -67,7 +67,7 @@ const STATUS_COLOR: Record<DemoRequest['status'], string> = {
 // ---------------------------------------------------------------------------
 
 export default function OperadorPanel() {
-  const { user, token } = useAuth();
+  const { user, isLoading } = useAuth();
   const router = useRouter();
 
   const [institutions, setInstitutions] = useState<Institution[]>([]);
@@ -90,20 +90,21 @@ export default function OperadorPanel() {
   const [inviteLoading, setInviteLoading] = useState(false);
 
   useEffect(() => {
+    if (isLoading) return;
     if (!user) { router.push('/login'); return; }
     if (user.role !== 'OPERATOR') { router.push('/'); return; }
     loadData();
-  }, [user]);
+  }, [user, isLoading]);
 
   async function loadData() {
     setLoading(true);
     try {
       const [inst, demos] = await Promise.all([
-        medicAppApi.getJson<Institution[]>('/api/v1/admin/institutions', token!),
-        medicAppApi.getJson<DemoRequest[]>('/api/v1/admin/demo-requests', token!),
+        medicAppApi.getOperatorInstitutions(),
+        medicAppApi.getOperatorDemoRequests(),
       ]);
-      setInstitutions(inst);
-      setDemoRequests(demos);
+      setInstitutions(inst as Institution[]);
+      setDemoRequests(demos as DemoRequest[]);
     } finally {
       setLoading(false);
     }
@@ -113,7 +114,7 @@ export default function OperadorPanel() {
     setCreateLoading(true);
     setCreateError('');
     try {
-      await medicAppApi.postJson('/api/v1/admin/institutions', newInst, token!);
+      await medicAppApi.createOperatorInstitution(newInst);
       setShowCreateModal(false);
       setNewInst({ name: '', rut: '', commune: 'Chillán', address: '' });
       await loadData();
@@ -126,7 +127,7 @@ export default function OperadorPanel() {
 
   async function handleDeactivate(id: string) {
     if (!confirm('¿Desactivar esta institución? Ningún usuario podrá autenticarse hasta que se reactive.')) return;
-    await medicAppApi.postJson(`/api/v1/admin/institutions/${id}/deactivate`, {}, token!);
+    await medicAppApi.deactivateOperatorInstitution(id);
     await loadData();
   }
 
@@ -136,11 +137,11 @@ export default function OperadorPanel() {
     setInviteResult('');
     setInviteLink('');
     try {
-      const resp = await medicAppApi.postJson<{ token?: string }>('/api/v1/admin/invitations', {
+      const resp = await medicAppApi.createOperatorInvitation({
         institution_id: inviteTarget.id,
         email: invite.email,
         role: invite.role,
-      }, token!);
+      });
       if (resp.token) {
         setInviteLink(`${window.location.origin}/invitacion?token=${resp.token}`);
       }
@@ -153,7 +154,7 @@ export default function OperadorPanel() {
   }
 
   async function handleDemoStatus(id: string, status: string) {
-    await medicAppApi.patchJson(`/api/v1/admin/demo-requests/${id}`, { status }, token!);
+    await medicAppApi.updateOperatorDemoStatus(id, status);
     await loadData();
   }
 

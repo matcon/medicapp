@@ -1,10 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle, EnvelopeSimple, LockKey, User, WarningCircle } from '@phosphor-icons/react';
+import { useEffect, useState, Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import {
+  CheckCircle,
+  Stethoscope,
+  WarningCircle,
+  Clock,
+} from '@phosphor-icons/react';
 import { medicAppApi } from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
 
 const ROLE_LABEL: Record<string, string> = {
   ADMIN: 'Administrador',
@@ -12,146 +16,188 @@ const ROLE_LABEL: Record<string, string> = {
   DOCTOR: 'Médico',
 };
 
-const ROLE_REDIRECT: Record<string, string> = {
-  ADMIN: '/panel/admin',
-  RECEPTIONIST: '/panel/recepcion',
-  DOCTOR: '/panel/medico',
-};
-
-export default function AceptarInvitacion() {
-  const params = useSearchParams();
+function InvitacionContent() {
+  const searchParams = useSearchParams();
   const router = useRouter();
-  const { login } = useAuth();
+  const token = searchParams.get('token') ?? '';
 
-  const token = params.get('token') ?? '';
+  const [step, setStep] = useState<'loading' | 'form' | 'done' | 'error'>('loading');
+  const [inviteInfo, setInviteInfo] = useState<{ email: string; role: string; institution_name: string } | null>(null);
+  const [form, setForm] = useState({ first_name: '', last_name: '', rut: '', password: '', confirm: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
 
-  const [form, setForm] = useState({
-    first_name: '',
-    last_name: '',
-    rut: '',
-    email: '',
-    password: '',
-    confirm: '',
-  });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
-
-  function field(key: keyof typeof form) {
-    return (e: React.ChangeEvent<HTMLInputElement>) =>
-      setForm(p => ({ ...p, [key]: e.target.value }));
-  }
+  useEffect(() => {
+    if (!token) { setStep('error'); return; }
+    medicAppApi.validateInvitationToken(token)
+      .then(info => { setInviteInfo(info); setStep('form'); })
+      .catch(() => setStep('error'));
+  }, [token]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError('');
-
-    if (!token) { setError('Token de invitación no encontrado en la URL.'); return; }
-    if (form.password !== form.confirm) { setError('Las contraseñas no coinciden.'); return; }
-    if (form.password.length < 8) { setError('La contraseña debe tener al menos 8 caracteres.'); return; }
-
-    setLoading(true);
+    if (form.password !== form.confirm) { setFormError('Las contraseñas no coinciden.'); return; }
+    if (form.password.length < 8) { setFormError('La contraseña debe tener al menos 8 caracteres.'); return; }
+    setSubmitting(true);
+    setFormError('');
     try {
-      const resp = await medicAppApi.postJson<{ access_token: string; user: { role: string; first_name: string; last_name: string } }>(
-        '/api/v1/admin/invitations/accept',
-        {
-          token,
-          first_name: form.first_name,
-          last_name: form.last_name,
-          rut: form.rut,
-          email: form.email,
-          password: form.password,
-        },
-        ''
-      );
-      login(resp as Parameters<typeof login>[0]);
-      setDone(true);
-      setTimeout(() => {
-        const redirect = ROLE_REDIRECT[resp.user.role] ?? '/';
-        router.push(redirect);
-      }, 1800);
+      await medicAppApi.acceptInvitation(token, {
+        password: form.password,
+        first_name: form.first_name,
+        last_name: form.last_name,
+        rut: form.rut,
+      });
+      setStep('done');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al aceptar la invitación.');
+      setFormError(err instanceof Error ? err.message : 'Error activando cuenta');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   }
 
-  if (!token) return (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <div className="text-center space-y-2">
-        <WarningCircle size={40} className="text-red-500 mx-auto" />
-        <p className="text-content font-medium">Link de invitación inválido.</p>
-        <p className="text-content-muted text-sm">Solicita un nuevo link al administrador de tu clínica.</p>
+  if (step === 'loading') return (
+    <div className="min-h-screen flex items-center justify-center">
+      <Clock className="animate-spin text-primary" size={32} weight="bold" />
+    </div>
+  );
+
+  if (step === 'error') return (
+    <div className="min-h-screen flex items-center justify-center p-6 text-center">
+      <div className="space-y-3 max-w-sm">
+        <WarningCircle size={48} className="text-red-500 mx-auto" />
+        <h2 className="text-xl font-bold text-content">Link inválido o expirado</h2>
+        <p className="text-content-muted text-sm">Este link de invitación no es válido o ya fue utilizado. Solicita uno nuevo al administrador de tu clínica.</p>
       </div>
     </div>
   );
 
-  if (done) return (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <div className="text-center space-y-2">
-        <CheckCircle size={40} className="text-green-600 mx-auto" />
-        <p className="text-content font-semibold">¡Cuenta creada!</p>
-        <p className="text-content-muted text-sm">Redirigiendo a tu panel…</p>
+  if (step === 'done') return (
+    <div className="min-h-screen flex items-center justify-center p-6 text-center">
+      <div className="space-y-4 max-w-sm">
+        <CheckCircle size={56} className="text-green-600 mx-auto" weight="duotone" />
+        <h2 className="text-xl font-bold text-content">¡Cuenta activada!</h2>
+        <p className="text-content-muted text-sm">
+          Tu cuenta en <strong>{inviteInfo?.institution_name}</strong> está lista. Ya puedes iniciar sesión.
+        </p>
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800">
+          <p className="font-semibold mb-1">📧 Simulación de correo</p>
+          <p>En producción, recibirías un correo de bienvenida con tus credenciales.</p>
+        </div>
+        <button className="btn-primary w-full" onClick={() => router.push('/login')}>
+          Ir al inicio de sesión
+        </button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-surface-muted flex items-center justify-center p-4">
-      <div className="bg-surface rounded-xl border border-border shadow-md w-full max-w-md p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <EnvelopeSimple size={28} weight="duotone" className="text-primary" />
-          <div>
-            <h1 className="text-lg font-semibold text-content">Activar cuenta</h1>
-            <p className="text-xs text-content-muted">Completa tus datos para acceder a Medicap</p>
-          </div>
+    <div className="min-h-screen bg-surface-muted">
+      <header className="bg-surface border-b border-border px-6 py-5">
+        <div className="max-w-lg mx-auto flex items-center gap-2">
+          <Stethoscope size={22} className="text-primary" weight="duotone" />
+          <span className="font-bold text-content">Medicap</span>
         </div>
+      </header>
 
-        {error && (
-          <div className="mb-4 flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-red-700">
-            <WarningCircle size={16} className="shrink-0 mt-0.5" />
-            {error}
+      <main className="max-w-lg mx-auto px-6 py-10">
+        <div className="bg-surface rounded-xl border border-border p-6 shadow-sm">
+          <div className="mb-5 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <p className="text-xs text-blue-800">
+              Fuiste invitado a <strong>{inviteInfo?.institution_name}</strong> como{' '}
+              <strong>{ROLE_LABEL[inviteInfo?.role ?? ''] ?? inviteInfo?.role}</strong>.
+              Completa tu perfil para activar la cuenta.
+            </p>
           </div>
-        )}
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-content-muted">Nombre</label>
-              <input className="input w-full mt-1" required value={form.first_name} onChange={field('first_name')} />
+          <h1 className="text-lg font-semibold text-content mb-4">Activar cuenta</h1>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-content-muted">Nombre *</label>
+                <input
+                  required
+                  className="input w-full mt-1"
+                  placeholder="María"
+                  value={form.first_name}
+                  onChange={e => setForm(p => ({ ...p, first_name: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-content-muted">Apellido *</label>
+                <input
+                  required
+                  className="input w-full mt-1"
+                  placeholder="González"
+                  value={form.last_name}
+                  onChange={e => setForm(p => ({ ...p, last_name: e.target.value }))}
+                />
+              </div>
             </div>
             <div>
-              <label className="text-xs font-medium text-content-muted">Apellido</label>
-              <input className="input w-full mt-1" required value={form.last_name} onChange={field('last_name')} />
+              <label className="text-xs font-medium text-content-muted">RUT *</label>
+              <input
+                required
+                className="input w-full mt-1"
+                placeholder="12345678-9"
+                value={form.rut}
+                onChange={e => setForm(p => ({ ...p, rut: e.target.value }))}
+              />
             </div>
-          </div>
+            <div>
+              <label className="text-xs font-medium text-content-muted">Correo</label>
+              <input
+                readOnly
+                className="input w-full mt-1 opacity-60 cursor-not-allowed"
+                value={inviteInfo?.email ?? ''}
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-content-muted">Contraseña *</label>
+              <input
+                required
+                type="password"
+                className="input w-full mt-1"
+                placeholder="Mínimo 8 caracteres"
+                value={form.password}
+                onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-content-muted">Confirmar contraseña *</label>
+              <input
+                required
+                type="password"
+                className="input w-full mt-1"
+                value={form.confirm}
+                onChange={e => setForm(p => ({ ...p, confirm: e.target.value }))}
+              />
+            </div>
 
-          <div>
-            <label className="text-xs font-medium text-content-muted">RUT</label>
-            <input className="input w-full mt-1" placeholder="12.345.678-9" required value={form.rut} onChange={field('rut')} />
-          </div>
+            {formError && (
+              <p className="text-xs text-red-600 flex items-center gap-1">
+                <WarningCircle size={13} /> {formError}
+              </p>
+            )}
 
-          <div>
-            <label className="text-xs font-medium text-content-muted">Email</label>
-            <input className="input w-full mt-1" type="email" required value={form.email} onChange={field('email')} />
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-content-muted">Contraseña</label>
-            <input className="input w-full mt-1" type="password" required value={form.password} onChange={field('password')} />
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-content-muted">Confirmar contraseña</label>
-            <input className="input w-full mt-1" type="password" required value={form.confirm} onChange={field('confirm')} />
-          </div>
-
-          <button type="submit" disabled={loading} className="btn-primary w-full mt-2">
-            {loading ? 'Creando cuenta…' : 'Activar cuenta'}
-          </button>
-        </form>
-      </div>
+            <button type="submit" className="btn-primary w-full" disabled={submitting}>
+              {submitting ? 'Activando…' : 'Activar cuenta'}
+            </button>
+          </form>
+        </div>
+      </main>
     </div>
+  );
+}
+
+export default function InvitacionPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <Clock className="animate-spin text-primary" size={32} weight="bold" />
+      </div>
+    }>
+      <InvitacionContent />
+    </Suspense>
   );
 }
