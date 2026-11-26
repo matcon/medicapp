@@ -63,6 +63,7 @@ export default function AgendaPage() {
   const [booking, setBooking] = useState(false);
   const [booked, setBooked] = useState(false);
   const [bookingError, setBookingError] = useState('');
+  const [roomToken, setRoomToken] = useState('');
 
   useEffect(() => {
     fetch(`/api/v1/agenda/${encodeURIComponent(slug)}`)
@@ -95,18 +96,23 @@ export default function AgendaPage() {
     setBooking(true);
     setBookingError('');
     try {
-      const res = await fetch('/api/v1/appointments/lock', {
+      const res = await fetch('/api/v1/agenda/book', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           provider_id: selectedDoctor.provider_id,
           slot_start: selectedSlot.slot_start,
           slot_end: selectedSlot.slot_end,
-          patient_email: patientEmail,
           patient_name: patientName,
+          patient_email: patientEmail,
         }),
       });
-      if (!res.ok) throw new Error('No se pudo reservar la hora.');
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as { error?: string }).error || 'No se pudo reservar la hora.');
+      }
+      const data = await res.json() as { webrtc_room_token: string };
+      setRoomToken(data.webrtc_room_token);
       setBooked(true);
     } catch (e) {
       setBookingError(e instanceof Error ? e.message : 'Error al reservar.');
@@ -139,18 +145,46 @@ export default function AgendaPage() {
 
   if (booked) return (
     <div className="min-h-screen flex items-center justify-center p-6 text-center">
-      <div className="space-y-3 max-w-sm">
+      <div className="space-y-4 max-w-md w-full">
         <CheckCircle size={48} className="text-green-600 mx-auto" />
         <h2 className="text-xl font-bold text-content">¡Hora reservada!</h2>
         <p className="text-content-muted text-sm">
           Tu consulta con <strong>{selectedDoctor?.full_name}</strong> está agendada para el{' '}
           <strong>{selectedSlot && new Date(selectedSlot.slot_start).toLocaleString('es-CL')}</strong>.
         </p>
+
+        {roomToken && (
+          <div className="bg-green-50 border border-green-300 rounded-lg p-4 text-left space-y-2">
+            <p className="text-xs font-semibold text-green-900">🔗 Link de tu teleconsulta</p>
+            <div className="flex gap-2 items-center">
+              <input
+                readOnly
+                className="input text-xs flex-1 font-mono"
+                value={`${typeof window !== 'undefined' ? window.location.origin : ''}/teleconsulta/${roomToken}`}
+              />
+              <button
+                className="btn-secondary text-xs px-2 py-1 shrink-0"
+                onClick={() => navigator.clipboard.writeText(`${window.location.origin}/teleconsulta/${roomToken}`)}
+              >
+                Copiar
+              </button>
+            </div>
+            <a
+              href={`/teleconsulta/${roomToken}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-primary text-xs w-full text-center block mt-2"
+            >
+              Entrar a la sala ahora →
+            </a>
+          </div>
+        )}
+
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800">
           <p className="font-semibold mb-1">📧 Simulación de correo</p>
-          <p>En producción, el link de la teleconsulta llegaría al correo <strong>{patientEmail}</strong>.</p>
+          <p>En producción, este link llegaría al correo <strong>{patientEmail}</strong>.</p>
         </div>
-        <button className="btn-primary w-full mt-2" onClick={() => { setBooked(false); setSelectedSlot(null); setSelectedDoctor(null); }}>
+        <button className="btn-secondary w-full" onClick={() => { setBooked(false); setRoomToken(''); setSelectedSlot(null); setSelectedDoctor(null); }}>
           Agendar otra hora
         </button>
       </div>

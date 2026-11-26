@@ -106,6 +106,30 @@ pub struct TimeSlotDto {
 // Appointments & Payments DTOs (RF-02 / RF-03)
 // =============================================================================
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct PublicBookingRequest {
+    pub provider_id: Uuid,
+    pub slot_start: DateTime<Utc>,
+    pub slot_end: DateTime<Utc>,
+    pub patient_name: String,
+    pub patient_email: String,
+    #[serde(default = "default_copay_zero")]
+    pub copay_amount: Decimal,
+}
+
+fn default_copay_zero() -> Decimal {
+    Decimal::new(0, 0)
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PublicBookingResponse {
+    pub appointment_id: Uuid,
+    pub webrtc_room_token: String,
+    pub slot_start: DateTime<Utc>,
+    pub slot_end: DateTime<Utc>,
+    pub provider_name: String,
+}
+
 fn default_copay_amount() -> Decimal {
     Decimal::new(25000, 0)
 }
