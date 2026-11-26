@@ -96,6 +96,13 @@ if [[ ${#MISSING_TOOLS[@]} -gt 0 ]]; then
 fi
 log_success "Entorno host validado (Podman / Rust / Node.js)."
 
+for port in 3000 3001; do
+  if (echo > "/dev/tcp/127.0.0.1/${port}") 2>/dev/null; then
+    log_err "El puerto ${port} ya está ocupado. Detén la instancia anterior antes de iniciar MedicApp."
+    exit 1
+  fi
+done
+
 # -----------------------------------------------------------------------------
 # 2. Generación de claves criptográficas y archivos .env
 # -----------------------------------------------------------------------------
@@ -236,29 +243,25 @@ cleanup() {
     kill "$CF_PID" 2>/dev/null || true
   fi
   if [[ -n "$BACKEND_PID" ]] && kill -0 "$BACKEND_PID" 2>/dev/null; then
-    pkill -P "$BACKEND_PID" 2>/dev/null || true
     kill "$BACKEND_PID" 2>/dev/null || true
   fi
   if [[ -n "$FRONTEND_PID" ]] && kill -0 "$FRONTEND_PID" 2>/dev/null; then
-    pkill -P "$FRONTEND_PID" 2>/dev/null || true
     kill "$FRONTEND_PID" 2>/dev/null || true
   fi
-  pkill -f "target/debug/medicapp_server" 2>/dev/null || true
-  pkill -f "next dev -p 3001" 2>/dev/null || true
-  pkill -f ".next/standalone/server.js" 2>/dev/null || true
   [[ -n "$TMP_CF_LOG" ]] && rm -f "$TMP_CF_LOG"
   wait "$BACKEND_PID" 2>/dev/null || true
   wait "$FRONTEND_PID" 2>/dev/null || true
   wait "$CF_PID" 2>/dev/null || true
   echo -e "${CLR_GREEN}${CLR_BOLD}[OK] Todos los servicios han sido detenidos limpiamente.${CLR_RESET}"
-  exit 0
 }
 
-trap cleanup SIGINT SIGTERM EXIT
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 log_info "Iniciando Backend Axum en http://localhost:3000..."
 cd "${ROOT_DIR}/backend"
-"$BACKEND_BIN" 2>&1 | sed -u "s/^/$(echo -e "${CLR_CYAN}[BACKEND ]${CLR_RESET} ")/" &
+"$BACKEND_BIN" &
 BACKEND_PID=$!
 cd "${ROOT_DIR}"
 
@@ -270,17 +273,25 @@ for i in {1..20}; do
   fi
   sleep 0.5
 done
+if ! kill -0 "$BACKEND_PID" 2>/dev/null; then
+  log_err "El backend terminó antes de quedar listo."
+  exit 1
+fi
+if ! curl -sf http://127.0.0.1:3000/health/liveness >/dev/null 2>&1; then
+  log_err "El backend no respondió a la verificación de salud."
+  exit 1
+fi
 
 if [[ "$FRONTEND_MODE" == "standalone" ]]; then
   log_info "Iniciando Frontend Next.js 14 (Producción Standalone) en http://localhost:3001..."
   cd "${FRONTEND_DIR}"
-  PORT=3001 HOSTNAME=0.0.0.0 NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 node .next/standalone/server.js 2>&1 | sed -u "s/^/$(echo -e "${CLR_MAGENTA}[FRONTEND]${CLR_RESET} ")/" &
+  PORT=3001 HOSTNAME=0.0.0.0 NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 node .next/standalone/server.js &
   FRONTEND_PID=$!
   cd "${ROOT_DIR}"
 else
   log_info "Iniciando Frontend Next.js 14 (Modo Desarrollo) en http://localhost:3001..."
   cd "${FRONTEND_DIR}"
-  "$FRONTEND_PKG_MGR" run dev 2>&1 | sed -u "s/^/$(echo -e "${CLR_MAGENTA}[FRONTEND]${CLR_RESET} ")/" &
+  node node_modules/next/dist/bin/next dev -p 3001 &
   FRONTEND_PID=$!
   cd "${ROOT_DIR}"
 fi
@@ -295,6 +306,10 @@ for i in {1..30}; do
   fi
   sleep 0.5
 done
+if ! kill -0 "$FRONTEND_PID" 2>/dev/null || [[ "$FRONTEND_READY" != "true" ]]; then
+  log_err "El frontend no quedó listo en el puerto 3001."
+  exit 1
+fi
 
 if [[ "$FRONTEND_READY" == "true" ]]; then
   STATIC_PATH=$(curl -s http://127.0.0.1:3001/ | grep -oE "/_next/static/[^\"'[:space:]<>]+" | head -n 1 || true)
