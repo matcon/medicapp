@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
+import { ModulesBar } from '@/components/ModulesBar';
 import { AuthProvider } from '@/context/AuthContext';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -68,6 +69,7 @@ export default function RootLayout({
 
         <AuthProvider>
           <div className="relative z-10 flex min-h-screen flex-col">
+            <ModulesBar />
             <Navbar />
             <main id="contenido-principal" className="flex-1">
               {children}

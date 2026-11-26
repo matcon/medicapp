@@ -8,7 +8,7 @@ const MODULES = [
     label: 'Website',
     color: 'bg-teal-600',
     ring: 'ring-teal-300',
-    href: '/',
+    href: '/website',
     desc: 'Sitio público Medicap',
   },
   {
