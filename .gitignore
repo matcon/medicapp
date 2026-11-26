@@ -2,6 +2,10 @@
 # MedicApp (.gitignore)
 # =============================================================================
 
+# --- Google API credentials ---
+docs/client_secret_*.json
+**/client_secret_*.json
+
 # --- Entornos y Secretos Criptográficos (Seguridad y Compliance) ---
 *.env
 *.env.local
