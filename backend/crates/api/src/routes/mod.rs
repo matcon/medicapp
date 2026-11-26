@@ -1,4 +1,5 @@
 pub mod admin;
+pub mod agenda;
 pub mod clinic;
 pub mod appointments;
 pub mod arco;

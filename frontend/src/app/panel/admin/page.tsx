@@ -28,6 +28,7 @@ interface ClinicConfig {
   scheduling_only: boolean;
   telemedicine_enabled: boolean;
   active: boolean;
+  slug?: string | null;
 }
 
 interface StaffMember {
@@ -232,6 +233,16 @@ export default function AdminPanel() {
                 <span className="text-sm text-content">Solo agenda (sin telemedicina)</span>
               </label>
             </div>
+
+            {config?.slug && (
+              <div className="pt-2 p-3 bg-surface-muted rounded border border-border">
+                <p className="text-xs text-content-muted mb-1">Link de agenda pública:</p>
+                <div className="flex gap-2 items-center">
+                  <input readOnly className="input text-xs flex-1" value={`${typeof window !== 'undefined' ? window.location.origin : ''}/agenda/${config.slug}`} />
+                  <button className="btn-secondary text-xs px-2 py-1" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/agenda/${config.slug}`)}>Copiar</button>
+                </div>
+              </div>
+            )}
 
             <div className="flex items-center gap-3 pt-2">
               <button className="btn-primary" onClick={handleSaveConfig} disabled={saving}>
