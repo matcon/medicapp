@@ -10,10 +10,8 @@ FROM docker.io/library/node:20-alpine AS deps
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 
-COPY frontend/package.json frontend/package-lock.json* frontend/pnpm-lock.yaml* ./
-RUN if [ -f package-lock.json ]; then npm ci; \
-    elif [ -f pnpm-lock.yaml ]; then corepack enable && pnpm install --frozen-lockfile; \
-    else npm install; fi
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
 
 # --- Stage 2: Builder ---
 FROM docker.io/library/node:20-alpine AS builder

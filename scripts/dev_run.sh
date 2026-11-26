@@ -147,14 +147,11 @@ log_success "PostgreSQL 15 y Redis 7 activos y enlazados."
 # -----------------------------------------------------------------------------
 FRONTEND_DIR="${ROOT_DIR}/frontend"
 FRONTEND_PKG_MGR="npm"
-if command -v bun >/dev/null 2>&1; then
-  FRONTEND_PKG_MGR="bun"
-fi
 
 if [[ ! -d "${FRONTEND_DIR}/node_modules" ]]; then
   log_info "Instalando dependencias de frontend (${FRONTEND_PKG_MGR})..."
   cd "${FRONTEND_DIR}"
-  "$FRONTEND_PKG_MGR" install
+  npm ci
   cd "${ROOT_DIR}"
 fi
 
