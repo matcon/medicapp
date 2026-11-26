@@ -2,56 +2,63 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Buildings, ArrowLeft, WarningCircle } from '@phosphor-icons/react';
-import Link from 'next/link';
+import { Buildings, ChartBar, Wrench } from '@phosphor-icons/react';
 import { useAuth } from '@/context/AuthContext';
+
+type OpType = 'comercial' | 'tecnico';
+
+const OP_OPTIONS: { id: OpType; label: string; desc: string; icon: React.ReactNode; color: string }[] = [
+  {
+    id: 'comercial',
+    label: 'Operador Comercial',
+    desc: 'Ve las solicitudes de demo del website y gestiona la cartera de clínicas activas.',
+    icon: <ChartBar size={22} weight="duotone" />,
+    color: 'border-indigo-400 bg-indigo-50 text-indigo-700',
+  },
+  {
+    id: 'tecnico',
+    label: 'Operador Técnico',
+    desc: 'Atiende los reclamos técnicos y de servicio que levantan las clínicas SaaS.',
+    icon: <Wrench size={22} weight="duotone" />,
+    color: 'border-violet-400 bg-violet-50 text-violet-700',
+  },
+];
 
 export default function IachiLoginPage() {
   const { login } = useAuth();
   const router = useRouter();
+  const [selected, setSelected] = useState<OpType | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
 
-  async function handleDemoLogin() {
+  function handleLogin() {
+    if (!selected) return;
     setLoading(true);
-    setError('');
-    try {
-      // En modo solo-front, login directo sin backend
-      login({
-        access_token: 'demo.jwt.solo-front',
-        token_type: 'Bearer',
-        expires_in: 86400,
-        requires_2fa: false,
-        user: {
-          id: 'usr-op-001',
-          first_name: 'Operador',
-          last_name: 'IACHI',
-          email: 'operador@iachi.cl',
-          rut: '11111111-1',
-          role: 'OPERATOR',
-          is_2fa_enabled: false,
-        },
-        demo_mode: true,
-      });
-      router.push('/panel/operador');
-    } catch {
-      setError('Error en login demo');
-      setLoading(false);
-    }
+    login({
+      access_token: 'demo.jwt.solo-front',
+      token_type: 'Bearer',
+      expires_in: 86400,
+      requires_2fa: false,
+      user: {
+        id: selected === 'comercial' ? 'usr-op-comercial' : 'usr-op-tecnico',
+        first_name: selected === 'comercial' ? 'Carlos' : 'Patricio',
+        last_name: selected === 'comercial' ? 'Muñoz' : 'Lago',
+        email: selected === 'comercial' ? 'comercial@iachi.cl' : 'tecnico@iachi.cl',
+        rut: selected === 'comercial' ? '12.345.678-9' : '98.765.432-1',
+        role: 'OPERATOR',
+        sub_role: selected,
+        is_2fa_enabled: false,
+      },
+      demo_mode: true,
+    });
+    // Store sub_role for the panel to read
+    localStorage.setItem('iachi_op_type', selected);
+    router.push('/panel/operador');
   }
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
       <div className="w-full max-w-sm">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 mb-6"
-        >
-          <ArrowLeft size={14} /> Volver al inicio
-        </Link>
-
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
-          {/* Logo + título */}
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2.5 rounded-xl bg-indigo-600">
               <Buildings size={22} weight="bold" className="text-white" />
@@ -62,38 +69,40 @@ export default function IachiLoginPage() {
             </div>
           </div>
 
-          <p className="text-sm text-slate-600 mb-6">
-            Acceso exclusivo para el equipo operador de <strong>IACHI SpA</strong>.
-            Desde aquí se gestionan las solicitudes de demo y las instancias del software.
-          </p>
-
-          {/* Credenciales demo */}
           <div className="mb-5 p-3 rounded-xl bg-indigo-50 border border-indigo-200">
-            <p className="text-xs font-bold text-indigo-800 mb-1">Demo — modo offline</p>
-            <p className="text-xs text-indigo-700 font-mono">RUT: 11.111.111-1</p>
-            <p className="text-xs text-indigo-700 font-mono">Pass: Operador2026!</p>
+            <p className="text-xs font-bold text-indigo-800">Módulo Admin — modo demo</p>
+            <p className="text-xs text-indigo-700 mt-0.5">Simula el panel interno de IACHI SpA. Selecciona tu rol de operador.</p>
           </div>
 
-          {error && (
-            <p className="mb-4 text-xs text-red-600 flex items-center gap-1">
-              <WarningCircle size={13} /> {error}
-            </p>
-          )}
+          <div className="grid gap-2 mb-6">
+            {OP_OPTIONS.map((op) => (
+              <button
+                key={op.id}
+                onClick={() => setSelected(op.id)}
+                className={`flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all ${
+                  selected === op.id
+                    ? `${op.color} ring-2 ring-offset-1 ring-current`
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <span className={`p-1.5 rounded-lg ${selected === op.id ? '' : 'bg-slate-100 text-slate-500'}`}>
+                  {op.icon}
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">{op.label}</p>
+                  <p className="text-xs text-slate-500">{op.desc}</p>
+                </div>
+              </button>
+            ))}
+          </div>
 
           <button
-            onClick={handleDemoLogin}
-            disabled={loading}
-            className="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700 transition-colors disabled:opacity-60"
+            onClick={handleLogin}
+            disabled={!selected || loading}
+            className="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700 transition-colors disabled:opacity-40"
           >
-            {loading ? 'Ingresando…' : 'Ingresar como operador demo'}
+            {loading ? 'Ingresando…' : 'Ingresar →'}
           </button>
-
-          <p className="mt-4 text-center text-xs text-slate-400">
-            ¿Eres una clínica?{' '}
-            <Link href="/plataforma" className="text-teal-700 hover:underline font-medium">
-              Solicita una demo aquí
-            </Link>
-          </p>
         </div>
       </div>
     </div>

@@ -25,12 +25,6 @@ export default function WebsitePage() {
             >
               Agenda tu demo <ArrowRight size={18} />
             </Link>
-            <Link
-              href="/demo"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-8 py-4 text-base font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-            >
-              Ver todos los módulos
-            </Link>
           </div>
         </div>
       </section>

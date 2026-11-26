@@ -40,6 +40,9 @@ export function Navbar() {
     ? '/panel/admin'
     : '/login';
 
+  // ── /demo hub: sin navbar (solo las 3 cajas)
+  if (pathname === '/demo') return null;
+
   // ── Agenda pública: sin navbar (la página tiene su propio header)
   if (isAgendaRoute(pathname)) return null;
 
@@ -77,20 +80,16 @@ export function Navbar() {
     return (
       <header className="sticky top-0 z-40 border-b border-teal-200 bg-teal-700 shadow-sm">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link href="/agenda/centro-medico-iachi-chillan" className="flex items-center gap-2 text-white/80 hover:text-white transition-colors text-xs">
-              <ArrowLeft size={14} /> Agenda
-            </Link>
-            <span className="text-teal-300 text-xs">|</span>
+          <div className="flex items-center gap-2">
             <Link href="/login" className="flex items-center gap-1.5 hover:opacity-80 transition-opacity">
               <FirstAidKit size={18} weight="bold" className="text-white" />
               <span className="text-sm font-bold text-white">Centro Médico IACHI Chillán</span>
             </Link>
           </div>
           <div className="flex items-center gap-4 text-sm">
-            {user && (
+            {user && isAuthenticated && (
               <Link href={portalHref} className="text-teal-100 hover:text-white hidden sm:inline text-xs">
-                {user.first_name} {user.last_name} · {user.role}
+                {user.first_name} · {user.role}
               </Link>
             )}
             {isAuthenticated && (
@@ -100,11 +99,6 @@ export function Navbar() {
               >
                 <SignOut size={15} /> Salir
               </button>
-            )}
-            {!isAuthenticated && pathname !== '/login' && (
-              <Link href="/login" className="text-xs text-teal-200 hover:text-white">
-                Ingresar
-              </Link>
             )}
           </div>
         </div>
