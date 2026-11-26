@@ -37,7 +37,7 @@ export default function RecepcionLoginPage() {
   }
 
   function fillDemo() {
-    setRut('16.901.234-5');
+    setRut('16.901.234-2');
     setPassword('MedicApp2026!');
     setRutError(null);
     setFormError(null);
@@ -118,7 +118,7 @@ export default function RecepcionLoginPage() {
               <strong>
                 {(session?.user || user)?.first_name} {(session?.user || user)?.last_name}
               </strong>{' '}
-              (Centro Médico IACHI Chillán).
+              (Servicios Tecnológicos Integrales Medicapp).
             </p>
             <div className="flex flex-col gap-2 pt-2">
               <Link
@@ -175,7 +175,7 @@ export default function RecepcionLoginPage() {
                 value={rut}
                 onChange={(e) => setRut(e.target.value)}
                 onBlur={handleRutBlur}
-                placeholder="16.901.234-5"
+                placeholder="16.901.234-2"
                 className={`mt-1.5 block w-full rounded-control border px-3.5 py-2.5 text-base font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 ${
                   rutError
                     ? 'border-red-400 focus:border-red-500 focus:ring-red-200'

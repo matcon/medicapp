@@ -50,6 +50,8 @@ export interface WebRTCState {
   peerPresent: boolean;
   relayFallbackActive: boolean;
   relayRemoteImageUrl: string | null;
+  lanDirectActive: boolean;
+  lanPeerIp: string | null;
   localVideoRef: React.RefObject<HTMLVideoElement>;
   remoteVideoRef: React.RefObject<HTMLVideoElement>;
   joinWaitingRoom: () => Promise<void>;
@@ -80,11 +82,41 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 const DEFAULT_STUN_URLS = [
   'stun:stun.l.google.com:19302',
-  'stun:stun1.l.google.com:19302',
-  'stun:stun2.l.google.com:19302',
   'stun:stun.cloudflare.com:3478',
-  'stun:global.stun.twilio.com:3478',
 ];
+
+export function isPrivateIp(ip: string | null | undefined): boolean {
+  if (!ip) return false;
+  const trimmed = ip.trim();
+  return (
+    trimmed === '127.0.0.1' ||
+    trimmed === '::1' ||
+    trimmed === 'localhost' ||
+    trimmed.startsWith('192.168.') ||
+    trimmed.startsWith('10.') ||
+    /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(trimmed) ||
+    trimmed.startsWith('169.254.')
+  );
+}
+
+export function detectHostnameLanIp(): string | null {
+  if (typeof window === 'undefined') return null;
+  const host = window.location.hostname;
+  if (isPrivateIp(host)) {
+    return host;
+  }
+  return null;
+}
+
+function isUnreachablePlaceholder(url: string): boolean {
+  if (!url) return true;
+  const lower = url.toLowerCase();
+  return (
+    lower.includes('turn.medicapp.iachi.cl') ||
+    lower.includes('coturn.medicapp.cl') ||
+    lower.includes('example.com')
+  );
+}
 
 function createPeerId(role: ParticipantRole): string {
   return `peer-${role.toLowerCase()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -115,7 +147,11 @@ function getStoredSessionToken(): string | null {
 
 function buildIceServers(): RTCIceServer[] {
   const stunUrls = [...DEFAULT_STUN_URLS];
-  if (process.env.NEXT_PUBLIC_STUN_URL && !stunUrls.includes(process.env.NEXT_PUBLIC_STUN_URL)) {
+  if (
+    process.env.NEXT_PUBLIC_STUN_URL &&
+    !isUnreachablePlaceholder(process.env.NEXT_PUBLIC_STUN_URL) &&
+    !stunUrls.includes(process.env.NEXT_PUBLIC_STUN_URL)
+  ) {
     stunUrls.unshift(process.env.NEXT_PUBLIC_STUN_URL);
   }
 
@@ -124,7 +160,7 @@ function buildIceServers(): RTCIceServer[] {
   if (process.env.NEXT_PUBLIC_TURN_URL) {
     const turnUrls = process.env.NEXT_PUBLIC_TURN_URL.split(',')
       .map((u) => u.trim())
-      .filter(Boolean);
+      .filter((u) => Boolean(u) && !isUnreachablePlaceholder(u));
     if (turnUrls.length > 0) {
       servers.push({
         urls: turnUrls.length === 1 ? turnUrls[0] : turnUrls,
@@ -140,7 +176,14 @@ function buildIceServers(): RTCIceServer[] {
       if (Array.isArray(parsed)) {
         for (const item of parsed) {
           if (item && item.urls) {
-            servers.push(item as RTCIceServer);
+            const rawUrls = Array.isArray(item.urls) ? item.urls : [item.urls];
+            const cleanUrls = rawUrls.filter((u: string) => !isUnreachablePlaceholder(u));
+            if (cleanUrls.length > 0) {
+              servers.push({
+                ...item,
+                urls: cleanUrls.length === 1 ? cleanUrls[0] : cleanUrls,
+              });
+            }
           }
         }
       }
@@ -238,6 +281,8 @@ export function useWebRTC(
   const [peerPresent, setPeerPresent] = useState<boolean>(false);
   const [relayFallbackActive, setRelayFallbackActive] = useState<boolean>(false);
   const [relayRemoteImageUrl, setRelayRemoteImageUrl] = useState<string | null>(null);
+  const [lanDirectActive, setLanDirectActive] = useState<boolean>(false);
+  const [lanPeerIp, setLanPeerIp] = useState<string | null>(null);
 
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
@@ -247,6 +292,9 @@ export function useWebRTC(
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const pendingIceCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+  const myLanIpRef = useRef<string | null>(detectHostnameLanIp());
+  const peerLanIpRef = useRef<string | null>(null);
+  const isLanModeRef = useRef<boolean>(false);
 
   // Timers & media resources
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -833,10 +881,46 @@ export function useWebRTC(
     stopSyntheticResources,
   ]);
 
+  const fetchMyLanIp = useCallback(async (): Promise<string | null> => {
+    if (myLanIpRef.current && isPrivateIp(myLanIpRef.current)) {
+      return myLanIpRef.current;
+    }
+    const detected = detectHostnameLanIp();
+    if (detected) {
+      myLanIpRef.current = detected;
+      isLanModeRef.current = true;
+      return detected;
+    }
+    try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 1000) : null;
+      const res = await fetch('/api/v1/telemedicine/connection-info', {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller?.signal,
+      });
+      if (timeoutId) clearTimeout(timeoutId);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.client_ip && isPrivateIp(data.client_ip)) {
+          myLanIpRef.current = data.client_ip;
+          if (data.is_lan) isLanModeRef.current = true;
+          return data.client_ip;
+        }
+      }
+    } catch {
+      // Ignorar fallback si la ruta no responde
+    }
+    return null;
+  }, []);
+
   const resolveIceServers = useCallback(async (forceRefresh = false): Promise<RTCIceServer[]> => {
     if (iceServersRef.current && !forceRefresh) {
       return iceServersRef.current;
     }
+
+    // Auto-detección temprana de IP LAN para túnel P2P de baja latencia
+    void fetchMyLanIp();
 
     const staticServers = buildIceServers();
     const candidateId =
@@ -854,7 +938,7 @@ export function useWebRTC(
 
     try {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 2500) : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 1200) : null;
       const response = await fetch(
         `/api/v1/telemedicine/${encodeURIComponent(candidateId)}/ice-servers`,
         {
@@ -873,11 +957,19 @@ export function useWebRTC(
         if (Array.isArray(body?.ice_servers) && body.ice_servers.length > 0) {
           const dynamicServers: RTCIceServer[] = body.ice_servers
             .filter((srv: any) => srv && srv.urls)
-            .map((srv: any) => ({
-              urls: srv.urls,
-              ...(srv.username ? { username: String(srv.username) } : {}),
-              ...(srv.credential ? { credential: String(srv.credential) } : {}),
-            }));
+            .map((srv: any) => {
+              const rawUrls = Array.isArray(srv.urls) ? srv.urls : [srv.urls];
+              const cleanUrls = rawUrls.filter((u: string) => !isUnreachablePlaceholder(u));
+              return {
+                urls: cleanUrls.length === 1 ? cleanUrls[0] : cleanUrls,
+                ...(srv.username ? { username: String(srv.username) } : {}),
+                ...(srv.credential ? { credential: String(srv.credential) } : {}),
+              };
+            })
+            .filter((srv: any) => {
+              const u = srv.urls;
+              return Array.isArray(u) ? u.length > 0 : Boolean(u);
+            });
           if (dynamicServers.length > 0) {
             const merged = [...dynamicServers, ...staticServers];
             iceServersRef.current = merged;
@@ -891,7 +983,7 @@ export function useWebRTC(
 
     iceServersRef.current = staticServers;
     return staticServers;
-  }, []);
+  }, [fetchMyLanIp]);
 
   const broadcastEvent = useCallback((eventType: string, payload: any) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -1154,7 +1246,7 @@ export function useWebRTC(
       if (wsRef.current?.readyState === WebSocket.OPEN) {
         activateMediaRelayRef.current?.(myGen, true);
       }
-    }, 5500);
+    }, 4200);
   }, []);
 
   startP2pFallbackTimerRef.current = startP2pFallbackTimer;
@@ -1173,13 +1265,16 @@ export function useWebRTC(
         const pc = peerRef.current;
         if (pc && pc.remoteDescription?.type) return;
         if (wsRef.current?.readyState === WebSocket.OPEN) {
+          const myIp = myLanIpRef.current || detectHostnameLanIp();
           broadcastEvent('request_call', {
             role: 'PATIENT',
             ice_restart: false,
+            sender_ip: myIp || undefined,
+            is_lan: Boolean(myIp && isPrivateIp(myIp)),
             timestamp: new Date().toISOString(),
           });
         }
-      }, 1800);
+      }, 1600);
     },
     [broadcastEvent]
   );
@@ -1211,10 +1306,21 @@ export function useWebRTC(
         const offer = await pc.createOffer(options?.iceRestart ? { iceRestart: true } : undefined);
         if (myGen !== generationRef.current || isPeerClosed(pc)) return;
 
-        await pc.setLocalDescription(offer);
+        const myIp = myLanIpRef.current || detectHostnameLanIp();
+        let offerSdp = offer.sdp || '';
+        if (myIp && isPrivateIp(myIp) && offerSdp.includes('.local')) {
+          offerSdp = offerSdp.replace(/([\w.-]+\.local)/g, myIp);
+        }
+        const finalOffer = { type: offer.type, sdp: offerSdp };
+
+        await pc.setLocalDescription(finalOffer);
         if (myGen !== generationRef.current || isPeerClosed(pc)) return;
 
-        broadcastEvent('offer', { sdp: pc.localDescription || offer });
+        broadcastEvent('offer', {
+          sdp: pc.localDescription || finalOffer,
+          sender_ip: myIp || undefined,
+          is_lan: Boolean(myIp && isPrivateIp(myIp)),
+        });
         broadcastEvent('media_state', {
           mic: micEnabledRef.current,
           camera: cameraEnabledRef.current,
@@ -1258,9 +1364,12 @@ export function useWebRTC(
             if (roleRef.current === 'DOCTOR') {
               await createAndSendOffer({ iceRestart: true });
             } else {
+              const myIp = myLanIpRef.current || detectHostnameLanIp();
               broadcastEvent('request_call', {
                 role: 'PATIENT',
                 ice_restart: true,
+                sender_ip: myIp || undefined,
+                is_lan: Boolean(myIp && isPrivateIp(myIp)),
                 timestamp: new Date().toISOString(),
               });
             }
@@ -1307,7 +1416,7 @@ export function useWebRTC(
                 'No fue posible completar el túnel P2P (ICE/NAT). Posible bloqueo de puertos UDP o NAT simétrico entre redes distintas sin servidor TURN configurado.'
               );
             }
-          }, 4000);
+          }, 3500);
           return;
         }
 
@@ -1339,7 +1448,7 @@ export function useWebRTC(
             );
           }
         }
-      }, 2000);
+      }, 1800);
     },
     [broadcastEvent, createAndSendOffer]
   );
@@ -1357,9 +1466,39 @@ export function useWebRTC(
     const iceServers = iceServersRef.current || buildIceServers();
     const pc = new RTCPeerConnection({
       iceServers,
-      iceCandidatePoolSize: 4,
+      iceCandidatePoolSize: 0,
     });
     peerRef.current = pc;
+
+    const inspectCandidatePair = async () => {
+      if (myGen !== generationRef.current || peerRef.current !== pc) return;
+      try {
+        const stats = await pc.getStats();
+        let isDirectLan = false;
+        stats.forEach((report: any) => {
+          if (
+            report.type === 'candidate-pair' &&
+            report.state === 'succeeded' &&
+            report.nominated
+          ) {
+            const localCand = stats.get(report.localCandidateId);
+            const remoteCand = stats.get(report.remoteCandidateId);
+            if (
+              (localCand?.candidateType === 'host' && remoteCand?.candidateType === 'host') ||
+              isPrivateIp(remoteCand?.ip) ||
+              isPrivateIp(remoteCand?.address)
+            ) {
+              isDirectLan = true;
+            }
+          }
+        });
+        if (isDirectLan) {
+          setLanDirectActive(true);
+        }
+      } catch {
+        // Ignore stats lookup errors
+      }
+    };
 
     const localStream = localStreamRef.current;
     if (localStream) {
@@ -1435,6 +1574,7 @@ export function useWebRTC(
           setStage('connected');
           stageRef.current = 'connected';
           attachStreams();
+          void inspectCandidatePair();
         }
       };
 
@@ -1463,21 +1603,55 @@ export function useWebRTC(
         setStage('connected');
         stageRef.current = 'connected';
         attachStreams();
+        void inspectCandidatePair();
       };
     };
 
     pc.onicecandidate = (event) => {
       if (myGen !== generationRef.current || peerRef.current !== pc) return;
       if (event.candidate && wsRef.current?.readyState === WebSocket.OPEN) {
+        const myIp = myLanIpRef.current || detectHostnameLanIp();
+        const candJson = event.candidate.toJSON();
+
+        // 1. Enviar candidato original
         wsRef.current.send(
           JSON.stringify({
             type: 'ice-candidate',
             room: roomTokenRef.current,
             sender_id: peerIdRef.current,
             sender_role: roleRef.current,
-            candidate: event.candidate,
+            candidate: candJson,
+            sender_ip: myIp || undefined,
+            is_lan: Boolean(myIp && isPrivateIp(myIp)),
           })
         );
+
+        // 2. Si el candidato es host anonimizado con mDNS (.local) y conocemos la IP LAN privada,
+        // sintetizar y enviar inmediatamente una variante con la IPv4 directa.
+        // Esto permite conexión directa LAN en < 50ms sin depender de mDNS ni STUN.
+        if (
+          myIp &&
+          isPrivateIp(myIp) &&
+          typeof event.candidate.candidate === 'string' &&
+          event.candidate.candidate.includes('.local')
+        ) {
+          const lanCandidateStr = event.candidate.candidate.replace(/[\w.-]+\.local\b/g, myIp);
+          wsRef.current.send(
+            JSON.stringify({
+              type: 'ice-candidate',
+              room: roomTokenRef.current,
+              sender_id: peerIdRef.current,
+              sender_role: roleRef.current,
+              candidate: {
+                ...candJson,
+                candidate: lanCandidateStr,
+              },
+              sender_ip: myIp,
+              is_synthesized_lan: true,
+              is_lan: true,
+            })
+          );
+        }
       }
     };
 
@@ -1502,6 +1676,7 @@ export function useWebRTC(
         setStage('connected');
         stageRef.current = 'connected';
         attachStreams();
+        void inspectCandidatePair();
       } else if (state === 'disconnected' || state === 'failed') {
         if (!relayFallbackActiveRef.current) {
           handleIceDegradation(pc, myGen);
@@ -1528,6 +1703,7 @@ export function useWebRTC(
         setStage('connected');
         stageRef.current = 'connected';
         attachStreams();
+        void inspectCandidatePair();
       } else if (connState === 'disconnected' || connState === 'failed') {
         if (!relayFallbackActiveRef.current) {
           handleIceDegradation(pc, myGen);
@@ -1551,9 +1727,12 @@ export function useWebRTC(
     const now = Date.now();
     if (now - lastPresenceAckAtRef.current < 250) return;
     lastPresenceAckAtRef.current = now;
+    const myIp = myLanIpRef.current || detectHostnameLanIp();
     broadcastEvent('presence_ack', {
       role: roleRef.current,
       wants_call: wantsCallRef.current,
+      sender_ip: myIp || undefined,
+      is_lan: Boolean(myIp && isPrivateIp(myIp)),
     });
   }, [broadcastEvent]);
 
@@ -1562,9 +1741,12 @@ export function useWebRTC(
       const now = Date.now();
       if (!iceRestart && now - lastRequestCallAtRef.current < 1200) return;
       lastRequestCallAtRef.current = now;
+      const myIp = myLanIpRef.current || detectHostnameLanIp();
       broadcastEvent('request_call', {
         role: roleRef.current,
         ice_restart: iceRestart,
+        sender_ip: myIp || undefined,
+        is_lan: Boolean(myIp && isPrivateIp(myIp)),
         timestamp: new Date().toISOString(),
       });
     },
@@ -1643,7 +1825,8 @@ export function useWebRTC(
           signalingStatusRef.current = 'connected';
           setIceError(null);
 
-          // Anunciar presencia bidireccional en la sala
+          // Anunciar presencia bidireccional en la sala con IP LAN detectada
+          const myIp = myLanIpRef.current || detectHostnameLanIp();
           ws.send(
             JSON.stringify({
               type: 'join',
@@ -1651,6 +1834,8 @@ export function useWebRTC(
               role: roleRef.current,
               sender_id: peerIdRef.current,
               wants_call: wantsCallRef.current,
+              sender_ip: myIp || undefined,
+              is_lan: Boolean(myIp && isPrivateIp(myIp)),
             })
           );
 
@@ -1694,6 +1879,14 @@ export function useWebRTC(
 
             // Filtrado estricto de auto-eco
             if (msg.sender_id && msg.sender_id === peerIdRef.current) {
+              return;
+            }
+
+            // Saludo inicial de señalización del servidor con la IP real detectada
+            if (msg.type === 'signaling_hello') {
+              if (msg.client_ip && isPrivateIp(String(msg.client_ip))) {
+                myLanIpRef.current = String(msg.client_ip);
+              }
               return;
             }
 
@@ -1757,6 +1950,10 @@ export function useWebRTC(
               if (!remoteRole || remoteRole === roleRef.current) {
                 return;
               }
+              if (msg.client_ip && isPrivateIp(String(msg.client_ip))) {
+                peerLanIpRef.current = String(msg.client_ip);
+                setLanPeerIp(String(msg.client_ip));
+              }
               peerPresentRef.current = true;
               setPeerPresent(true);
               if (remoteRole === 'PATIENT') {
@@ -1771,6 +1968,11 @@ export function useWebRTC(
                 msg.role === 'DOCTOR' ? 'DOCTOR' : msg.role === 'PATIENT' ? 'PATIENT' : null;
               if (!remoteRole || remoteRole === roleRef.current) {
                 return;
+              }
+
+              if (msg.sender_ip && isPrivateIp(String(msg.sender_ip))) {
+                peerLanIpRef.current = String(msg.sender_ip);
+                setLanPeerIp(String(msg.sender_ip));
               }
 
               const remoteSenderId = msg.sender_id ? String(msg.sender_id) : null;
@@ -1845,6 +2047,11 @@ export function useWebRTC(
                 return;
               }
 
+              if (msg.sender_ip && isPrivateIp(String(msg.sender_ip))) {
+                peerLanIpRef.current = String(msg.sender_ip);
+                setLanPeerIp(String(msg.sender_ip));
+              }
+
               const remoteSenderId = msg.sender_id ? String(msg.sender_id) : null;
               if (remoteSenderId) {
                 activeRemotePeerIdRef.current = remoteSenderId;
@@ -1891,6 +2098,11 @@ export function useWebRTC(
               const senderRole: ParticipantRole =
                 msg.sender_role === 'DOCTOR' || msg.role === 'DOCTOR' ? 'DOCTOR' : 'PATIENT';
               if (senderRole === roleRef.current) return;
+
+              if (msg.sender_ip && isPrivateIp(String(msg.sender_ip))) {
+                peerLanIpRef.current = String(msg.sender_ip);
+                setLanPeerIp(String(msg.sender_ip));
+              }
 
               peerPresentRef.current = true;
               setPeerPresent(true);
@@ -2104,6 +2316,11 @@ export function useWebRTC(
 
             // Negociación WebRTC SDP con Perfect Negotiation (PATIENT = polite, DOCTOR = impolite)
             if (msg.type === 'offer' && msg.sdp) {
+              if (msg.sender_ip && isPrivateIp(String(msg.sender_ip))) {
+                peerLanIpRef.current = String(msg.sender_ip);
+                setLanPeerIp(String(msg.sender_ip));
+              }
+
               if (
                 peerRef.current &&
                 (peerRef.current.iceConnectionState === 'failed' ||
@@ -2152,7 +2369,18 @@ export function useWebRTC(
                 }
                 if (myGen !== generationRef.current || isPeerClosed(activePc)) return;
 
-                await activePc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+                // Traducir candidatos mDNS .local en el SDP entrante con la IP LAN del emisor
+                const peerIp = msg.sender_ip || peerLanIpRef.current;
+                let remoteOfferSdp = msg.sdp.sdp || '';
+                if (peerIp && isPrivateIp(String(peerIp)) && remoteOfferSdp.includes('.local')) {
+                  remoteOfferSdp = remoteOfferSdp.replace(/([\w.-]+\.local)/g, String(peerIp));
+                }
+                const remoteOfferDesc = new RTCSessionDescription({
+                  type: msg.sdp.type,
+                  sdp: remoteOfferSdp,
+                });
+
+                await activePc.setRemoteDescription(remoteOfferDesc);
                 if (myGen !== generationRef.current || isPeerClosed(activePc)) return;
 
                 await drainPendingIceCandidates(activePc);
@@ -2161,10 +2389,22 @@ export function useWebRTC(
                 const answer = await activePc.createAnswer();
                 if (myGen !== generationRef.current || isPeerClosed(activePc)) return;
 
-                await activePc.setLocalDescription(answer);
+                // Traducir candidatos locales .local en la respuesta SDP con nuestra IP LAN
+                const myIp = myLanIpRef.current || detectHostnameLanIp();
+                let answerSdp = answer.sdp || '';
+                if (myIp && isPrivateIp(myIp) && answerSdp.includes('.local')) {
+                  answerSdp = answerSdp.replace(/([\w.-]+\.local)/g, myIp);
+                }
+                const finalAnswer = { type: answer.type, sdp: answerSdp };
+
+                await activePc.setLocalDescription(finalAnswer);
                 if (myGen !== generationRef.current || isPeerClosed(activePc)) return;
 
-                broadcastEvent('answer', { sdp: activePc.localDescription || answer });
+                broadcastEvent('answer', {
+                  sdp: activePc.localDescription || finalAnswer,
+                  sender_ip: myIp || undefined,
+                  is_lan: Boolean(myIp && isPrivateIp(myIp)),
+                });
                 broadcastEvent('media_state', {
                   mic: micEnabledRef.current,
                   camera: cameraEnabledRef.current,
@@ -2176,10 +2416,23 @@ export function useWebRTC(
             }
 
             if (msg.type === 'answer' && msg.sdp) {
+              if (msg.sender_ip && isPrivateIp(String(msg.sender_ip))) {
+                peerLanIpRef.current = String(msg.sender_ip);
+                setLanPeerIp(String(msg.sender_ip));
+              }
               const activePc = peerRef.current;
               if (activePc && activePc.signalingState === 'have-local-offer') {
                 try {
-                  await activePc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+                  const peerIp = msg.sender_ip || peerLanIpRef.current;
+                  let remoteAnswerSdp = msg.sdp.sdp || '';
+                  if (peerIp && isPrivateIp(String(peerIp)) && remoteAnswerSdp.includes('.local')) {
+                    remoteAnswerSdp = remoteAnswerSdp.replace(/([\w.-]+\.local)/g, String(peerIp));
+                  }
+                  const remoteAnswerDesc = new RTCSessionDescription({
+                    type: msg.sdp.type,
+                    sdp: remoteAnswerSdp,
+                  });
+                  await activePc.setRemoteDescription(remoteAnswerDesc);
                   if (myGen !== generationRef.current) return;
                   await drainPendingIceCandidates(activePc);
                 } catch (err) {
@@ -2193,16 +2446,45 @@ export function useWebRTC(
               if (ignoreOfferRef.current) {
                 return;
               }
-              if (peerRef.current && peerRef.current.remoteDescription?.type) {
-                try {
-                  await peerRef.current.addIceCandidate(new RTCIceCandidate(msg.candidate));
-                } catch (err) {
-                  if (!ignoreOfferRef.current) {
-                    console.warn('Error agregando candidato ICE recibido:', err);
+              const peerIp = msg.sender_ip || peerLanIpRef.current;
+              if (peerIp && isPrivateIp(String(peerIp))) {
+                peerLanIpRef.current = String(peerIp);
+                setLanPeerIp(String(peerIp));
+              }
+
+              const enqueueOrAdd = async (candidateObj: any) => {
+                if (peerRef.current && peerRef.current.remoteDescription?.type) {
+                  try {
+                    await peerRef.current.addIceCandidate(new RTCIceCandidate(candidateObj));
+                  } catch (err) {
+                    if (!ignoreOfferRef.current) {
+                      console.warn('Error agregando candidato ICE recibido:', err);
+                    }
                   }
+                } else {
+                  pendingIceCandidatesRef.current.push(candidateObj);
                 }
-              } else {
-                pendingIceCandidatesRef.current.push(msg.candidate);
+              };
+
+              // 1. Aplicar candidato entrante estándar
+              void enqueueOrAdd(msg.candidate);
+
+              // 2. Si el candidato contiene .local y conocemos la IP LAN del par remoto,
+              // sintetizar y aplicar inmediatamente el candidato LAN directo
+              if (
+                peerIp &&
+                isPrivateIp(String(peerIp)) &&
+                typeof msg.candidate.candidate === 'string' &&
+                msg.candidate.candidate.includes('.local')
+              ) {
+                const lanCandidateStr = msg.candidate.candidate.replace(
+                  /[\w.-]+\.local\b/g,
+                  String(peerIp)
+                );
+                void enqueueOrAdd({
+                  ...msg.candidate,
+                  candidate: lanCandidateStr,
+                });
               }
               return;
             }
@@ -2311,6 +2593,9 @@ export function useWebRTC(
     remoteConnectedRef.current = false;
     setAutoplayBlocked(false);
     setIceConnectionState('new');
+    setLanDirectActive(false);
+    setLanPeerIp(null);
+    peerLanIpRef.current = null;
 
     wasConnectedRef.current = false;
     iceRestartAttemptedRef.current = false;
@@ -2481,6 +2766,9 @@ export function useWebRTC(
     setPeerPresent(false);
     setRelayFallbackActive(false);
     setRelayRemoteImageUrl(null);
+    setLanDirectActive(false);
+    setLanPeerIp(null);
+    peerLanIpRef.current = null;
     setCallEndedInfo(null);
     callEndedInfoRef.current = null;
     setIceError(null);
@@ -2504,6 +2792,8 @@ export function useWebRTC(
     cameraEnabled,
     encryptionCipher: relayFallbackActive
       ? 'TLS 1.3 WebSocket E2E Relay (Modo CGNAT/4G)'
+      : lanDirectActive
+      ? 'DTLS-SRTP (AES-128-GCM LAN Directa)'
       : 'DTLS-SRTP (AES-128-GCM P2P)',
     signalingStatus,
     iceConnectionState,
@@ -2523,6 +2813,8 @@ export function useWebRTC(
     peerPresent,
     relayFallbackActive,
     relayRemoteImageUrl,
+    lanDirectActive,
+    lanPeerIp,
     localVideoRef,
     remoteVideoRef,
     joinWaitingRoom,

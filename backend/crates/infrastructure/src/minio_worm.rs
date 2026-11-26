@@ -15,6 +15,7 @@ use uuid::Uuid;
 use medicapp_domain::ports::{WormObjectMetadata, WormStoragePort};
 use medicapp_shared::DomainError;
 
+#[allow(dead_code)]
 #[derive(Clone)]
 struct SimulatedWormObject {
     bytes: Vec<u8>,

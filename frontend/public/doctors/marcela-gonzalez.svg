@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg-marcela" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E6FFFA"/>
+      <stop offset="100%" stop-color="#CCFBF1"/>
+    </linearGradient>
+    <linearGradient id="coat" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bg-marcela)"/>
+  <circle cx="128" cy="128" r="110" fill="#0D9488" opacity="0.08"/>
+  
+  <!-- Cabello posterior -->
+  <path d="M76 120 C76 70 180 70 180 120 C180 160 170 180 170 180 L86 180 Z" fill="#334155"/>
+  
+  <!-- Torso y Bata Médica -->
+  <path d="M48 240 C52 185 80 170 128 170 C176 170 204 185 208 240 Z" fill="url(#coat)" stroke="#CBD5E1" stroke-width="2"/>
+  <!-- Blusa interior azul clínica -->
+  <path d="M110 170 L128 205 L146 170 Z" fill="#0F766E"/>
+  <!-- Cuello Bata -->
+  <path d="M100 170 L128 215 L88 240" fill="none" stroke="#94A3B8" stroke-width="2.5"/>
+  <path d="M156 170 L128 215 L168 240" fill="none" stroke="#94A3B8" stroke-width="2.5"/>
+
+  <!-- Cuello y Rostro -->
+  <rect x="114" y="140" width="28" height="30" rx="6" fill="#FDE68A"/>
+  <ellipse cx="128" cy="118" rx="42" ry="48" fill="#FEF3C7"/>
+
+  <!-- Ojos y Sonrisa -->
+  <circle cx="112" cy="116" r="4.5" fill="#1E293B"/>
+  <circle cx="144" cy="116" r="4.5" fill="#1E293B"/>
+  <circle cx="114" cy="114" r="1.5" fill="#FFFFFF"/>
+  <circle cx="146" cy="114" r="1.5" fill="#FFFFFF"/>
+  <path d="M118 135 Q128 144 138 135" fill="none" stroke="#E11D48" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Cabello frontal / Peinado profesional -->
+  <path d="M82 108 C84 65 172 65 174 108 C160 88 140 85 128 92 C116 85 96 88 82 108 Z" fill="#1E293B"/>
+  <path d="M84 108 C80 135 90 148 90 148 C94 125 100 115 100 115" fill="#1E293B"/>
+  <path d="M172 108 C176 135 166 148 166 148 C162 125 156 115 156 115" fill="#1E293B"/>
+
+  <!-- Estetoscopio Clínico -->
+  <path d="M102 172 C98 195 106 218 128 222 C150 218 158 195 154 172" fill="none" stroke="#0284C7" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="128" cy="225" r="9" fill="#94A3B8" stroke="#0284C7" stroke-width="3"/>
+  <circle cx="128" cy="225" r="4" fill="#38BDF8"/>
+  
+  <!-- Credencial RNPI -->
+  <rect x="74" y="205" width="22" height="28" rx="3" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+  <line x1="78" y1="212" x2="92" y2="212" stroke="#0D9488" stroke-width="2"/>
+  <line x1="78" y1="217" x2="88" y2="217" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="78" y1="222" x2="86" y2="222" stroke="#94A3B8" stroke-width="1.5"/>
+</svg>

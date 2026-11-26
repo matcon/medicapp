@@ -43,6 +43,14 @@ async fn create_consent(
         .clinical_service
         .register_consent(auth.user_id, payload, &ip, ua)
         .await?;
+    tracing::info!(
+        consent_id = %consent.id,
+        patient_id = %consent.patient_id,
+        appointment_id = %consent.appointment_id,
+        text_hash_sha256 = %consent.consent_text_hash,
+        ip = %consent.accepted_ip,
+        "📜 [CONSENTIMIENTO INFORMADO / LEY 20.584] Paciente firmó consentimiento digital de telemedicina"
+    );
     Ok((StatusCode::CREATED, Json(consent)))
 }
 

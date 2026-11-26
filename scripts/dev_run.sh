@@ -374,6 +374,57 @@ if [[ -n "$TUNNEL_URL" ]]; then
   echo -e "   ${CLR_BLUE}• Derechos ARCO+P:${CLR_RESET}     ${TUNNEL_URL}/privacidad/arco"
 fi
 
+# -----------------------------------------------------------------------------
+# 8. Visualización de Firma Digital, FEA y Consentimientos Registrados
+# -----------------------------------------------------------------------------
+echo -e "\n${CLR_CYAN}${CLR_BOLD}═══════════════════════════════════════════════════════════════════════════════${CLR_RESET}"
+echo -e "${CLR_CYAN}${CLR_BOLD} 🔏 ESTADO DE FIRMA DIGITAL, FEA Y TRAZABILIDAD CLÍNICA EN CONSOLA:${CLR_RESET}"
+echo -e "${CLR_CYAN}${CLR_BOLD}═══════════════════════════════════════════════════════════════════════════════${CLR_RESET}"
+
+CONSENTS_COUNT=$(podman exec -i medicapp-postgres psql -U medicapp -d medicapp -tAc "SELECT count(*) FROM informed_consents;" 2>/dev/null || echo "0")
+PRESCRIPTIONS_COUNT=$(podman exec -i medicapp-postgres psql -U medicapp -d medicapp -tAc "SELECT count(*) FROM prescriptions;" 2>/dev/null || echo "0")
+
+echo -e "  ${CLR_BOLD}📜 Consentimientos Informados (Pacientes):${CLR_RESET} ${CLR_GREEN}${CONSENTS_COUNT} registrados${CLR_RESET} (Ley 20.584 / SHA-256 + IP)"
+echo -e "  ${CLR_BOLD}💊 Recetas Médicas con FEA (Médicos RNPI):${CLR_RESET} ${CLR_GREEN}${PRESCRIPTIONS_COUNT} emitidas${CLR_RESET} (Ley 19.799 / PKCS#7 CMS X.509)"
+
+if [[ "$CONSENTS_COUNT" -gt 0 ]]; then
+  echo -e "\n  ${CLR_BOLD}Últimos Consentimientos de Pacientes Firmados Digitalmente:${CLR_RESET}"
+  podman exec -i medicapp-postgres psql -U medicapp -d medicapp -P border=1 -c "
+  SELECT 
+      substring(id::text from 1 for 8) || '...' as id_consent,
+      consent_version as version,
+      substring(consent_text_hash from 1 for 16) || '...' as sha256_hash,
+      accepted_ip as ip_origen,
+      to_char(accepted_at, 'YYYY-MM-DD HH24:MI:SS') as fecha_utc
+  FROM informed_consents 
+  ORDER BY accepted_at DESC 
+  LIMIT 3;
+  " 2>/dev/null | sed 's/^/   /' || true
+fi
+
+if [[ "$PRESCRIPTIONS_COUNT" -gt 0 ]]; then
+  echo -e "\n  ${CLR_BOLD}Últimas Recetas Médicas Emitidas con FEA:${CLR_RESET}"
+  podman exec -i medicapp-postgres psql -U medicapp -d medicapp -P border=1 -c "
+  SELECT 
+      substring(id::text from 1 for 8) || '...' as id_receta,
+      medication_name as medicamento,
+      status as estado,
+      fea_cert_serial as cert_serial,
+      substring(fea_signature_b64 from 1 for 20) || '...' as firma_pkcs7
+  FROM prescriptions 
+  ORDER BY created_at DESC 
+  LIMIT 3;
+  " 2>/dev/null | sed 's/^/   /' || true
+else
+  echo -e "   ${CLR_YELLOW}(Aún no hay recetas emitidas en esta sesión. Se registran con FEA desde el Portal Médico o API)${CLR_RESET}"
+fi
+
+echo -e "\n  ${CLR_BOLD}🔍 Comandos rápidos para auditar firmas en consola:${CLR_RESET}"
+echo -e "   ${CLR_BLUE}• Ver consentimientos:${CLR_RESET} podman exec -it medicapp-postgres psql -U medicapp -d medicapp -c 'SELECT * FROM informed_consents;'"
+echo -e "   ${CLR_BLUE}• Ver recetas y FEA:${CLR_RESET}   podman exec -it medicapp-postgres psql -U medicapp -d medicapp -c 'SELECT id, medication_name, status, fea_cert_serial FROM prescriptions;'"
+echo -e "   ${CLR_BLUE}• Validar receta (API):${CLR_RESET} curl -s http://localhost:3000/api/v1/prescriptions/verify/<ID_RECETA> | jq"
+echo -e "${CLR_CYAN}${CLR_BOLD}═══════════════════════════════════════════════════════════════════════════════${CLR_RESET}"
+
 echo -e "${CLR_GREEN}${CLR_BOLD}=============================================================================${CLR_RESET}"
 echo -e "Presiona ${CLR_YELLOW}${CLR_BOLD}Ctrl + C${CLR_RESET} en cualquier momento para detener los servicios limpiamente.\n"
 echo -e "${CLR_TEAL}${CLR_BOLD}--- INICIO DE STREAMING DE LOGS EN VIVO ---${CLR_RESET}\n"

@@ -28,6 +28,7 @@ import {
   Specialty,
   medicAppApi,
 } from '@/lib/api';
+import { DoctorAvatar } from '@/components/DoctorAvatar';
 import { DEMO_STORE_EVENT, PAYMENT_METHOD_LABELS } from '@/lib/demoStore';
 import { formatRut, normalizeRutForApi, validateRut } from '@/lib/rut';
 import { useAuth } from '@/context/AuthContext';
@@ -555,22 +556,33 @@ export default function PanelRecepcionPage() {
               {filteredDoctors.map((doc) => (
                 <article
                   key={doc.id}
-                  className="rounded-card border border-slate-200 bg-white p-5 shadow-clinical-sm"
+                  className="rounded-card border border-slate-200 bg-white p-5 shadow-clinical-sm transition-all hover:border-slate-300"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="text-base font-bold text-slate-900">{doc.full_name}</h2>
-                      <p className="text-xs font-semibold text-medical-teal">
-                        {doc.specialty_name} · {doc.commune}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
-                        {doc.rnpi_registration}
-                      </span>
-                      <p className="mt-1 font-mono text-sm font-bold text-slate-900">
-                        {formatClp(doc.copay_amount)}
-                      </p>
+                  <div className="flex items-start gap-3.5">
+                    <DoctorAvatar
+                      fullName={doc.full_name}
+                      specialtyName={doc.specialty_name}
+                      avatarUrl={doc.avatar_url}
+                      size="md"
+                      telemedicineEnabled={doc.telemedicine_enabled}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h2 className="text-base font-bold text-slate-900 leading-snug">{doc.full_name}</h2>
+                          <p className="text-xs font-semibold text-medical-teal">
+                            {doc.specialty_name} · {doc.commune}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
+                            {doc.rnpi_registration}
+                          </span>
+                          <p className="mt-0.5 font-mono text-sm font-bold text-slate-900">
+                            {formatClp(doc.copay_amount)}
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </div>
 

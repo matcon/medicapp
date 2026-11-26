@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS institutions (
 INSERT INTO institutions (id, name, rut, commune, address, scheduling_only, telemedicine_enabled, active)
 VALUES (
     'e1111111-1111-4111-8111-111111111111',
-    'Centro Medico IACHI Chillan',
+    'Servicios Tecnologicos Integrales Medicapp',
     '77892410-K',
     'Chillan',
     'Av. Libertad 540, Chillan, Region de Nuble',

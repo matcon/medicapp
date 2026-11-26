@@ -574,6 +574,12 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
                     <LockKey size={14} weight="bold" aria-hidden="true" />
                     <span>{rtc.encryptionCipher}</span>
                   </div>
+                  {rtc.lanDirectActive && (
+                    <div className="inline-flex items-center gap-1.5 rounded-control bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>Red Local Directa (LAN P2P{rtc.lanPeerIp ? ` · ${rtc.lanPeerIp}` : ''})</span>
+                    </div>
+                  )}
                   <div
                     className={`inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 text-[11px] font-semibold ${mediaBadge.className}`}
                   >

@@ -1,7 +1,7 @@
 use axum::{
     extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
-    routing::{get, patch, post, put},
+    routing::{get, patch, post},
     Json, Router,
 };
 use serde::Deserialize;

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg-andres" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EEF2FF"/>
+      <stop offset="100%" stop-color="#E0E7FF"/>
+    </linearGradient>
+    <linearGradient id="coat-a" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bg-andres)"/>
+  <circle cx="128" cy="128" r="110" fill="#4F46E5" opacity="0.08"/>
+
+  <!-- Torso y Blazer Clínico -->
+  <path d="M48 240 C52 185 80 170 128 170 C176 170 204 185 208 240 Z" fill="url(#coat-a)" stroke="#CBD5E1" stroke-width="2"/>
+  <path d="M110 170 L128 200 L146 170 Z" fill="#312E81"/>
+  <path d="M102 170 L126 220 L86 240" fill="none" stroke="#94A3B8" stroke-width="2.5"/>
+  <path d="M154 170 L130 220 L170 240" fill="none" stroke="#94A3B8" stroke-width="2.5"/>
+
+  <!-- Cuello y Rostro -->
+  <rect x="114" y="142" width="28" height="28" rx="6" fill="#FDE68A"/>
+  <ellipse cx="128" cy="116" rx="41" ry="46" fill="#FEF3C7"/>
+
+  <!-- Cabello Oscuro y Barba Cuidadosa (Psiquiatra) -->
+  <path d="M85 106 C85 64 171 64 171 106 C171 85 156 75 128 75 C100 75 85 85 85 106 Z" fill="#1E293B"/>
+  <path d="M108 140 C114 148 142 148 148 140 C146 155 138 160 128 160 C118 160 110 155 108 140 Z" fill="#334155"/>
+
+  <!-- Ojos Empáticos y Mirada Cálida -->
+  <circle cx="112" cy="114" r="4" fill="#0F172A"/>
+  <circle cx="144" cy="114" r="4" fill="#0F172A"/>
+  <circle cx="114" cy="112" r="1.5" fill="#FFFFFF"/>
+  <circle cx="146" cy="112" r="1.5" fill="#FFFFFF"/>
+  <path d="M118 132 Q128 138 138 132" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Insignia Profesional Salud Mental Ñuble -->
+  <circle cx="86" cy="208" r="10" fill="#4F46E5"/>
+  <circle cx="86" cy="208" r="6" fill="#818CF8"/>
+  <circle cx="86" cy="208" r="3" fill="#FFFFFF"/>
+</svg>

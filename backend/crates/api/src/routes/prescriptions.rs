@@ -39,6 +39,13 @@ async fn create_prescription(
         .prescription_service
         .issue_prescription(auth.user_id, payload, &ip)
         .await?;
+    tracing::info!(
+        rx_id = %rx.id,
+        medication = %rx.medication_name,
+        cert_serial = %rx.fea_cert_serial,
+        valid_until = %rx.valid_until,
+        "🔏 [FEA / LEY 19.799] Receta médica emitida y firmada con Firma Electrónica Avanzada (PKCS#7 CMS)"
+    );
     Ok((StatusCode::CREATED, Json(rx)))
 }
 
@@ -58,6 +65,12 @@ async fn verify_prescription(
         }
     };
     let result = state.prescription_service.verify_prescription(id).await?;
+    tracing::info!(
+        rx_id = %result.id,
+        status = %result.status,
+        signature_valid = result.signature_valid,
+        "🔍 [VALIDACION RECETA] Consulta de integridad de receta médica desde Farmacia/QR"
+    );
     Ok(Json(result))
 }
 
@@ -83,5 +96,10 @@ async fn dispense_prescription(
         .prescription_service
         .dispense_prescription(id, auth.user_id, &ip)
         .await?;
+    tracing::info!(
+        rx_id = %dispensed.id,
+        status = %dispensed.status,
+        "💊 [DISPENSACION RECETA] Receta marcada como DISPENSADA (prevención de doble dispensación D.S. 58/2020)"
+    );
     Ok(Json(dispensed))
 }

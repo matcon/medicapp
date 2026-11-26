@@ -25,7 +25,7 @@ function emitUpdate() {
 
 export const DEFAULT_INSTITUTION: InstitutionConfig = {
   id: 'e1111111-1111-4111-8111-111111111111',
-  name: 'Centro Médico IACHI Chillán',
+  name: 'Servicios Tecnológicos Integrales Medicapp',
   rut: '77892410-K',
   commune: 'Chillán',
   address: 'Av. Libertad 540, Chillán, Región de Ñuble',
@@ -151,7 +151,18 @@ export function readInstitutionDemo(): InstitutionConfig {
   if (typeof window === 'undefined') return DEFAULT_INSTITUTION;
   try {
     const raw = localStorage.getItem(KEYS.INSTITUTION);
-    if (raw) return JSON.parse(raw) as InstitutionConfig;
+    if (raw) {
+      const parsed = JSON.parse(raw) as InstitutionConfig;
+      if (
+        !parsed.name ||
+        parsed.name === 'Centro Médico IACHI Chillán' ||
+        parsed.name === 'Centro Medico IACHI Chillan'
+      ) {
+        parsed.name = 'Servicios Tecnológicos Integrales Medicapp';
+        localStorage.setItem(KEYS.INSTITUTION, JSON.stringify(parsed));
+      }
+      return parsed;
+    }
   } catch {
     // ignore
   }

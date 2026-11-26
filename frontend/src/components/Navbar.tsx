@@ -67,6 +67,13 @@ export function Navbar() {
     ? 'bg-amber-50 text-amber-800 border-amber-200/80'
     : 'bg-purple-50 text-purple-700 border-purple-200/80';
 
+  const institutionDisplayName =
+    institution.name &&
+    institution.name !== 'Centro Médico IACHI Chillán' &&
+    institution.name !== 'Centro Medico IACHI Chillan'
+      ? institution.name
+      : 'Servicios Tecnológicos Integrales Medicapp';
+
   const userPortalHref = isPatient
     ? '/panel/paciente'
     : isDoctor
@@ -85,7 +92,7 @@ export function Navbar() {
               <span />
               <span />
             </span>
-            <span className="font-semibold text-slate-700">{institution.name}</span>
+            <span className="font-semibold text-slate-700">{institutionDisplayName}</span>
             <span className="hidden sm:inline text-slate-300">|</span>
             {institution.scheduling_only ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">

@@ -28,6 +28,7 @@ import {
   SlotLockResponse,
   medicAppApi,
 } from '@/lib/api';
+import { DoctorAvatar } from '@/components/DoctorAvatar';
 import { formatRut, normalizeRutForApi, validateRut } from '@/lib/rut';
 import { useAuth } from '@/context/AuthContext';
 
@@ -387,17 +388,26 @@ export function SlotBookingModal({
       >
         {/* Cabecera del Modal */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-medical-teal mb-1">
-              <SealCheck size={16} weight="bold" />
-              <span>Reserva de Hora Médica</span>
+          <div className="flex items-start gap-3.5">
+            <DoctorAvatar
+              fullName={doctor.full_name}
+              specialtyName={doctor.specialty_name}
+              avatarUrl={doctor.avatar_url}
+              size="md"
+              telemedicineEnabled={doctor.telemedicine_enabled}
+            />
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-medical-teal mb-1">
+                <SealCheck size={16} weight="bold" />
+                <span>Reserva de Hora Médica</span>
+              </div>
+              <h2 id="titulo-modal-reserva" className="text-xl font-extrabold text-slate-900">
+                Agendamiento con {doctor.full_name}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500 font-medium">
+                {doctor.specialty_name} · RNPI: {doctor.rnpi_registration} · {doctor.commune}, Ñuble
+              </p>
             </div>
-            <h2 id="titulo-modal-reserva" className="text-xl font-extrabold text-slate-900">
-              Agendamiento con {doctor.full_name}
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 font-medium">
-              {doctor.specialty_name} · RNPI: {doctor.rnpi_registration} · {doctor.commune}, Ñuble
-            </p>
           </div>
           <button
             type="button"

@@ -1,10 +1,11 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, net::SocketAddr};
 
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
-        Path, Query, State,
+        ConnectInfo, Path, Query, State,
     },
+    http::HeaderMap,
     response::IntoResponse,
     routing::get,
     Json, Router,
@@ -31,6 +32,38 @@ type HmacSha256 = Hmac<Sha256>;
 /// Capacidad del canal broadcast por sala para soportar SDP + ráfagas simultáneas de candidatos ICE y relay cifrado.
 const SIGNALING_CHANNEL_CAPACITY: usize = 1024;
 
+fn is_lan_ip(ip_str: &str) -> bool {
+    if let Ok(ip) = ip_str.parse::<std::net::IpAddr>() {
+        match ip {
+            std::net::IpAddr::V4(v4) => {
+                v4.is_loopback() || v4.is_private() || v4.is_link_local()
+            }
+            std::net::IpAddr::V6(v6) => {
+                v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00
+            }
+        }
+    } else {
+        false
+    }
+}
+
+fn extract_client_ip(headers: &HeaderMap, addr: &SocketAddr) -> String {
+    if let Some(forwarded) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
+        if let Some(first_ip) = forwarded.split(',').next().map(str::trim) {
+            if !first_ip.is_empty() {
+                return first_ip.to_string();
+            }
+        }
+    }
+    if let Some(real_ip) = headers.get("x-real-ip").and_then(|v| v.to_str().ok()) {
+        let trimmed = real_ip.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+    addr.ip().to_string()
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/ws/telemedicine/:room_token", get(ws_telemedicine_handler))
@@ -38,6 +71,25 @@ pub fn router() -> Router<AppState> {
             "/api/v1/telemedicine/:appointment_id/ice-servers",
             get(get_ice_servers),
         )
+        .route(
+            "/api/v1/telemedicine/connection-info",
+            get(get_connection_info),
+        )
+}
+
+#[derive(Debug, Serialize)]
+struct ConnectionInfoResponse {
+    client_ip: String,
+    is_lan: bool,
+}
+
+async fn get_connection_info(
+    headers: HeaderMap,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+) -> impl IntoResponse {
+    let client_ip = extract_client_ip(&headers, &addr);
+    let is_lan = is_lan_ip(&client_ip);
+    Json(ConnectionInfoResponse { client_ip, is_lan })
 }
 
 #[derive(Debug, Deserialize)]
@@ -72,8 +124,11 @@ async fn ws_telemedicine_handler(
     ws: WebSocketUpgrade,
     Path(room_token): Path<String>,
     Query(query): Query<WsAuthQuery>,
+    headers: HeaderMap,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
     State(state): State<AppState>,
 ) -> impl IntoResponse {
+    let client_ip = extract_client_ip(&headers, &addr);
     let (user_id, role) = if let Some(tok) = query.token.as_deref().filter(|t| !t.is_empty()) {
         if let Ok(claims) = state.jwt_service.verify_token(tok) {
             (claims.sub, claims.role)
@@ -91,7 +146,7 @@ async fn ws_telemedicine_handler(
     };
 
     ws.on_upgrade(move |socket| {
-        handle_signaling_socket(socket, state, room_token, user_id, role)
+        handle_signaling_socket(socket, state, room_token, user_id, role, client_ip)
     })
 }
 
@@ -137,6 +192,7 @@ async fn handle_signaling_socket(
     room_token: String,
     user_id: Uuid,
     role: String,
+    client_ip: String,
 ) {
     let tx = {
         let mut rooms = state.signaling_rooms.write().await;
@@ -150,15 +206,27 @@ async fn handle_signaling_socket(
     };
 
     let rx = tx.subscribe();
-    let (ws_sender, mut ws_receiver) = socket.split();
+    let (mut ws_sender, mut ws_receiver) = socket.split();
 
-    // Anunciar ingreso a sala de espera / sala clínica
-    if let Ok(joined) = serde_json::to_string(&SignalingEnvelope::WaitingRoomJoined {
-        user_id,
-        role: role.clone(),
-    }) {
-        let _ = tx.send(joined);
-    }
+    // 1. Mensaje de bienvenida directo con la IP del cliente para aceleración WebRTC LAN
+    let is_lan = is_lan_ip(&client_ip);
+    let hello = serde_json::json!({
+        "type": "signaling_hello",
+        "client_ip": client_ip,
+        "is_lan": is_lan,
+        "server_time": Utc::now().to_rfc3339()
+    });
+    let _ = ws_sender.send(Message::Text(hello.to_string())).await;
+
+    // 2. Anunciar ingreso a sala de espera / sala clínica con IP para negociación LAN
+    let joined = serde_json::json!({
+        "type": "waiting_room_joined",
+        "user_id": user_id,
+        "role": role.clone(),
+        "client_ip": client_ip,
+        "is_lan": is_lan
+    });
+    let _ = tx.send(joined.to_string());
 
     let mut send_task = tokio::spawn(relay_broadcast_to_ws(rx, ws_sender));
 

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg-rodrigo" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+    <linearGradient id="coat-r" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F8FAFC"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bg-rodrigo)"/>
+  <circle cx="128" cy="128" r="110" fill="#0284C7" opacity="0.08"/>
+  
+  <!-- Torso y Bata Médica -->
+  <path d="M48 240 C52 185 80 170 128 170 C176 170 204 185 208 240 Z" fill="url(#coat-r)" stroke="#CBD5E1" stroke-width="2"/>
+  <!-- Corbata y camisa clínica -->
+  <path d="M112 170 L128 190 L144 170 Z" fill="#E2E8F0"/>
+  <path d="M125 186 L131 186 L133 218 L128 226 L123 218 Z" fill="#0284C7"/>
+  <!-- Solapa Bata -->
+  <path d="M100 170 L124 220 L86 240" fill="none" stroke="#94A3B8" stroke-width="2.5"/>
+  <path d="M156 170 L132 220 L170 240" fill="none" stroke="#94A3B8" stroke-width="2.5"/>
+
+  <!-- Cuello y Rostro -->
+  <rect x="114" y="142" width="28" height="28" rx="6" fill="#FDE68A"/>
+  <ellipse cx="128" cy="116" rx="42" ry="46" fill="#FEF3C7"/>
+
+  <!-- Cabello Corto Masculino / Peinado Ejecutivo -->
+  <path d="M84 105 C84 66 172 66 172 105 C172 82 160 76 142 74 C118 72 96 82 84 105 Z" fill="#334155"/>
+  <path d="M84 105 C84 125 88 130 88 130 L92 110" fill="#334155"/>
+  <path d="M172 105 C172 125 168 130 168 130 L164 110" fill="#334155"/>
+
+  <!-- Gafas Profesionales Dermatológicas -->
+  <rect x="98" y="106" width="24" height="18" rx="5" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+  <rect x="134" y="106" width="24" height="18" rx="5" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+  <line x1="122" y1="114" x2="134" y2="114" stroke="#0F172A" stroke-width="2.5"/>
+  <line x1="88" y1="112" x2="98" y2="114" stroke="#0F172A" stroke-width="2"/>
+  <line x1="158" y1="114" x2="168" y2="112" stroke="#0F172A" stroke-width="2"/>
+
+  <!-- Ojos y Sonrisa -->
+  <circle cx="110" cy="115" r="3.5" fill="#1E293B"/>
+  <circle cx="146" cy="115" r="3.5" fill="#1E293B"/>
+  <path d="M118 136 Q128 143 138 136" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Estetoscopio -->
+  <path d="M104 172 C100 196 108 216 128 220 C148 216 156 196 152 172" fill="none" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="128" cy="223" r="8" fill="#94A3B8" stroke="#334155" stroke-width="2.5"/>
+
+  <!-- Bolsillo y Lápices Clínicos -->
+  <rect x="160" y="200" width="24" height="26" rx="2" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+  <line x1="165" y1="194" x2="165" y2="202" stroke="#0284C7" stroke-width="2.5"/>
+  <line x1="171" y1="192" x2="171" y2="202" stroke="#E11D48" stroke-width="2.5"/>
+</svg>

@@ -149,6 +149,7 @@ export interface DoctorProfile {
   telemedicine_enabled: boolean;
   copay_amount: number;
   commune: string;
+  avatar_url?: string;
   next_slots: DoctorSlot[];
 }
 
@@ -337,6 +338,16 @@ function buildDemoSlots(offsetHours: number): DoctorSlot[] {
   });
 }
 
+export function getDoctorAvatar(fullName?: string, id?: string): string {
+  const normalized = (fullName || '').toLowerCase();
+  if (normalized.includes('marcela') || id === 'doc-101') return '/doctors/marcela-gonzalez.svg';
+  if (normalized.includes('rodrigo') || id === 'doc-102') return '/doctors/rodrigo-fuentes.svg';
+  if (normalized.includes('camila') || id === 'doc-103') return '/doctors/camila-sepulveda.svg';
+  if (normalized.includes('andres') || normalized.includes('andrés') || id === 'doc-104') return '/doctors/andres-munoz.svg';
+  if (normalized.includes('paula') || id === 'doc-105') return '/doctors/paula-morales.svg';
+  return '/doctors/default-doctor.svg';
+}
+
 const DEMO_DOCTORS: DoctorProfile[] = [
   {
     id: 'doc-101',
@@ -349,6 +360,7 @@ const DEMO_DOCTORS: DoctorProfile[] = [
     telemedicine_enabled: true,
     copay_amount: 25000,
     commune: 'Chillan',
+    avatar_url: '/doctors/marcela-gonzalez.svg',
     next_slots: buildDemoSlots(2),
   },
   {
@@ -362,6 +374,7 @@ const DEMO_DOCTORS: DoctorProfile[] = [
     telemedicine_enabled: true,
     copay_amount: 32000,
     commune: 'San Carlos',
+    avatar_url: '/doctors/rodrigo-fuentes.svg',
     next_slots: buildDemoSlots(3),
   },
   {
@@ -375,6 +388,7 @@ const DEMO_DOCTORS: DoctorProfile[] = [
     telemedicine_enabled: true,
     copay_amount: 28000,
     commune: 'Chillan Viejo',
+    avatar_url: '/doctors/camila-sepulveda.svg',
     next_slots: buildDemoSlots(1),
   },
   {
@@ -388,6 +402,7 @@ const DEMO_DOCTORS: DoctorProfile[] = [
     telemedicine_enabled: true,
     copay_amount: 42000,
     commune: 'Bulnes',
+    avatar_url: '/doctors/andres-munoz.svg',
     next_slots: buildDemoSlots(4),
   },
   {
@@ -401,6 +416,7 @@ const DEMO_DOCTORS: DoctorProfile[] = [
     telemedicine_enabled: false,
     copay_amount: 38000,
     commune: 'Quirihue',
+    avatar_url: '/doctors/paula-morales.svg',
     next_slots: buildDemoSlots(5),
   },
 ];
@@ -706,6 +722,7 @@ export const medicAppApi = {
       telemedicine_enabled: d.telemedicine_enabled !== false,
       copay_amount: Number(d.consultation_fee_clp || d.copay_amount || 25000),
       commune: d.commune || (idx % 2 === 0 ? 'Chillan' : 'San Carlos'),
+      avatar_url: d.avatar_url || getDoctorAvatar(d.full_name, d.id || d.provider_id),
       next_slots: d.next_slots && d.next_slots.length > 0 ? d.next_slots : buildDemoSlots(idx + 1),
     }));
 

@@ -62,7 +62,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     medicAppApi
       .getInstitution()
       .then((inst) => {
-        if (active) setInstitution(inst);
+        if (active) {
+          if (
+            inst.name === 'Centro Médico IACHI Chillán' ||
+            inst.name === 'Centro Medico IACHI Chillan'
+          ) {
+            inst.name = 'Servicios Tecnológicos Integrales Medicapp';
+          }
+          setInstitution(inst);
+        }
       })
       .catch(() => {
         // mantiene configuración local
@@ -144,7 +152,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function loginAsDemoReceptionist(): Promise<LoginResponse> {
     const resp = await medicAppApi.login({
-      rut: '16901234-5',
+      rut: '16901234-2',
       password: 'MedicApp2026!',
       role_hint: 'RECEPTIONIST',
     });

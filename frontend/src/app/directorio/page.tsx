@@ -22,6 +22,7 @@ import {
   medicAppApi,
 } from '@/lib/api';
 import { SlotBookingModal } from '@/components/SlotBookingModal';
+import { DoctorAvatar } from '@/components/DoctorAvatar';
 
 type FonasaTramo = 'A' | 'B' | 'C' | 'D' | 'ISAPRE';
 
@@ -259,7 +260,7 @@ export default function DirectorioPage() {
                 className="h-64 animate-pulse rounded-card border border-slate-200 bg-white p-6 shadow-clinical-sm"
               >
                 <div className="flex items-center gap-4">
-                  <div className="h-14 w-14 rounded-full bg-slate-200" />
+                  <div className="h-18 w-18 sm:h-20 sm:w-20 rounded-2xl bg-slate-200 shrink-0" />
                   <div className="flex-1 space-y-2">
                     <div className="h-4 w-3/4 rounded bg-slate-200" />
                     <div className="h-3 w-1/2 rounded bg-slate-100" />
@@ -313,48 +314,59 @@ export default function DirectorioPage() {
                 >
                   {/* Encabezado del Médico */}
                   <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-lg font-bold text-slate-900 tracking-tight group-hover:text-medical-teal transition-colors">
-                            {doctor.full_name}
-                          </h2>
+                    <div className="flex items-start gap-4">
+                      {/* Avatar Estandarizado del Especialista */}
+                      <DoctorAvatar
+                        fullName={doctor.full_name}
+                        specialtyName={doctor.specialty_name}
+                        avatarUrl={doctor.avatar_url}
+                        size="lg"
+                        telemedicineEnabled={doctor.telemedicine_enabled}
+                      />
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h2 className="text-lg font-bold text-slate-900 tracking-tight group-hover:text-medical-teal transition-colors">
+                              {doctor.full_name}
+                            </h2>
+                            <p className="text-sm font-semibold text-medical-teal">
+                              {doctor.specialty_name}{' '}
+                              <span className="font-mono text-xs text-slate-400">
+                                (DEIS {doctor.code_deis})
+                              </span>
+                            </p>
+                          </div>
+
+                          {/* Badge RNPI con animación de pulso */}
+                          <div
+                            className="badge-rnpi shrink-0"
+                            title="Profesional acreditado ante la Superintendencia de Salud"
+                          >
+                            <span className="badge-rnpi-dot" aria-hidden="true">
+                              <span />
+                              <span />
+                            </span>
+                            <span className="font-mono">{doctor.rnpi_registration}</span>
+                          </div>
                         </div>
-                        <p className="text-sm font-semibold text-medical-teal">
-                          {doctor.specialty_name}{' '}
-                          <span className="font-mono text-xs text-slate-400">
-                            (DEIS {doctor.code_deis})
+
+                        {/* Airbnb-style Ratings + Pacientes Verificados */}
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-slate-600">
+                          <div className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 font-bold text-amber-800 border border-amber-200/80">
+                            <Star size={14} weight="fill" className="text-amber-500" />
+                            <span>4.98</span>
+                          </div>
+                          <span className="text-slate-500 font-medium">
+                            (142 verificados en Ñuble)
                           </span>
-                        </p>
+                          <span className="text-slate-300">•</span>
+                          <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                            <MapPin size={14} weight="bold" className="text-slate-400" />
+                            {doctor.commune}, Ñuble
+                          </span>
+                        </div>
                       </div>
-
-                      {/* Badge RNPI con animación de pulso */}
-                      <div
-                        className="badge-rnpi"
-                        title="Profesional acreditado ante la Superintendencia de Salud"
-                      >
-                        <span className="badge-rnpi-dot" aria-hidden="true">
-                          <span />
-                          <span />
-                        </span>
-                        <span className="font-mono">{doctor.rnpi_registration}</span>
-                      </div>
-                    </div>
-
-                    {/* Airbnb-style Ratings + Pacientes Verificados */}
-                    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                      <div className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 font-bold text-amber-800 border border-amber-200/80">
-                        <Star size={14} weight="fill" className="text-amber-500" />
-                        <span>4.98</span>
-                      </div>
-                      <span className="text-slate-500 font-medium">
-                        (142 pacientes verificados en Ñuble)
-                      </span>
-                      <span className="text-slate-300">•</span>
-                      <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
-                        <MapPin size={14} weight="bold" className="text-slate-400" />
-                        {doctor.commune}, Ñuble
-                      </span>
                     </div>
 
                     {/* Chip de Disponibilidad en Tiempo Real */}
