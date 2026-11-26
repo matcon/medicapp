@@ -70,6 +70,9 @@ impl AuthService {
             Some(r) => UserRole::from_str(r)?,
             None => UserRole::Patient,
         };
+        if role != UserRole::Patient {
+            return Err(DomainError::Forbidden("El registro público solo admite pacientes".into()));
+        }
 
         if self.user_repo.find_by_email(&email).await?.is_some() {
             return Err(DomainError::Conflict(
@@ -113,6 +116,7 @@ impl AuthService {
         };
 
         let created = self.user_repo.create(&user).await?;
+        self.user_repo.assign_institution(created.id, req.institution_id).await?;
 
         if role == UserRole::Doctor {
             let provider = Provider {

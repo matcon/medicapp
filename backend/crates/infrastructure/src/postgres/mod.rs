@@ -260,6 +260,16 @@ impl UserRepository for PostgresSqlxAdapter {
         row.as_ref().map(row_to_user).transpose()
     }
 
+    async fn assign_institution(&self, user_id: Uuid, institution_id: Uuid) -> Result<(), DomainError> {
+        sqlx::query("UPDATE users SET institution_id = $1 WHERE id = $2")
+            .bind(institution_id)
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(map_sqlx_error)?;
+        Ok(())
+    }
+
     async fn update_totp_secret(
         &self,
         user_id: Uuid,

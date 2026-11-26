@@ -4,10 +4,10 @@ use serde::{Deserialize, Serialize};
 use sqlx::Row;
 use uuid::Uuid;
 
-use medicapp_domain::entities::appointment::{calculate_commission_split, AppointmentStatus};
+use medicapp_domain::entities::appointment::{calculate_commission_split, Appointment, AppointmentStatus};
 use medicapp_shared::{rut::validate_and_normalize_rut, DomainError};
 
-use super::{map_sqlx_error, PostgresSqlxAdapter};
+use super::{map_sqlx_error, row_to_appointment, PostgresSqlxAdapter};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct InstitutionDto {
@@ -136,6 +136,84 @@ fn row_to_enriched_appointment(
 }
 
 impl PostgresSqlxAdapter {
+    pub async fn list_appointments_for_institution(
+        &self,
+        institution_id: Uuid,
+        provider_id: Option<Uuid>,
+        patient_id: Option<Uuid>,
+    ) -> Result<Vec<Appointment>, DomainError> {
+        let rows = sqlx::query(
+            "SELECT a.* FROM appointments a JOIN providers p ON p.id = a.provider_id WHERE a.institution_id = $1 AND p.institution_id = $1 AND ($2::uuid IS NULL OR a.provider_id = $2) AND ($3::uuid IS NULL OR a.patient_id = $3) ORDER BY a.slot_start DESC LIMIT 200",
+        )
+        .bind(institution_id)
+        .bind(provider_id)
+        .bind(patient_id)
+        .fetch_all(self.pool())
+        .await
+        .map_err(map_sqlx_error)?;
+        rows.iter().map(row_to_appointment).collect()
+    }
+
+    pub async fn require_record_institution(
+        &self,
+        record_id: Uuid,
+        institution_id: Uuid,
+    ) -> Result<(), DomainError> {
+        let found: Option<(Uuid,)> = sqlx::query_as(
+            "SELECT r.id FROM medical_records r JOIN appointments a ON a.id = r.appointment_id JOIN providers p ON p.id = a.provider_id WHERE r.id = $1 AND a.institution_id = $2 AND p.institution_id = $2",
+        )
+        .bind(record_id)
+        .bind(institution_id)
+        .fetch_optional(self.pool())
+        .await
+        .map_err(map_sqlx_error)?;
+        if found.is_some() {
+            Ok(())
+        } else {
+            Err(DomainError::NotFound("Ficha no encontrada en esta clínica".into()))
+        }
+    }
+
+    pub async fn require_prescription_institution(
+        &self,
+        prescription_id: Uuid,
+        institution_id: Uuid,
+    ) -> Result<(), DomainError> {
+        let found: Option<(Uuid,)> = sqlx::query_as(
+            "SELECT rx.id FROM prescriptions rx JOIN medical_records r ON r.id = rx.record_id JOIN appointments a ON a.id = r.appointment_id JOIN providers p ON p.id = a.provider_id WHERE rx.id = $1 AND a.institution_id = $2 AND p.institution_id = $2",
+        )
+        .bind(prescription_id)
+        .bind(institution_id)
+        .fetch_optional(self.pool())
+        .await
+        .map_err(map_sqlx_error)?;
+        if found.is_some() {
+            Ok(())
+        } else {
+            Err(DomainError::NotFound("Receta no encontrada en esta clínica".into()))
+        }
+    }
+
+    pub async fn require_appointment_institution(
+        &self,
+        appointment_id: Uuid,
+        institution_id: Uuid,
+    ) -> Result<(), DomainError> {
+        let found: Option<(Uuid,)> = sqlx::query_as(
+            "SELECT a.id FROM appointments a JOIN providers p ON p.id = a.provider_id WHERE a.id = $1 AND a.institution_id = $2 AND p.institution_id = $2",
+        )
+        .bind(appointment_id)
+        .bind(institution_id)
+        .fetch_optional(self.pool())
+        .await
+        .map_err(map_sqlx_error)?;
+        if found.is_some() {
+            Ok(())
+        } else {
+            Err(DomainError::NotFound("Cita no encontrada en esta clínica".into()))
+        }
+    }
+
     pub async fn require_provider_institution(
         &self,
         provider_id: Uuid,

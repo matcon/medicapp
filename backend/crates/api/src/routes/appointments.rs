@@ -32,7 +32,8 @@ async fn lock_slot(
     Json(payload): Json<LockSlotRequest>,
 ) -> AppResult<(StatusCode, Json<LockSlotResponse>)> {
     state.metrics_requests_total.fetch_add(1, Ordering::Relaxed);
-    auth.require_roles(&[UserRole::Patient, UserRole::Receptionist, UserRole::Admin])?;
+    auth.require_roles(&[UserRole::Patient, UserRole::Receptionist])?;
+    state.pg_adapter.require_provider_institution(payload.provider_id, auth.require_institution()?).await?;
 
     let ip = extract_client_ip(&headers);
     match state
@@ -55,23 +56,18 @@ async fn list_appointments(
     State(state): State<AppState>,
     auth: AuthUser,
 ) -> AppResult<Json<Vec<Appointment>>> {
-    let list = match auth.role {
+    let (provider_id, patient_id) = match auth.role {
         UserRole::Doctor => {
             if let Some(provider) = state.doctor_repo.find_by_user_id(auth.user_id).await? {
-                state
-                    .appointment_service
-                    .list_for_provider(provider.id)
-                    .await?
+                (Some(provider.id), None)
             } else {
-                Vec::new()
+                return Ok(Json(Vec::new()));
             }
         }
-        UserRole::Patient | UserRole::Receptionist | UserRole::Admin => {
-            state
-                .appointment_service
-                .list_for_patient(auth.user_id)
-                .await?
-        }
+        UserRole::Patient => (None, Some(auth.user_id)),
+        UserRole::Receptionist => (None, None),
+        UserRole::Admin => return Err(DomainError::Forbidden("Auditoría no tiene acceso a la agenda clínica".into())),
     };
+    let list = state.pg_adapter.list_appointments_for_institution(auth.require_institution()?, provider_id, patient_id).await?;
     Ok(Json(list))
 }

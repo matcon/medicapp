@@ -34,6 +34,7 @@ async fn create_prescription(
     Json(payload): Json<CreatePrescriptionRequest>,
 ) -> AppResult<(StatusCode, Json<Prescription>)> {
     auth.require_roles(&[UserRole::Doctor])?;
+    state.pg_adapter.require_record_institution(payload.record_id, auth.require_institution()?).await?;
     let ip = extract_client_ip(&headers);
     let rx = state
         .prescription_service
@@ -78,6 +79,7 @@ async fn dispense_prescription(
             .into());
         }
     };
+    state.pg_adapter.require_prescription_institution(id, auth.require_institution()?).await?;
     let ip = extract_client_ip(&headers);
     let dispensed = state
         .prescription_service

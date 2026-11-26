@@ -37,6 +37,9 @@ async fn create_consent(
     Json(payload): Json<CreateConsentRequest>,
 ) -> AppResult<(StatusCode, Json<InformedConsent>)> {
     auth.require_roles(&[UserRole::Patient])?;
+    let appointment_id = Uuid::parse_str(&payload.appointment_id)
+        .map_err(|_| medicapp_shared::DomainError::Validation("Identificador de cita inválido".into()))?;
+    state.pg_adapter.require_appointment_institution(appointment_id, auth.require_institution()?).await?;
     let ip = extract_client_ip(&headers);
     let ua = extract_user_agent(&headers);
     let consent = state
@@ -53,6 +56,7 @@ async fn create_clinical_record(
     Json(payload): Json<CreateClinicalRecordRequest>,
 ) -> AppResult<(StatusCode, Json<MedicalRecord>)> {
     auth.require_roles(&[UserRole::Doctor])?;
+    state.pg_adapter.require_appointment_institution(payload.appointment_id, auth.require_institution()?).await?;
     let ip = extract_client_ip(&headers);
     let record = state
         .clinical_service
@@ -67,6 +71,7 @@ async fn get_clinical_record(
     auth: AuthUser,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<MedicalRecord>> {
+    state.pg_adapter.require_record_institution(id, auth.require_institution()?).await?;
     let ip = extract_client_ip(&headers);
     let record = state
         .clinical_service
@@ -81,6 +86,7 @@ async fn get_clinical_record_fhir(
     auth: AuthUser,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<serde_json::Value>> {
+    state.pg_adapter.require_record_institution(id, auth.require_institution()?).await?;
     let ip = extract_client_ip(&headers);
     let bundle = state
         .clinical_service

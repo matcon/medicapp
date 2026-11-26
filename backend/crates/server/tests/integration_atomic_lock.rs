@@ -96,6 +96,16 @@ async fn test_reception_isolated_between_institutions() {
     let other = pg.list_enriched_appointments(other_id, None, None).await.unwrap();
     assert!(!other.iter().any(|a| a.id == pilot_appointment));
     assert!(other.iter().any(|a| a.id == other_appointment));
+    let pilot_core = pg.list_appointments_for_institution(pilot_id, None, None).await.unwrap();
+    assert!(pilot_core.iter().any(|a| a.id == pilot_appointment));
+    assert!(!pilot_core.iter().any(|a| a.id == other_appointment));
+    let other_core = pg.list_appointments_for_institution(other_id, None, None).await.unwrap();
+    assert!(other_core.iter().any(|a| a.id == other_appointment));
+    assert!(!other_core.iter().any(|a| a.id == pilot_appointment));
+    assert!(matches!(
+        pg.require_appointment_institution(other_appointment, pilot_id).await,
+        Err(DomainError::NotFound(_))
+    ));
     assert!(matches!(
         pg.update_appointment_status_enriched(other_appointment, pilot_id, AppointmentStatus::Cancelled).await,
         Err(DomainError::NotFound(_))

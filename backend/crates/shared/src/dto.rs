@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RegisterRequest {
+    pub institution_id: Uuid,
     pub rut: String,
     pub first_name: String,
     pub last_name: String,

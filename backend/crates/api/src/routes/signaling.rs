@@ -15,6 +15,7 @@ use futures_util::{Sink, SinkExt, StreamExt};
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
+use sqlx::Row;
 use tokio::sync::{broadcast, RwLock};
 use uuid::Uuid;
 
@@ -43,7 +44,6 @@ pub fn router() -> Router<AppState> {
 #[derive(Debug, Deserialize)]
 struct WsAuthQuery {
     token: Option<String>,
-    role: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -73,26 +73,40 @@ async fn ws_telemedicine_handler(
     Path(room_token): Path<String>,
     Query(query): Query<WsAuthQuery>,
     State(state): State<AppState>,
-) -> impl IntoResponse {
-    let (user_id, role) = if let Some(tok) = query.token.as_deref().filter(|t| !t.is_empty()) {
-        if let Ok(claims) = state.jwt_service.verify_token(tok) {
-            (claims.sub, claims.role)
-        } else {
-            (
-                Uuid::new_v4(),
-                query.role.unwrap_or_else(|| "PATIENT".to_string()),
-            )
-        }
-    } else {
-        (
-            Uuid::new_v4(),
-            query.role.unwrap_or_else(|| "PATIENT".to_string()),
-        )
-    };
-
-    ws.on_upgrade(move |socket| {
-        handle_signaling_socket(socket, state, room_token, user_id, role)
-    })
+) -> AppResult<impl IntoResponse> {
+    let token = query.token.as_deref().filter(|t| !t.is_empty())
+        .ok_or_else(|| DomainError::Unauthorized("Se requiere sesión para entrar a la teleconsulta".into()))?;
+    let claims = state.jwt_service.verify_token(token)?;
+    let row = sqlx::query(
+        "SELECT a.id, a.patient_id, p.user_id AS doctor_user_id, u.role AS current_role, u.rut AS current_rut \
+         FROM appointments a JOIN providers p ON p.id = a.provider_id \
+         JOIN users u ON u.id = $2 \
+         JOIN institutions i ON i.id = a.institution_id \
+         WHERE a.webrtc_room_token = $1 AND a.status = 'CONFIRMED' \
+         AND u.active = true AND i.active = true \
+         AND u.institution_id = a.institution_id AND p.institution_id = a.institution_id",
+    )
+    .bind(&room_token)
+    .bind(claims.sub)
+    .fetch_optional(state.pg_adapter.pool())
+    .await
+    .map_err(|e| DomainError::Infrastructure(format!("Error validando sala: {}", e)))?
+    .ok_or_else(|| DomainError::Forbidden("Sala no disponible para esta cuenta".into()))?;
+    let current_role: String = row.try_get("current_role").map_err(|e| DomainError::Infrastructure(e.to_string()))?;
+    let current_rut: String = row.try_get("current_rut").map_err(|e| DomainError::Infrastructure(e.to_string()))?;
+    if current_role != claims.role || current_rut != claims.rut {
+        return Err(DomainError::Unauthorized("La sesión ya no coincide con la cuenta".into()));
+    }
+    let patient_id: Uuid = row.try_get("patient_id").map_err(|e| DomainError::Infrastructure(e.to_string()))?;
+    let doctor_id: Uuid = row.try_get("doctor_user_id").map_err(|e| DomainError::Infrastructure(e.to_string()))?;
+    if !((current_role == "PATIENT" && claims.sub == patient_id)
+        || (current_role == "DOCTOR" && claims.sub == doctor_id)) {
+        return Err(DomainError::Forbidden("No participas en esta teleconsulta".into()));
+    }
+    let appointment_id: Uuid = row.try_get("id").map_err(|e| DomainError::Infrastructure(e.to_string()))?;
+    Ok(ws.on_upgrade(move |socket| {
+        handle_signaling_socket(socket, state, appointment_id.to_string(), claims.sub, current_role)
+    }))
 }
 
 async fn relay_broadcast_to_ws<S>(mut rx: broadcast::Receiver<String>, mut ws_sender: S)
@@ -207,6 +221,7 @@ async fn get_ice_servers(
     Path(appointment_id): Path<Uuid>,
 ) -> AppResult<Json<IceServersResponse>> {
     let appointment = state.appointment_service.get_by_id(appointment_id).await?;
+    state.pg_adapter.require_appointment_institution(appointment_id, auth.require_institution()?).await?;
 
     if appointment.status != AppointmentStatus::Confirmed {
         return Err(DomainError::UnprocessableEntity(
