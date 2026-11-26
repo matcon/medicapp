@@ -5,6 +5,8 @@
 # --- Google API credentials ---
 docs/client_secret_*.json
 **/client_secret_*.json
+docs/google_smth.json
+docs/google_*.json
 
 # --- Entornos y Secretos Criptográficos (Seguridad y Compliance) ---
 *.env
