@@ -293,6 +293,30 @@ pub struct UpdateDemoRequestDto {
 }
 
 // =============================================================================
+// Clinic admin DTOs (panel /panel/admin — rol ADMIN de clínica)
+// =============================================================================
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct UpdateClinicConfigRequest {
+    pub name: Option<String>,
+    pub commune: Option<String>,
+    pub address: Option<String>,
+    pub telemedicine_enabled: Option<bool>,
+    pub scheduling_only: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct StaffMemberDto {
+    pub id: Uuid,
+    pub rut: String,
+    pub first_name: String,
+    pub last_name: String,
+    pub email: String,
+    pub role: String,
+    pub active: bool,
+}
+
+// =============================================================================
 // ARCO+P & Audit DTOs (RF-10 / Ley 21.719 / Ley 21.663)
 // =============================================================================
 

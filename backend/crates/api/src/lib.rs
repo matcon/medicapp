@@ -88,6 +88,7 @@ pub fn build_router(state: AppState, cors_origins: &[String]) -> Router {
         .merge(routes::prescriptions::router())
         .merge(routes::arco::router())
         .merge(routes::reception::router())
+        .merge(routes::clinic::router())
         .merge(routes::signaling::router())
         .layer(cors)
         .layer(TraceLayer::new_for_http())

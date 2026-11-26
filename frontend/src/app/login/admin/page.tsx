@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   CheckCircle,
@@ -17,6 +18,7 @@ import { useAuth } from '@/context/AuthContext';
 
 export default function AdminLoginPage() {
   const { user, isAuthenticated, isAdmin, login, logout } = useAuth();
+  const router = useRouter();
   const [rut, setRut] = useState('');
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
@@ -75,6 +77,7 @@ export default function AdminLoginPage() {
       } else {
         login(response);
         setSession(response);
+        router.push('/panel/admin');
       }
     } catch (err) {
       setFormError(
