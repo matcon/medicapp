@@ -117,7 +117,8 @@ export default function PanelRecepcionPage() {
     loginAsDemoReceptionist,
   } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'bloques' | 'agenda' | 'caja'>('bloques');
+  const [activeTab, setActiveTab] = useState<'calendario' | 'agenda' | 'caja'>('calendario');
+  const [calendarDoctor, setCalendarDoctor] = useState('');
   const [doctors, setDoctors] = useState<DoctorProfile[]>([]);
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [appointments, setAppointments] = useState<EnrichedAppointment[]>([]);
@@ -485,15 +486,15 @@ export default function PanelRecepcionPage() {
       <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         <button
           type="button"
-          onClick={() => setActiveTab('bloques')}
+          onClick={() => setActiveTab('calendario')}
           className={`inline-flex min-h-[42px] items-center gap-2 rounded-control px-4 text-sm font-bold transition-all ${
-            activeTab === 'bloques'
+            activeTab === 'calendario'
               ? 'bg-medical-teal text-white shadow-xs'
               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
           }`}
         >
           <Clock size={18} weight="bold" />
-          Bloques Disponibles por Médico
+          Calendario Semanal
         </button>
 
         <button
@@ -523,95 +524,163 @@ export default function PanelRecepcionPage() {
         </button>
       </div>
 
-      {/* ===================== TAB 1: BLOQUES POR MÉDICO ===================== */}
-      {activeTab === 'bloques' && (
-        <div className="mt-6 space-y-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-slate-600">
-              Selecciona un bloque disponible para registrar al paciente en mesón y dejar constancia de pago.
-            </p>
-            <select
-              value={selectedSpecialty}
-              onChange={(e) => setSelectedSpecialty(e.target.value)}
-              className="min-h-[42px] rounded-control border border-slate-300 bg-white px-3 text-sm text-slate-800"
-            >
-              <option value="">Todas las especialidades</option>
-              {specialties.map((sp) => (
-                <option key={sp.id} value={sp.id}>
-                  {sp.name}
-                </option>
-              ))}
-            </select>
-          </div>
+      {/* ===================== TAB 1: CALENDARIO SEMANAL ===================== */}
+      {activeTab === 'calendario' && (() => {
+        // Semana actual lunes→sábado
+        const today = new Date();
+        const dow = today.getDay(); // 0=dom
+        const mondayOffset = dow === 0 ? -6 : 1 - dow;
+        const monday = new Date(today);
+        monday.setDate(today.getDate() + mondayOffset);
 
-          {loading ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-44 animate-pulse rounded-card bg-slate-100" />
+        const DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        const HOURS = Array.from({ length: 10 }, (_, i) => i + 8); // 8..17
+
+        const DOC_COLORS = [
+          'bg-teal-100 border-teal-400 text-teal-900 hover:bg-teal-200',
+          'bg-indigo-100 border-indigo-400 text-indigo-900 hover:bg-indigo-200',
+          'bg-amber-100 border-amber-400 text-amber-900 hover:bg-amber-200',
+          'bg-rose-100 border-rose-400 text-rose-900 hover:bg-rose-200',
+          'bg-violet-100 border-violet-400 text-violet-900 hover:bg-violet-200',
+          'bg-sky-100 border-sky-400 text-sky-900 hover:bg-sky-200',
+        ];
+
+        const calDoctors = calendarDoctor
+          ? doctors.filter((d) => d.id === calendarDoctor)
+          : doctors;
+
+        return (
+          <div className="mt-6 space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-slate-700">
+                  Semana del {monday.toLocaleDateString('es-CL', { day: '2-digit', month: 'short' })}
+                </p>
+                <p className="text-xs text-slate-500">Clic en un bloque disponible para agendar en mesón</p>
+              </div>
+              <select
+                value={calendarDoctor}
+                onChange={(e) => setCalendarDoctor(e.target.value)}
+                className="min-h-[42px] rounded-control border border-slate-300 bg-white px-3 text-sm text-slate-800"
+              >
+                <option value="">Todos los médicos</option>
+                {doctors.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.full_name} — {d.specialty_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Leyenda de médicos */}
+            <div className="flex flex-wrap gap-2">
+              {calDoctors.map((d, idx) => (
+                <span key={d.id} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${DOC_COLORS[idx % DOC_COLORS.length]}`}>
+                  <Stethoscope size={11} />
+                  {d.full_name.split(' ').slice(0, 2).join(' ')}
+                </span>
               ))}
             </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {filteredDoctors.map((doc) => (
-                <article
-                  key={doc.id}
-                  className="rounded-card border border-slate-200 bg-white p-5 shadow-clinical-sm"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="text-base font-bold text-slate-900">{doc.full_name}</h2>
-                      <p className="text-xs font-semibold text-medical-teal">
-                        {doc.specialty_name} · {doc.commune}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
-                        {doc.rnpi_registration}
-                      </span>
-                      <p className="mt-1 font-mono text-sm font-bold text-slate-900">
-                        {formatClp(doc.copay_amount)}
-                      </p>
-                    </div>
-                  </div>
 
-                  <div className="mt-4 border-t border-slate-100 pt-3">
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                      Horarios de hoy (clic para agendar en mesón):
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {doc.next_slots.map((slot) => {
-                        const takenInSession = appointments.some(
-                          (a) =>
-                            a.provider_id === doc.id &&
-                            a.slot_start === slot.slot_start &&
-                            a.status !== 'CANCELLED'
-                        );
-                        const free = slot.available !== false && !slot.simulate_conflict && !takenInSession;
+            {loading ? (
+              <div className="h-64 animate-pulse rounded-card bg-slate-100" />
+            ) : (
+              <div className="overflow-x-auto rounded-card border border-slate-200 bg-white shadow-clinical-sm">
+                <table className="min-w-full border-collapse text-xs">
+                  <thead>
+                    <tr>
+                      <th className="border-b border-r border-slate-200 bg-slate-50 px-3 py-2 text-left text-[11px] font-bold text-slate-500 w-14">
+                        Hora
+                      </th>
+                      {DAYS.map((day, di) => {
+                        const d = new Date(monday);
+                        d.setDate(monday.getDate() + di);
+                        const isToday = d.toDateString() === today.toDateString();
                         return (
-                          <button
-                            key={slot.slot_start}
-                            type="button"
-                            disabled={!free}
-                            onClick={() => free && openBookingModal(doc, slot)}
-                            className={`inline-flex min-h-[40px] min-w-[88px] items-center justify-center gap-1.5 rounded-control border px-3 font-mono text-xs font-bold transition-all ${
-                              free
-                                ? 'border-teal-300 bg-teal-50/70 text-medical-teal hover:bg-medical-teal hover:text-white cursor-pointer'
-                                : 'border-slate-200 bg-slate-100 text-slate-400 line-through cursor-not-allowed'
+                          <th
+                            key={day}
+                            className={`border-b border-r border-slate-200 px-2 py-2 text-center text-[11px] font-bold ${
+                              isToday ? 'bg-teal-50 text-teal-800' : 'bg-slate-50 text-slate-500'
                             }`}
                           >
-                            <CalendarCheck size={14} weight="bold" />
-                            {formatTime(slot.slot_start)}
-                          </button>
+                            <p>{day}</p>
+                            <p className={`text-base font-black leading-tight ${isToday ? 'text-teal-700' : 'text-slate-700'}`}>
+                              {d.getDate()}
+                            </p>
+                          </th>
                         );
                       })}
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {HOURS.map((hour) => (
+                      <tr key={hour} className="border-b border-slate-100">
+                        <td className="border-r border-slate-200 px-2 py-1 font-mono text-[11px] text-slate-400 text-right align-top w-14">
+                          {hour}:00
+                        </td>
+                        {DAYS.map((_, di) => {
+                          const cellDate = new Date(monday);
+                          cellDate.setDate(monday.getDate() + di);
+                          const cellIso = cellDate.toISOString().slice(0, 10);
+
+                          // Find slots matching this day+hour across visible doctors
+                          const slots: { doc: typeof doctors[0]; slot: (typeof doctors[0]['next_slots'])[0]; colorIdx: number }[] = [];
+                          calDoctors.forEach((doc, docIdx) => {
+                            doc.next_slots.forEach((slot) => {
+                              const slotDate = new Date(slot.slot_start);
+                              if (
+                                slotDate.toISOString().slice(0, 10) === cellIso &&
+                                slotDate.getHours() === hour
+                              ) {
+                                slots.push({ doc, slot, colorIdx: docIdx % DOC_COLORS.length });
+                              }
+                            });
+                          });
+
+                          return (
+                            <td key={di} className="border-r border-slate-100 p-1 align-top min-w-[80px]">
+                              <div className="flex flex-col gap-1">
+                                {slots.map(({ doc, slot, colorIdx }) => {
+                                  const taken = appointments.some(
+                                    (a) =>
+                                      a.provider_id === doc.id &&
+                                      a.slot_start === slot.slot_start &&
+                                      a.status !== 'CANCELLED'
+                                  );
+                                  const free = slot.available !== false && !slot.simulate_conflict && !taken;
+                                  return (
+                                    <button
+                                      key={`${doc.id}-${slot.slot_start}`}
+                                      type="button"
+                                      disabled={!free}
+                                      onClick={() => free && openBookingModal(doc, slot)}
+                                      title={`${doc.full_name} · ${formatTime(slot.slot_start)}`}
+                                      className={`w-full rounded border px-1.5 py-1 text-left leading-tight transition-all ${
+                                        free
+                                          ? `${DOC_COLORS[colorIdx]} cursor-pointer`
+                                          : 'border-slate-200 bg-slate-100 text-slate-400 line-through cursor-not-allowed opacity-60'
+                                      }`}
+                                    >
+                                      <p className="font-mono text-[10px] font-bold">{formatTime(slot.slot_start)}</p>
+                                      <p className="text-[10px] truncate max-w-[80px]">
+                                        {doc.full_name.split(' ').slice(0, 2).join(' ')}
+                                      </p>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* ===================== TAB 2: PACIENTES DEL DÍA Y CHECK-IN ===================== */}
       {activeTab === 'agenda' && (

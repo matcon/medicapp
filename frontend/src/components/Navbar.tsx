@@ -118,17 +118,17 @@ export function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-1 text-sm">
-          <Link href="/demo" className="px-3 py-2 rounded-lg text-slate-600 hover:text-teal-800 hover:bg-slate-100 font-medium">
-            Demo
+          <Link href="/agenda/centro-medico-iachi-chillan" className="px-3 py-2 rounded-lg text-slate-600 hover:text-teal-800 hover:bg-slate-100 font-medium">
+            Demo agenda
           </Link>
           <Link href="/plataforma" className="px-3 py-2 rounded-lg text-slate-600 hover:text-teal-800 hover:bg-slate-100 font-medium">
             Para clínicas
           </Link>
           <Link
-            href="/login"
+            href="/plataforma"
             className="ml-2 px-4 py-2 rounded-xl bg-teal-700 text-white font-semibold hover:bg-teal-800 transition-colors"
           >
-            Acceder
+            Agenda tu demo
           </Link>
         </nav>
       </div>

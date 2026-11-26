@@ -132,6 +132,30 @@ export default function PanelPacientePage() {
         </div>
       </div>
 
+      {/* Journey del paciente */}
+      <div className="mt-6 rounded-2xl border border-teal-200 bg-teal-50/60 p-6">
+        <p className="text-xs font-bold uppercase tracking-widest text-teal-700 mb-4">Cómo funciona tu consulta por telemedicina</p>
+        <div className="grid gap-4 sm:grid-cols-4">
+          {[
+            { step: '1', title: 'Agendas en línea', desc: 'Elige médico, especialidad y hora disponible en la agenda pública. Sin llamar, sin esperar.', href: '/agenda/centro-medico-iachi-chillan', action: 'Ir a la agenda →' },
+            { step: '2', title: 'Recibes el link', desc: 'Te llega un correo de confirmación con el link único de tu videoconsulta y los datos del médico.' },
+            { step: '3', title: 'Haces clic en la fecha', desc: 'El día de tu hora, abres el link del correo. No necesitas instalar nada — funciona desde el navegador.' },
+            { step: '4', title: 'Atención en video seguro', desc: 'Ingresas a la sala con tu médico. La llamada es cifrada E2EE (Ley 21.541). Puedes recibir tu receta digital al finalizar.', href: '/teleconsulta/room-demo-2026', action: 'Ver sala demo →' },
+          ].map((s) => (
+            <div key={s.step} className="bg-white rounded-xl border border-teal-200 p-4 flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-700 text-xs font-black text-white shrink-0">{s.step}</span>
+                <p className="text-sm font-bold text-slate-900">{s.title}</p>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">{s.desc}</p>
+              {s.href && s.action && (
+                <Link href={s.href} className="text-xs font-semibold text-teal-700 hover:underline mt-auto">{s.action}</Link>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
       <h2 className="mt-8 text-lg font-bold text-slate-900">Mis Horas Médicas y Comprobantes</h2>
 
       <div className="mt-4 space-y-4">

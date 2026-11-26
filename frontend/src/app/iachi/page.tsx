@@ -40,9 +40,9 @@ export default function IachiLoginPage() {
       requires_2fa: false,
       user: {
         id: selected === 'comercial' ? 'usr-op-comercial' : 'usr-op-tecnico',
-        first_name: selected === 'comercial' ? 'Carlos' : 'Patricio',
-        last_name: selected === 'comercial' ? 'Muñoz' : 'Lago',
-        email: selected === 'comercial' ? 'comercial@iachi.cl' : 'tecnico@iachi.cl',
+        first_name: selected === 'comercial' ? 'Helmut' : 'Pedro Matías',
+        last_name: selected === 'comercial' ? 'Schweitzer' : 'Contreras Lagos',
+        email: selected === 'comercial' ? 'hschweitzer@iachi.cl' : 'pcontreras@iachi.cl',
         rut: selected === 'comercial' ? '12.345.678-9' : '98.765.432-1',
         role: 'OPERATOR',
         sub_role: selected,
