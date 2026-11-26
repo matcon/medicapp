@@ -19,9 +19,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'MedicApp | Telemedicina, Agendamiento Atomico e Interoperabilidad Clinica en Nuble',
+  title: 'Medicap | Plataforma de atención para clínicas',
   description:
-    'Plataforma de salud digital de IACHI SpA en la Region de Nuble, Chile. Agendamiento atomico sin colisiones, telemedicina WebRTC cifrada, ficha clinica WORM D.S. 41 y receta electronica HL7 FHIR R4 con FEA.',
+    'Medicap reúne agenda, recepción, telemedicina y gestión clínica en una plataforma para centros de salud privados.',
 };
 
 export const viewport: Viewport = {
@@ -76,27 +76,25 @@ export default function RootLayout({
               <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                   <div>
-                    <p className="text-base font-bold text-clinical-text">
-                      MedicApp por IACHI SpA
-                    </p>
+                    <p className="text-base font-bold text-clinical-text">Medicap</p>
                     <p className="mt-1 text-sm text-clinical-subtext">
-                      Innovacion Asistencial y Clinica de Chile SpA. RUT 77.892.410-K. Chillan, Region de Nuble, Chile.
+                      Plataforma de atención para clínicas y centros de salud.
                     </p>
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-clinical-text">
-                      Marco Regulatorio Chileno
+                      Conoce la plataforma
                     </p>
                     <p className="mt-1 text-sm text-clinical-subtext">
-                      Cumplimiento nativo Ley 21.719, Ley 20.584 (D.S. 41), Ley 21.541, Ley 19.799 y Ley 21.663.
+                      Agenda, recepción, telemedicina y continuidad clínica.
                     </p>
                   </div>
                   <div className="md:text-right">
                     <p className="text-sm font-semibold text-clinical-text">
-                      Accesibilidad y Estabilidad
+                      Acceso al software
                     </p>
                     <p className="mt-1 text-sm text-clinical-subtext font-mono tabular-nums">
-                      Accesibilidad Digital | Receta Electrónica | Conexión Segura
+                      Portales para pacientes, médicos y recepción.
                     </p>
                   </div>
                 </div>

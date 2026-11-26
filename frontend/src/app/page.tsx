@@ -1,422 +1,56 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  ArrowRight,
-  CalendarCheck,
-  CheckCircle,
-  FileLock,
-  LockKey,
-  Pulse,
-  QrCode,
-  SealCheck,
-  ShieldCheck,
-  Stethoscope,
-  VideoCamera,
-} from '@phosphor-icons/react';
+import { ArrowRight, Buildings, CalendarCheck, ClipboardText, Stethoscope, VideoCamera } from '@phosphor-icons/react';
 
-const METRICS = [
-  {
-    value: '28% → 11.2%',
-    label: 'Reducción de Inasistencia (No-Show)',
-    detail: 'Confirmación anticipada y recordatorios automáticos antes de la cita.',
-    badge: 'Impacto Asistencial',
-    accent: 'border-l-medical-teal',
-  },
-  {
-    value: 'Sin Cruces',
-    label: 'Reserva de Horas sin Solapamientos',
-    detail: 'Cada bloque horario queda reservado de forma exclusiva mientras confirmas.',
-    badge: 'Agenda Segura',
-    accent: 'border-l-medical-blue',
-  },
-  {
-    value: '15 Años',
-    label: 'Resguardo Clínico Legal (D.S. 41)',
-    detail: 'Resguardo inalterable y confidencial de la ficha clínica según normativa MINSAL.',
-    badge: 'Legalidad Sanitaria',
-    accent: 'border-l-purple-600',
-  },
-  {
-    value: '< 1 Minuto',
-    label: 'Agendamiento Rápido y Fluido',
-    detail: 'Experiencia ágil para pacientes, médicos y recepción en clínicas de Ñuble.',
-    badge: 'Experiencia Ágil',
-    accent: 'border-l-emerald-600',
-  },
+const capabilities = [
+  { Icon: CalendarCheck, title: 'Agenda y recepción', text: 'Disponibilidad médica, reserva de horas y atención en mesón en un mismo recorrido.' },
+  { Icon: VideoCamera, title: 'Atención presencial y remota', text: 'Coordina consultas presenciales y teleconsultas desde la plataforma.' },
+  { Icon: ClipboardText, title: 'Continuidad clínica', text: 'Ficha clínica y recetas vinculadas a la atención, con acceso según el rol.' },
 ];
 
-const STEPS = [
-  {
-    step: '01',
-    title: 'Búsqueda por Especialidad DEIS',
-    subtitle: 'Filtro por Comuna y RNPI',
-    description:
-      'Accede al registro de especialistas acreditados en Chillán, San Carlos y la Región de Ñuble con verificación automática en la Superintendencia de Salud.',
-    icon: Stethoscope,
-    tag: 'Directorio Oficial DEIS',
-  },
-  {
-    step: '02',
-    title: 'Reserva Exclusiva por 10 Minutos',
-    subtitle: 'Cupo Asegurado Mientras Confirmas',
-    description:
-      'Tu horario queda reservado exclusivamente para ti mientras confirmas tu copago online o en recepción presencial.',
-    icon: CalendarCheck,
-    tag: 'Reserva Garantizada',
-  },
-  {
-    step: '03',
-    title: 'Atención Presencial o Telemedicina y Receta Digital',
-    subtitle: 'Videoconsulta Privada y Receta Válida en Farmacias',
-    description:
-      'Atiéndete presencialmente o por videoconsulta privada desde el navegador y recibe tu receta electrónica con Firma Electrónica Avanzada (Ley 19.799) y código QR.',
-    icon: VideoCamera,
-    tag: 'Receta con Código QR',
-  },
-];
-
-const COMPLIANCE_ITEMS = [
-  {
-    law: 'Ley 21.719',
-    scope: 'Protección de Datos Personales',
-    authority: 'Agencia de Protección de Datos',
-    detail:
-      'Portal de derechos ARCO+P con respuesta en máximo 15 días hábiles y control transparente de tus datos.',
-    badge: 'Privacidad por Diseño',
-    cert: 'Ley Vigente',
-  },
-  {
-    law: 'Ley 20.584 y D.S. 41',
-    scope: 'Derechos del Paciente y Ficha Clínica',
-    authority: 'Ministerio de Salud (MINSAL)',
-    detail:
-      'Consentimiento informado digital previo y resguardo confidencial e inalterable de la ficha clínica por 15 años.',
-    badge: 'Custodia Sanitaria',
-    cert: 'Resguardo 15 Años',
-  },
-  {
-    law: 'Ley 21.541',
-    scope: 'Telemedicina y Salud Digital',
-    authority: 'Superintendencia de Salud',
-    detail:
-      'Médicos acreditados en el RNPI y videoconsultas privadas sin grabación de audio ni video.',
-    badge: 'Secreto Médico',
-    cert: 'Videoconsulta Privada',
-  },
-  {
-    law: 'Ley 19.799',
-    scope: 'Firma Electrónica Avanzada (FEA)',
-    authority: 'Entidad Acreditadora MINECON',
-    detail:
-      'Recetas emitidas con principio activo oficial (DCI), Firma Electrónica Avanzada y código QR verificable en farmacias.',
-    badge: 'Validez Legal Plena',
-    cert: 'Firma Avanzada',
-  },
-  {
-    law: 'Ley 21.663',
-    scope: 'Ley Marco de Ciberseguridad',
-    authority: 'ANCI / CSIRT de Salud',
-    detail:
-      'Registro auditable de accesos clínicos, verificación en dos pasos para médicos y protección avanzada de la información.',
-    badge: 'Seguridad Crítica',
-    cert: 'Seguridad Clínica',
-  },
+const steps = [
+  { number: '01', title: 'La clínica organiza', text: 'Define modalidad de atención, profesionales y horarios.' },
+  { number: '02', title: 'El paciente reserva', text: 'Busca un profesional, elige una hora y confirma su cita.' },
+  { number: '03', title: 'El equipo atiende', text: 'Recepción y médicos trabajan con la agenda y la información clínica.' },
 ];
 
 export default function HomePage() {
   return (
-    <div className="relative">
-      {/* Hero Section — "Clinical Luxury" */}
-      <section className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-white/70 via-white/40 to-transparent backdrop-blur-[2px] py-16 sm:py-24">
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            {/* Columna Izquierda: Mensaje Central */}
-            <div className="lg:col-span-7">
-              {/* Badge de Acreditación Oficial */}
-              <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50/80 px-3 py-1 text-xs font-semibold text-medical-teal shadow-xs">
-                <span className="badge-rnpi-dot" aria-hidden="true">
-                  <span />
-                  <span />
-                </span>
-                <span>Plataforma de Salud Digital · Región de Ñuble · IACHI SpA</span>
-              </div>
-
-              <h1 className="mt-5 text-[clamp(2.1rem,4vw+0.75rem,3.5rem)] font-extrabold leading-[1.12] tracking-tight text-slate-900">
-                Atención clínica de excelencia, <br className="hidden sm:inline" />
-                <span className="bg-gradient-to-r from-medical-teal via-teal-700 to-medical-blue bg-clip-text text-transparent">
-                  sin esperas ni cruces de horas.
-                </span>
-              </h1>
-
-              <p className="mt-5 max-w-[56ch] text-lg text-slate-600 leading-relaxed">
-                Plataforma integral para clínicas, médicos y pacientes de Ñuble: agendamiento presencial y online, gestión de recepción y caja, telemedicina privada y ficha clínica conforme a la normativa del MINSAL.
-              </p>
-
-              {/* Botones de Acción Rápida con Estilo Clinical Luxury */}
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link
-                  href="/directorio"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-control bg-gradient-to-r from-medical-teal to-teal-700 px-6 text-base font-semibold text-white shadow-md shadow-teal-900/10 transition-all duration-150 hover:from-teal-700 hover:to-teal-800 hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2"
-                >
-                  <Stethoscope size={20} weight="bold" aria-hidden="true" />
-                  <span>Buscar Especialista RNPI</span>
-                  <ArrowRight size={18} weight="bold" aria-hidden="true" />
-                </Link>
-
-                <Link
-                  href="/farmacia/validar"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-control border border-slate-300 bg-white px-5 text-base font-semibold text-slate-700 shadow-xs transition-colors duration-150 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2"
-                >
-                  <QrCode size={20} weight="bold" aria-hidden="true" />
-                  <span>Validar Receta Electrónica</span>
-                </Link>
-
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-control border border-sky-200 bg-sky-50/70 px-4 text-sm font-semibold text-medical-blue hover:bg-sky-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
-                  title="Acceder a Portales de Paciente, Recepción y Médico"
-                >
-                  <VideoCamera size={18} weight="bold" aria-hidden="true" />
-                  <span className="hidden sm:inline">Portales Clínicos</span>
-                </Link>
-              </div>
-
-              {/* Chips de Garantías Regulatorias */}
-              <div className="mt-8 flex flex-wrap items-center gap-3 text-xs text-slate-500 font-medium">
-                <span className="inline-flex items-center gap-1.5 text-slate-700">
-                  <SealCheck size={16} weight="bold" className="text-emerald-600" />
-                  <span>Superintendencia de Salud RNPI</span>
-                </span>
-                <span className="text-slate-300">•</span>
-                <span className="inline-flex items-center gap-1.5 text-slate-700">
-                  <ShieldCheck size={16} weight="bold" className="text-medical-teal" />
-                  <span>Copago Fonasa Nivel A, B, C y D</span>
-                </span>
-                <span className="text-slate-300">•</span>
-                <span className="inline-flex items-center gap-1.5 text-slate-700">
-                  <LockKey size={16} weight="bold" className="text-medical-blue" />
-                  <span>Cifrado Videoconsulta Privada</span>
-                </span>
-              </div>
+    <div>
+      <section className="border-b border-slate-200 bg-white/70">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 lg:items-center lg:px-8">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-teal-800"><Buildings size={16} aria-hidden="true" /> Plataforma para clínicas</p>
+            <h1 className="mt-6 max-w-[15ch] text-4xl font-extrabold leading-tight text-slate-950 sm:text-5xl lg:text-6xl">Tu clínica, conectada en cada atención.</h1>
+            <p className="mt-6 max-w-[58ch] text-lg leading-relaxed text-slate-600">Medicap reúne agenda, recepción, telemedicina y gestión clínica en una plataforma para centros de salud privados. Tu equipo atiende; tus pacientes encuentran una experiencia más clara.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/plataforma" className="inline-flex min-h-12 items-center gap-2 rounded-control bg-teal-700 px-6 font-semibold text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">Explorar la plataforma <ArrowRight size={18} aria-hidden="true" /></Link>
+              <Link href="/login" className="inline-flex min-h-12 items-center rounded-control border border-slate-300 bg-white px-6 font-semibold text-slate-800 hover:bg-slate-50">Ingresar al software</Link>
             </div>
-
-            {/* Columna Derecha: Tarjetas de Telemetría Clínica en Vivo */}
-            <div className="lg:col-span-5">
-              <div className="rounded-card border border-slate-200 bg-white/90 p-5 shadow-clinical-md backdrop-blur-xs">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2 text-slate-900">
-                    <Pulse size={18} weight="bold" className="text-medical-teal animate-pulse" />
-                    <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                      Indicadores de Gestión Clínica
-                    </h2>
-                  </div>
-                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                    En Vivo
-                  </span>
-                </div>
-
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {METRICS.map((metric) => (
-                    <div
-                      key={metric.label}
-                      className={`rounded-control border border-slate-200 bg-slate-50/70 p-4 transition-all duration-150 hover:bg-white hover:shadow-clinical-sm border-l-4 ${metric.accent}`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-xl font-bold tabular-nums text-slate-900">
-                          {metric.value}
-                        </span>
-                        <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-tight">
-                          {metric.badge}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-xs font-bold text-slate-800 leading-snug">
-                        {metric.label}
-                      </p>
-                      <p className="mt-1 text-[11px] text-slate-500 leading-normal">
-                        {metric.detail}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-4 rounded-control border border-teal-200/80 bg-teal-50/50 p-2.5 text-[11px] text-teal-900 flex items-center justify-between font-mono">
-                  <span>Modalidad: Solo Agendamiento o Suite Completa</span>
-                  <span className="text-emerald-700 font-bold">Listo para Clínicas</span>
-                </div>
-              </div>
+            <p className="mt-5 text-sm text-slate-500">Para clínicas, profesionales, equipos de recepción y pacientes.</p>
+          </div>
+          <div className="rounded-[2rem] border border-slate-200 bg-slate-900 p-6 text-white shadow-2xl sm:p-8">
+            <div className="flex items-center justify-between border-b border-white/15 pb-4"><span className="font-bold">Medicap</span><span className="rounded-full bg-teal-500/20 px-3 py-1 text-xs text-teal-200">Vista conceptual</span></div>
+            <div className="mt-6 rounded-2xl bg-white p-5 text-slate-900">
+              <div className="flex items-center gap-3"><span className="rounded-xl bg-teal-100 p-2 text-teal-700"><CalendarCheck size={24} aria-hidden="true" /></span><div><p className="text-sm font-bold">Agenda de la clínica</p><p className="text-xs text-slate-500">Profesionales · horarios · citas</p></div></div>
+              <div className="mt-5 grid grid-cols-3 gap-2 text-center text-xs"><span className="rounded-lg bg-teal-50 px-2 py-3 text-teal-800">Disponibilidad</span><span className="rounded-lg bg-sky-50 px-2 py-3 text-sky-800">Recepción</span><span className="rounded-lg bg-violet-50 px-2 py-3 text-violet-800">Atención</span></div>
             </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2"><div className="rounded-2xl border border-white/15 bg-white/10 p-5"><Stethoscope size={24} className="text-teal-200" aria-hidden="true" /><p className="mt-3 text-sm font-bold">Equipo médico</p><p className="mt-1 text-xs text-slate-300">Agenda y registro de la consulta.</p></div><div className="rounded-2xl border border-white/15 bg-white/10 p-5"><Buildings size={24} className="text-sky-200" aria-hidden="true" /><p className="mt-3 text-sm font-bold">Recepción</p><p className="mt-1 text-xs text-slate-300">Coordinación de pacientes y citas.</p></div></div>
+            <p className="mt-5 text-xs text-slate-400">Representación ilustrativa; no muestra datos de pacientes reales.</p>
           </div>
         </div>
       </section>
 
-      {/* Flujo de Atención en 3 Etapas (Linear Style) */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="max-w-[65ch]">
-          <p className="text-xs font-bold uppercase tracking-wider text-medical-teal">
-            Experiencia Simplificada
-          </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Atención médica de nivel internacional en tres etapas
-          </h2>
-          <p className="mt-3 text-base text-slate-600">
-            Diseñado para reducir la fricción asistencial: de 14 minutos de llamada telefónica tradicional a menos de 45 segundos en plataforma digital, desde cualquier comuna de Ñuble.
-          </p>
-        </div>
-
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {STEPS.map((step) => {
-            const Icon = step.icon;
-            return (
-              <article
-                key={step.title}
-                className="group relative flex flex-col justify-between rounded-card border border-slate-200 bg-white p-6 shadow-clinical-sm transition-all duration-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-clinical-md"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex h-12 w-12 items-center justify-center rounded-control bg-slate-100 text-medical-teal transition-colors group-hover:bg-teal-50 group-hover:text-teal-700">
-                      <Icon size={24} weight="bold" aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-2xl font-black text-slate-200 group-hover:text-slate-300">
-                      {step.step}
-                    </span>
-                  </div>
-
-                  <span className="mt-4 inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">
-                    {step.tag}
-                  </span>
-
-                  <h3 className="mt-3 text-lg font-bold text-slate-900 leading-snug">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1 text-xs font-semibold text-medical-teal">
-                    {step.subtitle}
-                  </p>
-                  <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                    {step.description}
-                  </p>
-                </div>
-
-                <div className="mt-6 border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-400 group-hover:text-medical-teal flex items-center justify-between">
-                  <span>Paso obligatorio del flujo</span>
-                  <ArrowRight size={14} weight="bold" className="transition-transform group-hover:translate-x-1" />
-                </div>
-              </article>
-            );
-          })}
-        </div>
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8" aria-labelledby="capacidades-titulo">
+        <p className="text-sm font-bold uppercase tracking-widest text-teal-700">Una plataforma, varios momentos</p>
+        <div className="mt-3 flex flex-col justify-between gap-5 md:flex-row md:items-end"><h2 id="capacidades-titulo" className="max-w-[18ch] text-3xl font-bold text-slate-950 sm:text-4xl">El recorrido clínico en un mismo lugar</h2><Link href="/plataforma" className="inline-flex items-center gap-2 font-semibold text-teal-800 hover:underline">Ver las capacidades <ArrowRight size={18} aria-hidden="true" /></Link></div>
+        <div className="mt-9 grid gap-5 md:grid-cols-3">{capabilities.map(({ Icon, title, text }) => <article key={title} className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"><span className="inline-flex rounded-xl bg-teal-50 p-3 text-teal-700"><Icon size={25} aria-hidden="true" /></span><h3 className="mt-5 text-xl font-bold text-slate-900">{title}</h3><p className="mt-3 text-sm leading-relaxed text-slate-600">{text}</p></article>)}</div>
       </section>
 
-      {/* Matriz de Cumplimiento Legal Chileno (Auditoría Clínica) */}
-      <section className="border-y border-slate-200/80 bg-white/80 backdrop-blur-xs py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-medical-blue border border-sky-200">
-                <ShieldCheck size={16} weight="bold" />
-                <span>Garantía Sanitaria y Jurídica</span>
-              </span>
-              <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                Cumplimiento estricto de la normativa sanitaria chilena
-              </h2>
-              <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                MedicApp está diseñada para responder a las exigencias legales del sector salud en Chile. Cada ficha clínica, receta electrónica y consentimiento informado cuenta con respaldo legal verificable.
-              </p>
+      <section id="como-funciona" className="border-y border-slate-200 bg-white/70 py-16" aria-labelledby="como-titulo"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><p className="text-sm font-bold uppercase tracking-widest text-teal-700">Cómo funciona</p><h2 id="como-titulo" className="mt-3 max-w-[24ch] text-3xl font-bold text-slate-950 sm:text-4xl">De la primera reserva al cierre de la atención</h2><div className="mt-9 grid gap-5 md:grid-cols-3">{steps.map((step) => <div key={step.number} className="border-t-2 border-teal-600 pt-5"><span className="text-sm font-bold text-teal-700">{step.number}</span><h3 className="mt-3 text-xl font-bold text-slate-900">{step.title}</h3><p className="mt-2 text-sm leading-relaxed text-slate-600">{step.text}</p></div>)}</div></div></section>
 
-              <div className="mt-6 space-y-3">
-                <div className="flex items-center gap-2.5 text-xs text-slate-700">
-                  <CheckCircle size={18} weight="bold" className="text-emerald-600" />
-                  <span>Soporte nativo de codificación DEIS y terminología CIE-10</span>
-                </div>
-                <div className="flex items-center gap-2.5 text-xs text-slate-700">
-                  <CheckCircle size={18} weight="bold" className="text-emerald-600" />
-                  <span>Receta médica electrónica verificable con código QR en farmacias</span>
-                </div>
-                <div className="flex items-center gap-2.5 text-xs text-slate-700">
-                  <CheckCircle size={18} weight="bold" className="text-emerald-600" />
-                  <span>Resguardo confidencial e inalterable de la ficha clínica por 15 años</span>
-                </div>
-              </div>
-
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  href="/privacidad/arco"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-control border border-slate-300 bg-slate-50 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
-                >
-                  <LockKey size={18} weight="bold" aria-hidden="true" />
-                  <span>Portal ARCO+P (Ley 21.719)</span>
-                </Link>
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-control bg-medical-teal px-4 text-sm font-semibold text-white hover:bg-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
-                >
-                  <ShieldCheck size={18} weight="bold" aria-hidden="true" />
-                  <span>Portales de Acceso</span>
-                </Link>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
-              {COMPLIANCE_ITEMS.map((item) => (
-                <article
-                  key={item.law}
-                  className="rounded-card border border-slate-200 bg-slate-50/60 p-5 shadow-xs transition-all hover:bg-white hover:shadow-clinical-sm"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-medical-teal">
-                      {item.law}
-                    </span>
-                    <span className="rounded-full bg-slate-200/80 px-2 py-0.5 font-mono text-[9px] font-semibold text-slate-600">
-                      {item.cert}
-                    </span>
-                  </div>
-                  <h3 className="mt-2 text-sm font-bold text-slate-900 leading-snug">
-                    {item.scope}
-                  </h3>
-                  <p className="mt-0.5 text-[11px] font-medium text-slate-500">
-                    Regula: {item.authority}
-                  </p>
-                  <p className="mt-2 text-xs text-slate-600 leading-relaxed">
-                    {item.detail}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Final */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-card border border-slate-200 bg-gradient-to-r from-teal-900 via-slate-900 to-sky-950 p-8 text-white shadow-clinical-lg md:flex-row md:items-center">
-          <div className="max-w-[62ch]">
-            <span className="inline-block rounded-full bg-teal-800/80 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-teal-200 border border-teal-700/50">
-              Red de Salud Ñuble Conectada
-            </span>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Agenda tu consulta o valida recetas al instante
-            </h2>
-            <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-              Sin descargas obligatorias de software ni aplicaciones invasivas. Cumplimiento garantizado para pacientes y médicos en Chillán, Bulnes, San Carlos y toda la región.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <Link
-              href="/directorio"
-              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-control bg-medical-blue px-6 text-sm font-semibold text-white shadow-sm hover:bg-sky-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              Agendar consulta
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-control border border-slate-600 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-xs hover:bg-white/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              <FileLock size={18} weight="bold" aria-hidden="true" />
-              <span>Portales Clínicos</span>
-            </Link>
-          </div>
-        </div>
-      </section>
+      <section id="demo" className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8" aria-labelledby="demo-titulo"><div><p className="text-sm font-bold uppercase tracking-widest text-teal-700">Conoce el software</p><h2 id="demo-titulo" className="mt-3 text-3xl font-bold text-slate-950 sm:text-4xl">Explora los portales de Medicap</h2><p className="mt-4 max-w-[56ch] text-slate-600">Recorre las experiencias de paciente, recepción y médico en la demostración disponible. Cada portal muestra una parte del servicio que usaría una clínica.</p><Link href="/login" className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-control bg-teal-700 px-6 font-semibold text-white hover:bg-teal-800">Ver portales de demostración <ArrowRight size={18} aria-hidden="true" /></Link></div><div className="grid gap-3">{[['Recepción', 'Agenda, pacientes y atención en mesón.'], ['Médicos', 'Agenda y registro de la consulta.'], ['Pacientes', 'Reserva y seguimiento de citas.']].map(([title, text]) => <div key={title} className="rounded-xl border border-slate-200 bg-white p-5"><p className="font-semibold text-slate-900">{title}</p><p className="mt-1 text-sm text-slate-600">{text}</p></div>)}</div></section>
     </div>
   );
 }
