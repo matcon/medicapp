@@ -16,14 +16,14 @@ export default function HomePage() {
             Medicap
           </h1>
           <p className="mt-4 text-xl text-slate-600 max-w-2xl mx-auto">
-            Agenda online, telemedicina y software de recepción para centros médicos privados.
+            Plataforma integral de agendamiento atómico, telemedicina cifrada E2EE y gestión de ficha clínica digital para centros médicos privados en Chile.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/plataforma"
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-8 py-4 text-base font-semibold text-white hover:bg-teal-800 transition-colors"
             >
-              Solicitar demostración <ArrowRight size={18} />
+              Agenda tu demo <ArrowRight size={18} />
             </Link>
             <Link
               href="/demo"
@@ -45,24 +45,24 @@ export default function HomePage() {
             {[
               {
                 icon: <CalendarBlank size={28} weight="duotone" className="text-teal-600" />,
-                title: 'Agenda pública',
-                desc: 'El paciente busca un profesional, elige una hora y recibe el link de su teleconsulta.',
+                title: 'Agendamiento atómico',
+                desc: 'El paciente reserva en línea con concurrencia garantizada. Cero doble agenda, confirmación inmediata y recordatorio automático.',
                 href: '/agenda/centro-medico-iachi-chillan',
                 label: 'Ver agenda demo →',
                 color: 'border-teal-200',
               },
               {
                 icon: <Stethoscope size={28} weight="duotone" className="text-emerald-600" />,
-                title: 'Software clínica',
-                desc: 'Panel para médicos, recepción y administración de la clínica instanciada.',
+                title: 'Ficha clínica digital',
+                desc: 'Ficha interoperable, receta electrónica con FEA y custodia inmutable 15 años según D.S. 41 y Ley 20.584.',
                 href: '/login',
                 label: 'Acceder al software →',
                 color: 'border-emerald-200',
               },
               {
                 icon: <VideoCamera size={28} weight="duotone" className="text-sky-600" />,
-                title: 'Telemedicina',
-                desc: 'Sala de videollamada integrada al sistema. El médico y el paciente se conectan desde el link.',
+                title: 'Telemedicina WebRTC E2EE',
+                desc: 'Videoconsulta cifrada extremo a extremo. Cumplimiento Ley 21.541. Sin instalación — funciona desde el navegador.',
                 href: '/teleconsulta/room-demo-2026',
                 label: 'Ver sala demo →',
                 color: 'border-sky-200',
@@ -80,6 +80,30 @@ export default function HomePage() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Contexto del problema — datos EB4 */}
+      <section className="bg-white border-b border-slate-200 py-14">
+        <div className="mx-auto max-w-4xl px-6 text-center">
+          <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-4">Por qué Medicap</p>
+          <h2 className="text-2xl font-extrabold text-slate-900 mb-8">El ecosistema sanitario chileno tiene brechas críticas</h2>
+          <div className="grid gap-6 sm:grid-cols-3">
+            {[
+              { stat: '+2,5M', label: 'personas en listas de espera No GES', src: 'MINSAL, Glosa N° 06' },
+              { stat: '28%', label: 'tasa de inasistencia ambulatoria (no-show)', src: 'MINSAL 2022' },
+              { stat: '59,7%', label: 'de especialistas concentrados en la RM', src: 'Superintendencia de Salud 2024' },
+            ].map((s) => (
+              <div key={s.stat} className="p-6 bg-slate-50 rounded-2xl border border-slate-200">
+                <p className="text-4xl font-black text-teal-700">{s.stat}</p>
+                <p className="mt-2 text-sm font-medium text-slate-700">{s.label}</p>
+                <p className="mt-1 text-xs text-slate-400">{s.src}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-8 text-sm text-slate-500 max-w-2xl mx-auto">
+            Medicap moderniza la atención ambulatoria y la telemedicina mediante agendamiento atómico concurrente, videoconsultas E2EE y gestión de ficha clínica digital interoperable — con cumplimiento irrestricto del marco jurídico chileno.
+          </p>
         </div>
       </section>
 
