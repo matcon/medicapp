@@ -1,5 +1,13 @@
 # MedicApp — Plataforma de Telemedicina, Agendamiento Atómico e Interoperabilidad Clínica
 
+## Desarrollo local en Windows con WSL 2
+
+En Ubuntu (WSL 2) se requieren Podman, `podman-compose`, Node.js y Rust. El backend fija Rust 1.99.1 en `backend/rust-toolchain.toml`; instalarlo con `rustup toolchain install 1.99.1` si hace falta.
+
+Desde la raíz del repositorio en Ubuntu, iniciar con `bash scripts/dev_run.sh --dev`. El script prepara `backend/.env` y las claves JWT locales si aún no existen, inicia PostgreSQL y Redis, compila el backend y levanta la web en `http://localhost:3001` y la API en `http://localhost:3000`. En este modo MinIO usa la simulación local definida en `backend/.env.example`. Detener con Ctrl+C. La primera instalación y compilación puede tardar varios minutos.
+
+Si se trabaja sobre una carpeta de Windows montada en `/mnt/c`, las dependencias del frontend instaladas en WSL y Windows pueden diferir. Ejecutar `npm ci` en el entorno desde el cual se vaya a iniciar el frontend.
+
 **Organización Patrocinante**: Innovación Asistencial y Clínica de Chile SpA (**IACHI SpA** — RUT `77.892.410-K`, Chillán, Región de Ñuble, Chile)  
 **Contexto**: Proyecto de Título TIHI84 (INACAP Sede Chillán) — Consolidado bajo **ADR-01 (EV3/EV4/Final)**  
 **Equipo**: Pedro Matías Contreras Lagos (Tech Lead / Arquitecto de Software) & Helmut Schweitzer (Product Owner / Jefe de Proyecto)

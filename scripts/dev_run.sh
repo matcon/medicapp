@@ -94,7 +94,7 @@ if [[ ${#MISSING_TOOLS[@]} -gt 0 ]]; then
   log_err "Faltan las siguientes herramientas obligatorias: ${MISSING_TOOLS[*]}"
   exit 1
 fi
-log_success "Entorno host validado (Arch Linux / Podman / Rust / Node.js)."
+log_success "Entorno host validado (Podman / Rust / Node.js)."
 
 # -----------------------------------------------------------------------------
 # 2. Generación de claves criptográficas y archivos .env
@@ -108,21 +108,27 @@ if [[ ! -f "${ROOT_DIR}/backend/keys/jwt_rs256_private.pem" ]]; then
   log_success "Claves JWT generadas en backend/keys/."
 fi
 
+if [[ ! -f "${ROOT_DIR}/backend/.env" ]]; then
+  cp "${ROOT_DIR}/backend/.env.example" "${ROOT_DIR}/backend/.env"
+  sed -i 's/changeme_pg_secret/medicapp_dev_secret/; s/changeme_redis_secret/redis_dev_secret/' "${ROOT_DIR}/backend/.env"
+  log_info "Configuración local backend/.env creada desde el ejemplo."
+fi
+
 # -----------------------------------------------------------------------------
 # 3. Orquestación de Contenedores de Datos con Podman Rootless
 # -----------------------------------------------------------------------------
 log_info "Verificando contenedores de base de datos y cache en Podman..."
 
 # Verificar si los contenedores ya están corriendo en Podman
-PG_RUNNING=$(podman ps --format "{{.Names}}" | grep -E "medicapp-postgres|medicapp-dev-postgres" || true)
-REDIS_RUNNING=$(podman ps --format "{{.Names}}" | grep -E "medicapp-redis|medicapp-dev-redis" || true)
+PG_RUNNING=$(podman ps --format "{{.Names}}" | grep -Fx "medicapp-dev-postgres" || true)
+REDIS_RUNNING=$(podman ps --format "{{.Names}}" | grep -Fx "medicapp-dev-redis" || true)
 
 if [[ -z "$PG_RUNNING" || -z "$REDIS_RUNNING" ]]; then
   log_info "Iniciando PostgreSQL 15 y Redis 7 con Podman Rootless..."
   if command -v podman-compose >/dev/null 2>&1; then
-    podman-compose -f "${ROOT_DIR}/infra/podman/compose.dev.yaml" up -d
+    podman-compose -f "${ROOT_DIR}/infra/podman/compose.dev.yaml" up -d postgres redis
   else
-    podman compose -f "${ROOT_DIR}/infra/podman/compose.dev.yaml" up -d
+    podman compose -f "${ROOT_DIR}/infra/podman/compose.dev.yaml" up -d postgres redis
   fi
 fi
 
@@ -134,11 +140,15 @@ for i in {1..30}; do
   fi
   sleep 1
 done
+if ! podman exec medicapp-dev-postgres pg_isready -U medicapp -d medicapp >/dev/null 2>&1; then
+  log_err "PostgreSQL no quedó listo para aceptar conexiones."
+  exit 1
+fi
 
 # Garantizar existencia de la base de datos 'medicapp'
-podman exec -i medicapp-postgres psql -U medicapp -d postgres -tc "SELECT 1 FROM pg_database WHERE datname = 'medicapp'" 2>/dev/null | grep -q 1 || {
+podman exec -i medicapp-dev-postgres psql -U medicapp -d postgres -tc "SELECT 1 FROM pg_database WHERE datname = 'medicapp'" 2>/dev/null | grep -q 1 || {
   log_info "Creando base de datos 'medicapp'..."
-  podman exec -i medicapp-postgres psql -U medicapp -d postgres -c "CREATE DATABASE medicapp OWNER medicapp;" >/dev/null 2>&1 || true
+  podman exec -i medicapp-dev-postgres psql -U medicapp -d postgres -c "CREATE DATABASE medicapp OWNER medicapp;" >/dev/null 2>&1 || true
 }
 log_success "PostgreSQL 15 y Redis 7 activos y enlazados."
 
@@ -148,7 +158,7 @@ log_success "PostgreSQL 15 y Redis 7 activos y enlazados."
 FRONTEND_DIR="${ROOT_DIR}/frontend"
 FRONTEND_PKG_MGR="npm"
 
-if [[ ! -d "${FRONTEND_DIR}/node_modules" ]]; then
+if [[ ! -d "${FRONTEND_DIR}/node_modules" ]] || { [[ -n "${WSL_DISTRO_NAME:-}" ]] && [[ ! -d "${FRONTEND_DIR}/node_modules/@next/swc-linux-x64-gnu" ]]; }; then
   log_info "Instalando dependencias de frontend (${FRONTEND_PKG_MGR})..."
   cd "${FRONTEND_DIR}"
   npm ci

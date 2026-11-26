@@ -5,7 +5,7 @@
 # =============================================================================
 
 # --- Stage 1: Builder ---
-FROM docker.io/library/rust:1.79-bookworm AS builder
+FROM docker.io/library/rust:1.99.1-bookworm AS builder
 
 WORKDIR /build
 
@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Copiar manifiestos y código fuente del workspace Rust
-COPY backend/Cargo.toml backend/Cargo.lock* ./
+COPY backend/Cargo.toml backend/Cargo.lock backend/rust-toolchain.toml ./
 COPY backend/crates ./crates
 COPY backend/migrations ./migrations
 
