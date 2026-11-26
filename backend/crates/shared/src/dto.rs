@@ -18,6 +18,9 @@ pub struct RegisterRequest {
     pub role: Option<String>,
     pub rnpi_registration: Option<String>,
     pub specialty_id: Option<Uuid>,
+    /// true = registro interno vía invitación; omitido/false = endpoint público (solo PATIENT)
+    #[serde(default)]
+    pub trusted: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -204,6 +207,89 @@ pub struct PrescriptionVerificationDto {
     pub valid_until: NaiveDate,
     pub status: String,
     pub signature_valid: bool,
+}
+
+// =============================================================================
+// =============================================================================
+// Operator / Admin panel DTOs
+// =============================================================================
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CreateInstitutionRequest {
+    pub name: String,
+    pub rut: String,
+    pub commune: String,
+    pub address: Option<String>,
+    pub scheduling_only: Option<bool>,
+    pub telemedicine_enabled: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct InstitutionDto {
+    pub id: Uuid,
+    pub name: String,
+    pub rut: String,
+    pub commune: String,
+    pub address: Option<String>,
+    pub scheduling_only: bool,
+    pub telemedicine_enabled: bool,
+    pub active: bool,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CreateInvitationRequest {
+    pub institution_id: Uuid,
+    pub email: String,
+    pub role: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct InvitationDto {
+    pub id: Uuid,
+    pub institution_id: Uuid,
+    pub email: String,
+    pub role: String,
+    pub expires_at: DateTime<Utc>,
+    pub used: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct AcceptInvitationRequest {
+    pub token: String,
+    pub first_name: String,
+    pub last_name: String,
+    pub rut: String,
+    pub email: String,
+    pub password: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CreateDemoRequestDto {
+    pub name: String,
+    pub clinic_name: String,
+    pub email: String,
+    pub phone: Option<String>,
+    pub goal: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DemoRequestDto {
+    pub id: Uuid,
+    pub name: String,
+    pub clinic_name: String,
+    pub email: String,
+    pub phone: Option<String>,
+    pub goal: Option<String>,
+    pub status: String,
+    pub notes: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct UpdateDemoRequestDto {
+    pub status: Option<String>,
+    pub notes: Option<String>,
 }
 
 // =============================================================================

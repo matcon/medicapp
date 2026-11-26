@@ -106,7 +106,7 @@ async fn list_enriched_appointments(
     Query(query): Query<ReceptionAppointmentsQuery>,
 ) -> AppResult<Json<Vec<EnrichedAppointmentDto>>> {
     let (provider_filter, patient_filter) = match auth.role {
-        UserRole::Receptionist | UserRole::Admin => (query.provider_id, None),
+        UserRole::Receptionist | UserRole::Admin | UserRole::Operator => (query.provider_id, None),
         UserRole::Doctor => {
             let provider = state.doctor_repo.find_by_user_id(auth.user_id).await?;
             match provider {

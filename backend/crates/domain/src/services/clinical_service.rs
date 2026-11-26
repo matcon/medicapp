@@ -278,7 +278,7 @@ impl ClinicalService {
             .ok_or_else(|| DomainError::NotFound("Ficha clínica no encontrada".into()))?;
 
         let authorized = match actor_role {
-            UserRole::Admin => true,
+            UserRole::Admin | UserRole::Operator => true,
             UserRole::Receptionist => false,
             UserRole::Patient => record.patient_id == actor_user_id,
             UserRole::Doctor => {

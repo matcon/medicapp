@@ -1,3 +1,4 @@
+pub mod admin;
 pub mod appointments;
 pub mod arco;
 pub mod auth;

@@ -230,7 +230,7 @@ async fn get_ice_servers(
     }
 
     let is_participant = match auth.role {
-        UserRole::Admin => true,
+        UserRole::Admin | UserRole::Operator => true,
         UserRole::Receptionist => false,
         UserRole::Patient => appointment.patient_id == auth.user_id,
         UserRole::Doctor => {

@@ -14,6 +14,8 @@ pub enum UserRole {
     Doctor,
     Receptionist,
     Admin,
+    /// Operador global de la plataforma Medicap (IACHI SpA). Gestiona instituciones e invitaciones.
+    Operator,
 }
 
 impl UserRole {
@@ -23,12 +25,13 @@ impl UserRole {
             Self::Doctor => "DOCTOR",
             Self::Receptionist => "RECEPTIONIST",
             Self::Admin => "ADMIN",
+            Self::Operator => "OPERATOR",
         }
     }
 
-    /// Según RF-01 y UC-01, médicos y administradores exigen autenticación multifactor (2FA TOTP).
+    /// Médicos, administradores y operadores exigen 2FA TOTP.
     pub fn requires_mfa(&self) -> bool {
-        matches!(self, Self::Doctor | Self::Admin)
+        matches!(self, Self::Doctor | Self::Admin | Self::Operator)
     }
 }
 
@@ -47,8 +50,9 @@ impl FromStr for UserRole {
             "DOCTOR" => Ok(Self::Doctor),
             "RECEPTIONIST" | "SECRETARY" | "INSTITUTION" => Ok(Self::Receptionist),
             "ADMIN" => Ok(Self::Admin),
+            "OPERATOR" => Ok(Self::Operator),
             other => Err(DomainError::Validation(format!(
-                "Rol de usuario inválido: '{}'. Esperado PATIENT, DOCTOR, RECEPTIONIST o ADMIN",
+                "Rol inválido: '{}'. Esperado PATIENT, DOCTOR, RECEPTIONIST, ADMIN u OPERATOR",
                 other
             ))),
         }

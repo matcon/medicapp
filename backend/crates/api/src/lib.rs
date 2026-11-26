@@ -79,6 +79,7 @@ pub fn build_router(state: AppState, cors_origins: &[String]) -> Router {
 
     Router::new()
         .merge(routes::health::router())
+        .merge(routes::admin::router())
         .merge(routes::auth::router())
         .merge(routes::doctors::router())
         .merge(routes::appointments::router())

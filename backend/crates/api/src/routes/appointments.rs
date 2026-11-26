@@ -66,7 +66,7 @@ async fn list_appointments(
         }
         UserRole::Patient => (None, Some(auth.user_id)),
         UserRole::Receptionist => (None, None),
-        UserRole::Admin => return Err(DomainError::Forbidden("Auditoría no tiene acceso a la agenda clínica".into())),
+        UserRole::Admin | UserRole::Operator => return Err(DomainError::Forbidden("Este rol no tiene acceso a la agenda clínica".into())),
     };
     let list = state.pg_adapter.list_appointments_for_institution(auth.require_institution()?, provider_id, patient_id).await?;
     Ok(Json(list))

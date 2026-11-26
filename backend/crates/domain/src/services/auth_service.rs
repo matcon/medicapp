@@ -70,7 +70,7 @@ impl AuthService {
             Some(r) => UserRole::from_str(r)?,
             None => UserRole::Patient,
         };
-        if role != UserRole::Patient {
+        if !req.trusted && role != UserRole::Patient {
             return Err(DomainError::Forbidden("El registro público solo admite pacientes".into()));
         }
 
