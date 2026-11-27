@@ -41,6 +41,26 @@ log_err() {
 }
 
 # -----------------------------------------------------------------------------
+# Función Auxiliar: Apertura de Enlaces en el Navegador del Host
+# -----------------------------------------------------------------------------
+open_browser_link() {
+  local base_url="$1"
+  local subpath="${2:-}"
+  if [[ -z "$base_url" ]]; then
+    base_url="http://localhost:3001"
+  fi
+  local full_url="${base_url%/}${subpath}"
+  echo -e "\n${CLR_CYAN}${CLR_BOLD}[MEDICAPP] Abriendo en navegador: ${full_url}${CLR_RESET}"
+  if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$full_url" >/dev/null 2>&1 &
+  elif command -v sensible-browser >/dev/null 2>&1; then
+    sensible-browser "$full_url" >/dev/null 2>&1 &
+  else
+    echo -e "${CLR_YELLOW}[WARN] No se encontró xdg-open para abrir el navegador.${CLR_RESET}"
+  fi
+}
+
+# -----------------------------------------------------------------------------
 # Función Reutilizable: Renderizado del Dashboard, Bóveda de Llaves y Firmas
 # -----------------------------------------------------------------------------
 render_dashboard() {
@@ -187,12 +207,41 @@ if [[ "${1:-}" == "--monitor-internal" ]]; then
   clear
   render_dashboard "$MONITOR_FRONTEND_MODE" "$MONITOR_TUNNEL_URL"
 
-  echo -e "  ${CLR_YELLOW}${CLR_BOLD}Atajos:${CLR_RESET} [${CLR_BOLD}r${CLR_RESET}] Refrescar firmas | [${CLR_BOLD}p${CLR_RESET}] Tablas DB | [${CLR_BOLD}h${CLR_RESET}] Info HSM | [${CLR_BOLD}q${CLR_RESET}] Desconectar sesión | [${CLR_BOLD}Ctrl+C${CLR_RESET}] Salir"
+  local active_url="${MONITOR_TUNNEL_URL:-http://localhost:3001}"
+
+  print_shortcuts_legend() {
+    echo -e "  ${CLR_YELLOW}${CLR_BOLD}Atajos Interactivos:${CLR_RESET}"
+    echo -e "   [${CLR_BOLD}o${CLR_RESET}] 🌐 Abrir Link en Navegador (${active_url})"
+    echo -e "   [${CLR_BOLD}d${CLR_RESET}] 📋 Directorio | [${CLR_BOLD}t${CLR_RESET}] 📹 Teleconsulta | [${CLR_BOLD}f${CLR_RESET}] 💊 Farmacia Validar"
+    echo -e "   [${CLR_BOLD}p${CLR_RESET}] 🗄️ Tablas DB  | [${CLR_BOLD}h${CLR_RESET}] 🔏 Info HSM      | [${CLR_BOLD}r${CLR_RESET}] 🔄 Refrescar firmas"
+    echo -e "   [${CLR_BOLD}q${CLR_RESET}] 👁️ Desconectar vista (servicios siguen de fondo) | [${CLR_BOLD}x${CLR_RESET}] 🛑 Detener y apagar todo"
+  }
+
+  print_shortcuts_legend
   while true; do
     read -t 15 -n 1 opt || opt="r"
     case "$opt" in
+      o|O)
+        open_browser_link "$active_url"
+        ;;
+      d|D)
+        open_browser_link "$active_url" "/directorio"
+        ;;
+      t|T)
+        open_browser_link "$active_url" "/teleconsulta/room-nuble-2026"
+        ;;
+      f|F)
+        open_browser_link "$active_url" "/farmacia/validar"
+        ;;
       q|Q)
+        echo -e "\n${CLR_YELLOW}[INFO] Desconectando vista de tmux. Todos los servicios continúan corriendo en segundo plano.${CLR_RESET}"
+        echo -e "${CLR_CYAN}Para volver a ver los 4 paneles ejecuta en cualquier momento: ./start_local.sh o tmux attach -t medicapp${CLR_RESET}\n"
+        sleep 1.2
         tmux detach-client 2>/dev/null || exit 0
+        ;;
+      x|X)
+        echo -e "\n${CLR_RED}[INFO] Deteniendo todos los servicios de MedicApp...${CLR_RESET}"
+        tmux kill-session -t medicapp 2>/dev/null || exit 0
         ;;
       p|P)
         echo -e "\n${CLR_CYAN}--- TABLAS EN POSTGRESQL (medicapp) ---${CLR_RESET}"
@@ -206,7 +255,7 @@ if [[ "${1:-}" == "--monitor-internal" ]]; then
       r|R|*)
         clear
         render_dashboard "$MONITOR_FRONTEND_MODE" "$MONITOR_TUNNEL_URL"
-        echo -e "  ${CLR_YELLOW}${CLR_BOLD}Atajos:${CLR_RESET} [${CLR_BOLD}r${CLR_RESET}] Refrescar firmas | [${CLR_BOLD}p${CLR_RESET}] Tablas DB | [${CLR_BOLD}h${CLR_RESET}] Info HSM | [${CLR_BOLD}q${CLR_RESET}] Desconectar sesión | [${CLR_BOLD}Ctrl+C${CLR_RESET}] Salir"
+        print_shortcuts_legend
         ;;
     esac
   done
@@ -220,7 +269,9 @@ EXPOSE_PUBLIC=false
 FORCE_DEV=false
 USE_TMUX=false
 USE_WINDOWS=false
+USE_INLINE=false
 ACTION_STOP=false
+ACTION_RESTART=false
 SHOW_HELP=false
 
 for arg in "$@"; do
@@ -233,6 +284,13 @@ for arg in "$@"; do
       ;;
     --tmux|-t)
       USE_TMUX=true
+      ;;
+    --inline|-i)
+      USE_INLINE=true
+      USE_TMUX=false
+      ;;
+    --restart|-r)
+      ACTION_RESTART=true
       ;;
     --windows|-w|--kitty|-k)
       USE_WINDOWS=true
@@ -258,6 +316,18 @@ fi
 if [[ "${MEDICAPP_WINDOWS:-}" == "true" ]]; then
   USE_WINDOWS=true
 fi
+if [[ "${MEDICAPP_INLINE:-}" == "true" ]]; then
+  USE_INLINE=true
+  USE_TMUX=false
+fi
+
+# Configuración por defecto: si no se pide --windows ni --inline, y tmux está instalado,
+# usar tmux automáticamente para ofrecer la interfaz de 4 paneles.
+if [[ "$USE_WINDOWS" != "true" && "$USE_INLINE" != "true" && "$ACTION_STOP" != "true" && "$SHOW_HELP" != "true" ]]; then
+  if command -v tmux >/dev/null 2>&1; then
+    USE_TMUX=true
+  fi
+fi
 
 # -----------------------------------------------------------------------------
 # Acción: Detención de Servicios (--stop)
@@ -273,6 +343,7 @@ if [[ "$ACTION_STOP" == "true" ]]; then
   pkill -f "next dev -p 3001" 2>/dev/null || true
   pkill -f ".next/standalone/server.js" 2>/dev/null || true
   pkill -f "cloudflared.*http://127.0.0.1:3001" 2>/dev/null || true
+  fuser -k -9 3000/tcp 3001/tcp 8443/tcp >/dev/null 2>&1 || true
   echo -e "${CLR_GREEN}${CLR_BOLD}[OK] Todos los servicios de MedicApp han sido detenidos limpiamente.${CLR_RESET}"
   exit 0
 fi
@@ -291,22 +362,57 @@ if [[ "$SHOW_HELP" == "true" ]]; then
   echo -e "${CLR_RESET}"
   echo -e "${CLR_BOLD}Uso:${CLR_RESET} ./start_local.sh [OPCIONES]\n"
   echo -e "${CLR_BOLD}Opciones de Entorno y Multiplexación:${CLR_RESET}"
-  echo -e "  ${CLR_BLUE}--tmux, -t${CLR_RESET}          Ejecuta MedicApp en una sesión tmux multiplexada con grid de 4 paneles:"
-  echo -e "                      • Backend Axum (:3000)      [Sup. Izquierdo]"
-  echo -e "                      • Servidor HSM FEA (:8443)  [Inf. Izquierdo]"
-  echo -e "                      • Frontend Next.js (:3001)  [Sup. Derecho]"
-  echo -e "                      • Monitor / Dashboard / QR  [Inf. Derecho]"
-  echo -e "                      + Ventana secundaria de consola bash interactiva."
-  echo -e "  ${CLR_BLUE}--windows, -w${CLR_RESET}       Abre ventanas gráficas independientes en Kitty para Backend, Frontend y HSM."
+  echo -e "  ${CLR_BLUE}(por defecto)${CLR_RESET}       Abre MedicApp en modo tmux interactivo (4 paneles: Backend, HSM, Frontend, Monitor)."
   echo -e "  ${CLR_BLUE}--expose, -e${CLR_RESET}        Expone la plataforma a Internet con túnel seguro HTTPS Cloudflare y código QR."
+  echo -e "  ${CLR_BLUE}--restart, -r${CLR_RESET}       Reinicia limpiamente la sesión existente y recompila si es necesario."
+  echo -e "  ${CLR_BLUE}--inline, -i${CLR_RESET}        Ejecuta en una sola consola clásica sin paneles multiplexados."
+  echo -e "  ${CLR_BLUE}--windows, -w${CLR_RESET}       Abre ventanas gráficas independientes en Kitty para Backend, Frontend y HSM."
   echo -e "  ${CLR_BLUE}--dev, -d${CLR_RESET}           Fuerza al Frontend a ejecutarse en modo desarrollo Next.js con hot-reload."
   echo -e "  ${CLR_BLUE}--stop${CLR_RESET}              Detiene limpiamente todas las sesiones tmux y procesos locales activos."
   echo -e "  ${CLR_BLUE}--help, -h${CLR_RESET}          Muestra este manual de uso.\n"
   echo -e "${CLR_BOLD}Ejemplos recomendados:${CLR_RESET}"
-  echo -e "  ${CLR_CYAN}./start_local.sh --tmux --expose${CLR_RESET}    (Tmux 4 paneles + HSM + Túnel Cloudflare público + QR)"
-  echo -e "  ${CLR_CYAN}./start_local.sh --windows${CLR_RESET}          (Abre 3 ventanas gráficas dedicadas en Kitty)"
-  echo -e "  ${CLR_CYAN}./start_local.sh --stop${CLR_RESET}             (Cierra todas las sesiones y procesos)"
+  echo -e "  ${CLR_CYAN}./start_local.sh${CLR_RESET}                   (Inicia o se reconecta a los 4 paneles en tmux)"
+  echo -e "  ${CLR_CYAN}./start_local.sh --expose${CLR_RESET}          (Tmux 4 paneles + HSM + Túnel Cloudflare público + QR)"
+  echo -e "  ${CLR_CYAN}./start_local.sh --restart${CLR_RESET}         (Reinicia todos los servicios desde cero)"
+  echo -e "  ${CLR_CYAN}./start_local.sh --stop${CLR_RESET}            (Cierra todas las sesiones y procesos)"
   exit 0
+fi
+
+# -----------------------------------------------------------------------------
+# Verificación de Sesión Activa de Tmux (Auto-Reconexión Instantánea)
+# -----------------------------------------------------------------------------
+if [[ "$USE_TMUX" == "true" ]] && command -v tmux >/dev/null 2>&1 && tmux has-session -t medicapp 2>/dev/null; then
+  if [[ "$ACTION_RESTART" == "true" ]]; then
+    echo -e "${CLR_YELLOW}${CLR_BOLD}[MEDICAPP] Reiniciando sesión activa 'medicapp' en tmux...${CLR_RESET}"
+    tmux kill-session -t medicapp 2>/dev/null || true
+    pkill -f "infra/hsm_simulator/server.js" 2>/dev/null || true
+    pkill -f "target/debug/medicapp_server" 2>/dev/null || true
+    pkill -f "next dev -p 3001" 2>/dev/null || true
+    pkill -f ".next/standalone/server.js" 2>/dev/null || true
+    pkill -f "cloudflared.*http://127.0.0.1:3001" 2>/dev/null || true
+    fuser -k -9 3000/tcp 3001/tcp 8443/tcp >/dev/null 2>&1 || true
+    sleep 0.5
+  else
+    echo -e "${CLR_GREEN}${CLR_BOLD}=============================================================================${CLR_RESET}"
+    echo -e "${CLR_GREEN}${CLR_BOLD}★ MEDICAPP ESTÁ ACTIVO EN SEGUNDO PLANO (Sesión tmux: medicapp)${CLR_RESET}"
+    echo -e "${CLR_GREEN}${CLR_BOLD}=============================================================================${CLR_RESET}"
+    echo -e "  • ${CLR_BOLD}Backend Axum:${CLR_RESET}      http://localhost:3000 (Activo)"
+    echo -e "  • ${CLR_BOLD}Servidor HSM FEA:${CLR_RESET}  http://localhost:8443 (Activo)"
+    echo -e "  • ${CLR_BOLD}Frontend Next.js:${CLR_RESET}  http://localhost:3001 (Activo)"
+    echo -e "\n${CLR_CYAN}${CLR_BOLD}[MEDICAPP] Reconectando a la interfaz de 4 paneles en vivo...${CLR_RESET}"
+    echo -e "${CLR_YELLOW}(Tip: Para reiniciar usa './start_local.sh --restart', para detener usa './start_local.sh --stop')${CLR_RESET}\n"
+    if [[ -t 0 && -t 1 && "${TERM:-}" != "dumb" && -n "${TERM:-}" ]]; then
+      if [[ -n "$TMUX" ]]; then
+        tmux switch-client -t medicapp 2>/dev/null || true
+      else
+        tmux attach-session -t medicapp 2>/dev/null || true
+      fi
+      exit 0
+    else
+      echo -e "Para conectarte visualmente ejecuta: ${CLR_CYAN}tmux attach -t medicapp${CLR_RESET}"
+      exit 0
+    fi
+  fi
 fi
 
 FRONTEND_MODE="dev"
@@ -493,9 +599,26 @@ cargo build -p medicapp-server --bin medicapp_server
 cd "${ROOT_DIR}"
 log_success "Binario de backend listo: ${BACKEND_BIN}"
 
+# -----------------------------------------------------------------------------
+# Función: Liberación Preventiva de Puertos de Servicio (3000, 3001, 8443)
+# -----------------------------------------------------------------------------
+free_ports() {
+  local ports=(3000 3001 8443)
+  for p in "${ports[@]}"; do
+    local pids
+    pids=$(fuser "${p}/tcp" 2>/dev/null || true)
+    if [[ -n "$pids" ]]; then
+      log_warn "Puerto ${p} ocupado por proceso(s) previo(s): ${pids}. Liberando automáticamente..."
+      fuser -k -9 "${p}/tcp" >/dev/null 2>&1 || true
+      sleep 0.3
+    fi
+  done
+}
+
 # =============================================================================
 # 6. Lanzamiento de Servicios según Modo Seleccionado
 # =============================================================================
+free_ports
 
 # -----------------------------------------------------------------------------
 # MODO A: TMUX (Grid 2x2: Backend, HSM, Frontend, Monitor)
@@ -590,6 +713,7 @@ if [[ "$USE_WINDOWS" == "true" ]]; then
     pkill -f "target/debug/medicapp_server" 2>/dev/null || true
     pkill -f "next dev -p 3001" 2>/dev/null || true
     pkill -f ".next/standalone/server.js" 2>/dev/null || true
+    fuser -k -9 3000/tcp 3001/tcp 8443/tcp >/dev/null 2>&1 || true
     echo -e "${CLR_GREEN}${CLR_BOLD}[OK] Todos los servicios han sido cerrados.${CLR_RESET}"
     exit 0
   }
@@ -635,13 +759,25 @@ if [[ "$USE_WINDOWS" == "true" ]]; then
   render_dashboard "$FRONTEND_MODE" "$TUNNEL_URL"
   echo -e "Presiona ${CLR_YELLOW}${CLR_BOLD}Ctrl + C${CLR_RESET} en esta ventana principal para detener todos los servicios y ventanas.\n"
 
+  local win_url="${TUNNEL_URL:-http://localhost:3001}"
+  echo -e "  ${CLR_YELLOW}${CLR_BOLD}Atajos Interactivos:${CLR_RESET}"
+  echo -e "   [${CLR_BOLD}o${CLR_RESET}] 🌐 Abrir Link en Navegador (${win_url}) | [${CLR_BOLD}d${CLR_RESET}] 📋 Directorio | [${CLR_BOLD}t${CLR_RESET}] 📹 Teleconsulta"
+  echo -e "   [${CLR_BOLD}f${CLR_RESET}] 💊 Farmacia Validar | [${CLR_BOLD}r${CLR_RESET}] 🔄 Refrescar | [${CLR_BOLD}p${CLR_RESET}] 🗄️ Tablas DB | [${CLR_BOLD}Ctrl+C${CLR_RESET}] Salir\n"
+
   while true; do
     read -t 10 -n 1 opt || opt="r"
     case "$opt" in
-      r|R)
-        clear
-        render_dashboard "$FRONTEND_MODE" "$TUNNEL_URL"
-        echo -e "Presiona ${CLR_YELLOW}${CLR_BOLD}Ctrl + C${CLR_RESET} en esta ventana principal para detener todos los servicios y ventanas.\n"
+      o|O)
+        open_browser_link "$win_url"
+        ;;
+      d|D)
+        open_browser_link "$win_url" "/directorio"
+        ;;
+      t|T)
+        open_browser_link "$win_url" "/teleconsulta/room-nuble-2026"
+        ;;
+      f|F)
+        open_browser_link "$win_url" "/farmacia/validar"
         ;;
       p|P)
         podman exec -i medicapp-postgres psql -U medicapp -d medicapp -c "\dt" || true
@@ -649,6 +785,13 @@ if [[ "$USE_WINDOWS" == "true" ]]; then
       h|H)
         curl -s http://127.0.0.1:8443/health || echo "HSM no respondió"
         echo ""
+        ;;
+      r|R|*)
+        clear
+        render_dashboard "$FRONTEND_MODE" "$TUNNEL_URL"
+        echo -e "  ${CLR_YELLOW}${CLR_BOLD}Atajos Interactivos:${CLR_RESET}"
+        echo -e "   [${CLR_BOLD}o${CLR_RESET}] 🌐 Abrir Link en Navegador (${win_url}) | [${CLR_BOLD}d${CLR_RESET}] 📋 Directorio | [${CLR_BOLD}t${CLR_RESET}] 📹 Teleconsulta"
+        echo -e "   [${CLR_BOLD}f${CLR_RESET}] 💊 Farmacia Validar | [${CLR_BOLD}r${CLR_RESET}] 🔄 Refrescar | [${CLR_BOLD}p${CLR_RESET}] 🗄️ Tablas DB | [${CLR_BOLD}Ctrl+C${CLR_RESET}] Salir\n"
         ;;
     esac
   done
@@ -686,6 +829,7 @@ cleanup() {
   pkill -f "target/debug/medicapp_server" 2>/dev/null || true
   pkill -f "next dev -p 3001" 2>/dev/null || true
   pkill -f ".next/standalone/server.js" 2>/dev/null || true
+  fuser -k -9 3000/tcp 3001/tcp 8443/tcp >/dev/null 2>&1 || true
   [[ -n "$TMP_CF_LOG" ]] && rm -f "$TMP_CF_LOG"
   wait "$BACKEND_PID" 2>/dev/null || true
   wait "$HSM_PID" 2>/dev/null || true
