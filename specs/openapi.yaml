@@ -785,6 +785,73 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/v1/institutions/current:
+    get:
+      tags: [Instituciones y Recepción]
+      summary: Obtener configuración de la institución clínica activa (Modo Solo Agendamiento vs Suite Completa)
+      responses:
+        '200':
+          description: Configuración de institución activa
+
+  /api/v1/institutions/current/mode:
+    patch:
+      tags: [Instituciones y Recepción]
+      summary: Alternar modo operativo de la institución (Solo Agendamiento Presencial vs Suite Completa Telemedicina)
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Modo operativo actualizado
+
+  /api/v1/reception/appointments:
+    get:
+      tags: [Instituciones y Recepción]
+      summary: Listar agenda enriquecida de citas para recepción, médico o paciente
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Listado de citas enriquecidas
+    post:
+      tags: [Instituciones y Recepción]
+      summary: Crear reserva presencial desde mesón de recepción con registro opcional de pago y check-in
+      security: [{ BearerAuth: [] }]
+      responses:
+        '201':
+          description: Cita presencial creada
+
+  /api/v1/appointments/{id}/status:
+    patch:
+      tags: [Instituciones y Recepción]
+      summary: Actualizar estado operativo de una cita (CONFIRMED, CHECKED_IN, COMPLETED, NO_SHOW, CANCELLED)
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Estado actualizado
+
+  /api/v1/appointments/{id}/payment/in-person:
+    post:
+      tags: [Instituciones y Recepción]
+      summary: Registrar pago presencial en mesón (Efectivo, Débito, Crédito, Transferencia, Bono FONASA/Isapre)
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Pago presencial registrado
+
+  /api/v1/doctors/{provider_id}/schedule:
+    get:
+      tags: [Instituciones y Recepción]
+      summary: Consultar bloques semanales configurados para un médico especialista
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Horario semanal del médico
+    put:
+      tags: [Instituciones y Recepción]
+      summary: Actualizar disponibilidad semanal y duración de bloques de un médico especialista
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Horario semanal actualizado
+
 components:
   securitySchemes:
     bearerAuth:

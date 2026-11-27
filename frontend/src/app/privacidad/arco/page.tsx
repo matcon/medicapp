@@ -152,7 +152,7 @@ export default function PrivacidadArcoPage() {
           Privacidad, Derechos ARCO+P y Auditoria Forense
         </h1>
         <p className="mt-2 text-base text-clinical-subtext">
-          Gestion de solicitudes bajo la Ley 21.719 con plazo estatutario de 15 dias habiles y trazabilidad inmutable WORM conforme a la Ley 21.663.
+          Gestión de solicitudes bajo la Ley 21.719 con plazo estatutario de 15 días hábiles y trazabilidad inmutable conforme a la Ley 21.663.
         </p>
       </div>
 
@@ -192,7 +192,7 @@ export default function PrivacidadArcoPage() {
           }`}
         >
           <ShieldWarning size={18} weight="bold" aria-hidden="true" />
-          <span>Auditoria Forense WORM (Admin / DPO)</span>
+          <span>Auditoría Forense Inmutable (Admin / DPO)</span>
           {isAdmin && (
             <span className="rounded-full bg-emerald-500 px-1.5 py-0.2 text-[10px] text-white font-mono">
               ACTIVO
@@ -231,9 +231,9 @@ export default function PrivacidadArcoPage() {
                   <button
                     type="button"
                     onClick={loginAsDemoPatient}
-                    className="inline-flex min-h-[38px] items-center justify-center rounded-control border border-teal-300 bg-teal-50 px-3 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-control border border-teal-300 bg-teal-50 px-3 text-xs font-semibold text-teal-800 hover:bg-teal-100"
                   >
-                    ⚡ Paciente Demo (Juan Pérez)
+                    Paciente Demo (Juan Pérez)
                   </button>
                 </div>
               </div>
@@ -396,7 +396,7 @@ export default function PrivacidadArcoPage() {
                     Consola Restringida: Oficial de Protección de Datos (DPO) / Auditor
                   </h2>
                   <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
-                    Conforme al Art. 12 de la Ley 21.663 y el D.S. 41, la bitácora inmutable WORM almacena eventos de seguridad forense, IPs internas de los prestadores y sellados criptográficos SHA-256. Esta información es de acceso restringido para prevenir fugas de telemetría y reconocimiento no autorizado.
+                    Conforme al Art. 12 de la Ley 21.663 y el D.S. 41, la bitácora forense inmutable almacena eventos de seguridad forense, IPs internas de los prestadores y sellados criptográficos SHA-256. Esta información es de acceso restringido para prevenir fugas de telemetría y reconocimiento no autorizado.
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-3 pt-2">
                     <Link
@@ -411,7 +411,7 @@ export default function PrivacidadArcoPage() {
                       onClick={loginAsDemoAdmin}
                       className="inline-flex min-h-[40px] items-center justify-center rounded-control border border-slate-700 bg-slate-800 px-4 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition-colors"
                     >
-                      ⚡ Acceso Rápido Demo (Pedro Contreras - DPO)
+                      Acceso Rápido Demo (Pedro Contreras - DPO)
                     </button>
                   </div>
                 </div>
@@ -429,14 +429,14 @@ export default function PrivacidadArcoPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-lg font-bold text-clinical-text">
-                      Bitacora forense inmutable WORM (Ley 21.663)
+                      Bitácora forense inmutable (Ley 21.663)
                     </h2>
                     <span className="rounded-full bg-slate-900 text-white text-[10px] font-bold px-2 py-0.5 uppercase tracking-wide">
                       Sesión DPO Verificada
                     </span>
                   </div>
                   <p className="mt-1 text-sm text-clinical-subtext">
-                    Registros protegidos por trigger PostgreSQL anti-alteracion (P0001) y hash criptografico SHA-256 para auditorias ANCI y CSIRT.
+                    Registros protegidos contra alteración a nivel de base de datos y hash criptográfico SHA-256 para auditorías ANCI y CSIRT.
                   </p>
                 </div>
               </div>

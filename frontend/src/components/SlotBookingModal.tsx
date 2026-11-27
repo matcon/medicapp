@@ -322,7 +322,7 @@ export function SlotBookingModal({
         if (nextFree) setSelectedSlot(nextFree);
 
         setErrorMessage(
-          `Este horario de las ${formatSlotTime(conflictingStart)} acaba de ser tomado por otro paciente (Disponibilidad en tiempo real - HTTP 409). Hemos actualizado la lista de cupos.`
+          `Este horario de las ${formatSlotTime(conflictingStart)} acaba de ser tomado por otro paciente. Hemos actualizado la lista de cupos disponibles.`
         );
         setStep(1);
       } else if (err instanceof Error) {
@@ -494,7 +494,7 @@ export function SlotBookingModal({
                     }}
                     className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-control border border-teal-300 bg-teal-50 px-4 text-xs font-semibold text-teal-800 hover:bg-teal-100"
                   >
-                    ⚡ Acceso Rápido Demo (Juan Pérez)
+                    Acceso Rápido Demo (Juan Pérez)
                   </button>
                 </div>
               </div>
@@ -865,8 +865,8 @@ export function SlotBookingModal({
                     ¡Cita Médica Confirmada Exitosamente!
                   </h3>
                   <p className="mt-1 text-xs text-slate-600 max-w-sm mx-auto">
-                    Su copago ha sido validado y su cupo ha quedado consolidado en estado{' '}
-                    <span className="font-bold text-teal-800">CONFIRMED</span> en PostgreSQL con cero colisiones.
+                    Su copago ha sido validado y su cupo ha quedado{' '}
+                    <span className="font-bold text-teal-800">confirmado</span> sin colisiones en nuestra agenda clínica.
                   </p>
                   {modality === 'TELEMEDICINE' && (
                     <div className="mt-4 inline-flex items-center gap-2 rounded bg-white px-3 py-1.5 text-xs font-mono font-bold text-medical-teal border border-teal-200">

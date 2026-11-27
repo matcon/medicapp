@@ -6,7 +6,6 @@ const config: Config = {
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
-  darkMode: ['class', '[data-theme="dark"]'],
   theme: {
     extend: {
       colors: {
@@ -21,25 +20,25 @@ const config: Config = {
           mutedtext: 'var(--color-text-muted, #64748B)',
           primary: '#0F766E', // Deep Teal institucional MINSAL
           'primary-hover': '#115E59',
-          accent: '#0284c7', // Sky-600 médico de alta fidelidad
-          'accent-hover': '#0369a1',
-          danger: '#ef4444', // Crimson urgencias
+          accent: '#1D4ED8', // Azul cobalto institucional WCAG AA (6.7:1)
+          'accent-hover': '#1E40AF',
+          danger: '#B91C1C', // Alerta clínica WCAG AA (6.4:1)
           'danger-bg': '#FEF2F2',
-          warning: '#f59e0b', // Amber alertas clínicas
+          warning: '#92400E', // Advertencia clínica WCAG AA (7.1:1 sobre #FEF3C7)
           'warning-bg': '#FEF3C7',
-          healthy: '#10b981', // Emerald RNPI verificado / salud
+          healthy: '#047857', // Emerald clínico WCAG AA (5.4:1)
           'healthy-bg': '#ECFDF5',
         },
         medical: {
-          blue: '#0284c7',
-          'blue-dark': '#0369a1',
-          'blue-light': '#e0f2fe',
+          blue: '#1D4ED8',
+          'blue-dark': '#1E40AF',
+          'blue-light': '#DBEAFE',
           teal: '#0F766E',
           'teal-dark': '#115E59',
-          'teal-light': '#ccfbf1',
-          emerald: '#10b981',
-          amber: '#f59e0b',
-          crimson: '#ef4444',
+          'teal-light': '#CCFBF1',
+          emerald: '#047857',
+          amber: '#92400E',
+          crimson: '#B91C1C',
         },
         fonasa: {
           a: '#64748B',
@@ -57,12 +56,12 @@ const config: Config = {
         'clinical-glow-healthy': '0 0 20px -5px rgba(16, 185, 129, 0.25)',
       },
       fontFamily: {
-        sans: ['var(--font-plus-jakarta)', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-plus-jakarta)', 'system-ui', 'sans-serif'],
         mono: ['var(--font-jetbrains-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       borderRadius: {
-        card: '14px',
-        control: '10px',
+        card: '12px',
+        control: '8px',
       },
       animation: {
         'heart-beat': 'heart-beat 1.6s ease-in-out infinite',

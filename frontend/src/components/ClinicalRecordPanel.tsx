@@ -298,7 +298,7 @@ export function ClinicalRecordPanel({
                   className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-control bg-medical-teal px-4 text-xs font-bold text-white shadow-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
                 >
                   <ShieldCheck size={18} weight="bold" />
-                  <span>{sealing ? 'Sellando Ficha con Hash SHA-256...' : 'Sellar Ficha Clínica WORM (Inmutable)'}</span>
+                  <span>{sealing ? 'Sellando Ficha con Hash SHA-256...' : 'Sellar Ficha Clínica Inmutable (D.S. 41)'}</span>
                 </button>
               </form>
             ) : (
@@ -307,7 +307,7 @@ export function ClinicalRecordPanel({
                 <div className="rounded-control border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs">
                   <div className="flex items-center gap-2 text-emerald-800 font-bold">
                     <CheckCircle size={18} weight="bold" />
-                    <span>Ficha Médica Sellada e Inmutable (WORM D.S. 41)</span>
+                    <span>Ficha Médica Sellada e Inmutable (D.S. 41)</span>
                   </div>
                   <p className="mt-1 text-slate-600 text-[11px]">
                     El registro clínico ha quedado congelado bajo cifrado AES-256-GCM y retención obligatoria de 15 años.

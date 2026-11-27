@@ -7,22 +7,23 @@ const nextConfig = {
     unoptimized: true,
   },
   async rewrites() {
+    const backendUrl = (process.env.BACKEND_INTERNAL_URL || 'http://localhost:3000').replace(/\/$/, '');
     return [
       {
         source: '/api/:path*',
-        destination: 'http://localhost:3000/api/:path*',
+        destination: `${backendUrl}/api/:path*`,
       },
       {
         source: '/health/:path*',
-        destination: 'http://localhost:3000/health/:path*',
+        destination: `${backendUrl}/health/:path*`,
       },
       {
         source: '/ws/:path*',
-        destination: 'http://localhost:3000/ws/:path*',
+        destination: `${backendUrl}/ws/:path*`,
       },
       {
         source: '/metrics',
-        destination: 'http://localhost:3000/metrics',
+        destination: `${backendUrl}/metrics`,
       },
     ];
   },

@@ -127,7 +127,7 @@ const COMPLIANCE_ITEMS = [
 export default function HomePage() {
   return (
     <div className="relative">
-      {/* Hero Section — "Clinical Luxury" */}
+      {/* Hero Section - Clinical Light */}
       <section className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-white/70 via-white/40 to-transparent backdrop-blur-[2px] py-16 sm:py-24">
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
@@ -388,28 +388,28 @@ export default function HomePage() {
 
       {/* CTA Final */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-card border border-slate-200 bg-gradient-to-r from-teal-900 via-slate-900 to-sky-950 p-8 text-white shadow-clinical-lg md:flex-row md:items-center">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-card border border-teal-200 bg-clinical-surface p-8 text-clinical-text shadow-clinical-md md:flex-row md:items-center">
           <div className="max-w-[62ch]">
-            <span className="inline-block rounded-full bg-teal-800/80 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-teal-200 border border-teal-700/50">
+            <span className="inline-block rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-clinical-primary">
               Red de Salud Ñuble Conectada
             </span>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <h2 className="mt-3 text-2xl font-bold tracking-tight text-clinical-text sm:text-3xl">
               Agenda tu consulta o valida recetas al instante
             </h2>
-            <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+            <p className="mt-2 text-base text-clinical-subtext leading-relaxed">
               Sin descargas obligatorias de software ni aplicaciones invasivas. Cumplimiento garantizado para pacientes y médicos en Chillán, Bulnes, San Carlos y toda la región.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
             <Link
               href="/directorio"
-              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-control bg-medical-blue px-6 text-sm font-semibold text-white shadow-sm hover:bg-sky-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-control bg-clinical-primary px-6 text-sm font-semibold text-white shadow-sm hover:bg-clinical-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent focus-visible:ring-offset-2"
             >
-              Agendar consulta
+              Agendar hora
             </Link>
             <Link
               href="/login"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-control border border-slate-600 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-xs hover:bg-white/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-control border border-clinical-border bg-clinical-muted px-5 text-sm font-semibold text-clinical-text hover:bg-slate-200/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent focus-visible:ring-offset-2"
             >
               <FileLock size={18} weight="bold" aria-hidden="true" />
               <span>Portales Clínicos</span>

@@ -217,7 +217,7 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
         appointment_id: roomId,
         patient_rut: normalizeRutForApi(patientRut),
         consent_text:
-          'Declaro comprender los alcances de la atención por telemedicina (Ley 21.541) y autorizo el registro de mi ficha clínica bajo custodia WORM por 15 años (D.S. 41 y Ley 21.719).',
+          'Declaro comprender los alcances de la atención por telemedicina (Ley 21.541) y autorizo el registro de mi ficha clínica bajo custodia clínica inmutable por 15 años (D.S. 41 y Ley 21.719).',
         consent_version: 'v1.0-ley20584',
         accepted_terms: true,
         telemedicine_law_21541: true,
@@ -365,7 +365,7 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
                   : 'UDP / WebRTC DTLS-SRTP'}
               </span>
             </div>
-            <div>MinIO WORM: <span className="text-emerald-400">Compliance Activo</span></div>
+            <div>Custodia D.S. 41: <span className="text-emerald-400">Inmutable Activa</span></div>
           </div>
         )}
       </section>
@@ -393,7 +393,7 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
               </p>
               <p className="text-xs text-amber-800">
                 {role === 'DOCTOR'
-                  ? 'El paciente se ha desconectado. La imagen remota ha sido pausada de forma segura (Ley 20.584). La ficha clínica continúa activa para su sellado WORM.'
+                  ? 'El paciente se ha desconectado. La imagen remota ha sido pausada de forma segura (Ley 20.584). La ficha clínica continúa activa para su sellado inmutable.'
                   : 'La sesión telemática ha finalizado. Sus recetas electrónicas y antecedentes permanecen disponibles.'}
               </p>
             </div>
@@ -456,7 +456,7 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
                   onClick={loginAsDemoPatient}
                   className="rounded-control border border-teal-300 bg-white px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-60"
                 >
-                  ⚡ Paciente Demo (Juan Pérez)
+                  Paciente Demo (Juan Pérez)
                 </button>
                 <button
                   type="button"
@@ -464,7 +464,7 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
                   onClick={loginAsDemoDoctor}
                   className="rounded-control border border-sky-300 bg-white px-3 py-1.5 text-xs font-semibold text-sky-800 hover:bg-sky-50 disabled:opacity-60"
                 >
-                  ⚡ Médico Demo (Dr. Contreras)
+                  Médico Demo (Dr. Contreras)
                 </button>
               </div>
             </div>
@@ -534,7 +534,7 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
                 className="mt-0.5 h-4 w-4 rounded border-slate-300 text-medical-teal focus-visible:ring-2 focus-visible:ring-medical-blue disabled:opacity-60"
               />
               <span>
-                Declaro comprender los alcances de la atención por telemedicina (Ley 21.541) y autorizo el registro de mi ficha clínica bajo custodia WORM por 15 años (D.S. 41 y Ley 21.719).
+                Declaro comprender los alcances de la atención por telemedicina (Ley 21.541) y autorizo el registro de mi ficha clínica bajo custodia clínica inmutable por 15 años (D.S. 41 y Ley 21.719).
               </span>
             </label>
 
@@ -693,10 +693,10 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
                           {role === 'DOCTOR'
                             ? (videoLayoutMode === 'stage' && primaryVideo === 'local'
                                 ? 'Paciente'
-                                : '👤 Paciente: Evaluación Clínica en Vivo')
+                                : 'Paciente: Evaluación Clínica en Vivo')
                             : (videoLayoutMode === 'stage' && primaryVideo === 'local'
                                 ? 'Médico'
-                                : '👨‍⚕️ Médico Tratante RNPI')}
+                                : 'Médico Tratante RNPI')}
                         </span>
                       </div>
 
@@ -757,8 +757,8 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
                         <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-950/80 px-3 py-1 text-xs font-bold text-amber-300 border border-amber-600/50 mb-2">
                           <span>
                             {rtc.callEndedInfo.endedBy === 'PATIENT'
-                              ? '🔴 Videoconsulta finalizada por el paciente'
-                              : '🔴 Videoconsulta finalizada por el médico tratante'}
+                              ? 'Videoconsulta finalizada por el paciente'
+                              : 'Videoconsulta finalizada por el médico tratante'}
                           </span>
                         </div>
 

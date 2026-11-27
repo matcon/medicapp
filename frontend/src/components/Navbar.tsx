@@ -147,7 +147,7 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex min-h-[40px] items-center rounded-control px-3 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2 ${
+                className={`inline-flex min-h-[44px] items-center rounded-control px-3 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2 ${
                   isActive
                     ? 'border border-teal-200 bg-teal-50/80 text-medical-teal shadow-xs'
                     : item.highlight
@@ -197,7 +197,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={logout}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-control border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-control border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                 title="Cerrar sesión actual"
               >
                 <SignOut size={16} weight="bold" />
@@ -219,7 +219,7 @@ export function Navbar() {
 
           <Link
             href={isReceptionist ? '/panel/recepcion' : isDoctor ? '/panel/medico' : '/directorio'}
-            className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-control bg-gradient-to-r from-medical-teal to-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:from-teal-700 hover:to-teal-800 hover:shadow-clinical-sm active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2"
+            className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-control bg-gradient-to-r from-medical-teal to-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:from-teal-700 hover:to-teal-800 hover:shadow-clinical-sm active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2"
           >
             {isReceptionist ? 'Ir a Mesón' : isDoctor ? 'Mi Agenda' : 'Agendar hora'}
           </Link>

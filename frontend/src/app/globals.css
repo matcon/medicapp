@@ -13,10 +13,6 @@
     color-scheme: light;
   }
 
-  [data-theme="dark"] html,
-  html.dark {
-    color-scheme: dark;
-  }
 
   body {
     background-color: var(--color-canvas, #F8FAFC);
@@ -64,7 +60,7 @@
 
 .skip-link:focus {
   top: 12px;
-  outline: 2px solid #0284c7;
+  outline: 2px solid #1D4ED8;
   outline-offset: 2px;
 }
 
@@ -85,12 +81,6 @@
   -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, black 35%, transparent 95%);
 }
 
-[data-theme="dark"] .clinical-grid-pattern,
-.dark .clinical-grid-pattern {
-  background-image: radial-gradient(circle, rgba(56, 189, 248, 0.12) 1px, transparent 1px);
-  mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, black 25%, transparent 90%);
-  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, black 25%, transparent 90%);
-}
 
 @media (prefers-reduced-motion: reduce) {
   *,

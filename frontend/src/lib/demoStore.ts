@@ -150,7 +150,7 @@ export const DEFAULT_WEEKLY_SCHEDULE: ProviderScheduleDay[] = [
 export function readInstitutionDemo(): InstitutionConfig {
   if (typeof window === 'undefined') return DEFAULT_INSTITUTION;
   try {
-    const raw = localStorage.getItem(KEYS.INSTITUTION);
+    const raw = sessionStorage.getItem(KEYS.INSTITUTION);
     if (raw) {
       const parsed = JSON.parse(raw) as InstitutionConfig;
       if (
@@ -159,7 +159,7 @@ export function readInstitutionDemo(): InstitutionConfig {
         parsed.name === 'Centro Medico IACHI Chillan'
       ) {
         parsed.name = 'Servicios Tecnológicos Integrales Medicapp';
-        localStorage.setItem(KEYS.INSTITUTION, JSON.stringify(parsed));
+        sessionStorage.setItem(KEYS.INSTITUTION, JSON.stringify(parsed));
       }
       return parsed;
     }
@@ -172,7 +172,7 @@ export function readInstitutionDemo(): InstitutionConfig {
 export function writeInstitutionDemo(config: InstitutionConfig): InstitutionConfig {
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(KEYS.INSTITUTION, JSON.stringify(config));
+      sessionStorage.setItem(KEYS.INSTITUTION, JSON.stringify(config));
     } catch {
       // ignore
     }
@@ -184,7 +184,7 @@ export function writeInstitutionDemo(config: InstitutionConfig): InstitutionConf
 export function readAppointmentsDemo(): EnrichedAppointment[] {
   if (typeof window === 'undefined') return buildDefaultDemoAppointments();
   try {
-    const raw = localStorage.getItem(KEYS.APPOINTMENTS);
+    const raw = sessionStorage.getItem(KEYS.APPOINTMENTS);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) return parsed as EnrichedAppointment[];
@@ -200,7 +200,7 @@ export function readAppointmentsDemo(): EnrichedAppointment[] {
 export function writeAppointmentsDemo(list: EnrichedAppointment[]): EnrichedAppointment[] {
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(KEYS.APPOINTMENTS, JSON.stringify(list));
+      sessionStorage.setItem(KEYS.APPOINTMENTS, JSON.stringify(list));
     } catch {
       // ignore
     }
@@ -212,7 +212,7 @@ export function writeAppointmentsDemo(list: EnrichedAppointment[]): EnrichedAppo
 export function readScheduleDemo(providerId: string): ProviderScheduleDay[] {
   if (typeof window === 'undefined') return DEFAULT_WEEKLY_SCHEDULE;
   try {
-    const raw = localStorage.getItem(KEYS.SCHEDULES);
+    const raw = sessionStorage.getItem(KEYS.SCHEDULES);
     if (raw) {
       const all = JSON.parse(raw) as Record<string, ProviderScheduleDay[]>;
       if (all[providerId]) return all[providerId];
@@ -229,10 +229,10 @@ export function writeScheduleDemo(
 ): ProviderScheduleDay[] {
   if (typeof window !== 'undefined') {
     try {
-      const raw = localStorage.getItem(KEYS.SCHEDULES);
+      const raw = sessionStorage.getItem(KEYS.SCHEDULES);
       const all: Record<string, ProviderScheduleDay[]> = raw ? JSON.parse(raw) : {};
       all[providerId] = days;
-      localStorage.setItem(KEYS.SCHEDULES, JSON.stringify(all));
+      sessionStorage.setItem(KEYS.SCHEDULES, JSON.stringify(all));
     } catch {
       // ignore
     }
@@ -244,7 +244,7 @@ export function writeScheduleDemo(
 export function appendDemoAuditLog(entry: Omit<AuditLogEntry, 'id' | 'timestamp'>): void {
   if (typeof window === 'undefined') return;
   try {
-    const raw = localStorage.getItem(KEYS.AUDIT);
+    const raw = sessionStorage.getItem(KEYS.AUDIT);
     const list: AuditLogEntry[] = raw ? JSON.parse(raw) : [];
     const newEntry: AuditLogEntry = {
       ...entry,
@@ -252,7 +252,7 @@ export function appendDemoAuditLog(entry: Omit<AuditLogEntry, 'id' | 'timestamp'
       timestamp: new Date().toISOString(),
     };
     list.unshift(newEntry);
-    localStorage.setItem(KEYS.AUDIT, JSON.stringify(list.slice(0, 50)));
+    sessionStorage.setItem(KEYS.AUDIT, JSON.stringify(list.slice(0, 50)));
     emitUpdate();
   } catch {
     // ignore
@@ -262,7 +262,7 @@ export function appendDemoAuditLog(entry: Omit<AuditLogEntry, 'id' | 'timestamp'
 export function readDemoAuditLogs(): AuditLogEntry[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(KEYS.AUDIT);
+    const raw = sessionStorage.getItem(KEYS.AUDIT);
     if (raw) return JSON.parse(raw) as AuditLogEntry[];
   } catch {
     // ignore

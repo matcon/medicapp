@@ -21,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'MedicApp | Telemedicina, Agendamiento Atomico e Interoperabilidad Clinica en Nuble',
   description:
-    'Plataforma de salud digital de IACHI SpA en la Region de Nuble, Chile. Agendamiento atomico sin colisiones, telemedicina WebRTC cifrada, ficha clinica WORM D.S. 41 y receta electronica HL7 FHIR R4 con FEA.',
+    'Plataforma de salud digital de IACHI SpA en la Region de Nuble, Chile. Agendamiento atomico sin colisiones, telemedicina WebRTC cifrada, ficha clinica inmutable por 15 anos (D.S. 41) y receta electronica HL7 FHIR R4 con FEA.',
 };
 
 export const viewport: Viewport = {

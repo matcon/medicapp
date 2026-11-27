@@ -781,7 +781,7 @@ export const medicAppApi = {
       throw new ApiError(
         409,
         'SLOT_CONFLICT',
-        'Otro paciente reservo este bloque horario segundos antes (HTTP 409 Conflict). Seleccione otro horario disponible sin perder sus datos.'
+        'Otro paciente reservó este bloque horario segundos antes. Seleccione otro horario disponible sin perder sus datos.'
       );
     }
 
@@ -847,7 +847,7 @@ export const medicAppApi = {
           status: 'CONFIRMED',
           payment_status: 'PAID',
           webrtc_room_token: roomToken,
-          message: 'Pago simulado aprobado exitosamente y cita confirmada en PostgreSQL',
+          message: 'Pago simulado aprobado exitosamente y cita confirmada en agenda clínica',
         };
       }
     );

@@ -118,7 +118,7 @@ export function TelemedicinaChat({
     if (messages.length === 0) return;
     const header = [
       `=======================================================`,
-      `MedicApp — Transcripción Confidencial de Teleconsulta`,
+      `MedicApp - Transcripción Confidencial de Teleconsulta`,
       `Sala WebRTC: ${roomToken}`,
       `Fecha de exportación: ${new Date().toLocaleString('es-CL')}`,
       `Aviso legal: Comunicación médica confidencial (Ley 20.584 y Ley 21.719).`,
@@ -213,7 +213,7 @@ export function TelemedicinaChat({
 
       {copiedNotice && (
         <div className="bg-emerald-600 px-3 py-1.5 text-center text-xs font-semibold text-white">
-          ✓ Transcripción descargada exitosamente (.txt)
+          Transcripción descargada exitosamente (.txt)
         </div>
       )}
 
