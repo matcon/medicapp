@@ -62,7 +62,7 @@ export default function LoginHubPage() {
 
         {/* 2. Portal Recepción / Institución (B2B) */}
         <div className="relative flex flex-col justify-between rounded-card border-2 border-amber-300/80 bg-white p-6 shadow-clinical-sm transition-all hover:border-amber-500 hover:shadow-clinical-md">
-          <div className="absolute -top-3 right-4 rounded-full bg-amber-600 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
+          <div className="absolute -top-3 right-4 rounded-full bg-amber-800 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
             Clínicas y Centros
           </div>
           <div>
@@ -87,7 +87,7 @@ export default function LoginHubPage() {
           <div className="mt-6 pt-2">
             <Link
               href="/login/recepcion"
-              className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-control bg-amber-600 px-4 text-sm font-semibold text-white transition-all hover:bg-amber-700 active:scale-[0.98]"
+              className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-control bg-amber-800 px-4 text-sm font-semibold text-white transition-all hover:bg-amber-900 active:scale-[0.98]"
             >
               Portal Recepción
               <ArrowRight size={16} weight="bold" />

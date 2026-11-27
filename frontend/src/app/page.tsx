@@ -1,5 +1,3 @@
-'use client';
-
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -13,7 +11,7 @@ import {
   ShieldCheck,
   Stethoscope,
   VideoCamera,
-} from '@phosphor-icons/react';
+} from '@phosphor-icons/react/dist/ssr';
 
 const METRICS = [
   {
@@ -277,7 +275,7 @@ export default function HomePage() {
                     <span className="inline-flex h-12 w-12 items-center justify-center rounded-control bg-slate-100 text-medical-teal transition-colors group-hover:bg-teal-50 group-hover:text-teal-700">
                       <Icon size={24} weight="bold" aria-hidden="true" />
                     </span>
-                    <span className="font-mono text-2xl font-black text-slate-200 group-hover:text-slate-300">
+                    <span className="font-mono text-2xl font-black text-slate-500 group-hover:text-slate-700">
                       {step.step}
                     </span>
                   </div>
@@ -297,7 +295,7 @@ export default function HomePage() {
                   </p>
                 </div>
 
-                <div className="mt-6 border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-400 group-hover:text-medical-teal flex items-center justify-between">
+                <div className="mt-6 border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-600 group-hover:text-medical-teal flex items-center justify-between">
                   <span>Paso obligatorio del flujo</span>
                   <ArrowRight size={14} weight="bold" className="transition-transform group-hover:translate-x-1" />
                 </div>

@@ -341,7 +341,7 @@ export default function PanelRecepcionPage() {
                 await loginAsDemoReceptionist();
                 loadAll();
               }}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control bg-amber-600 px-5 text-sm font-semibold text-white hover:bg-amber-700"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control bg-amber-800 px-5 text-sm font-semibold text-white hover:bg-amber-900"
             >
               Ingresar como Secretaría Demo (1 Clic)
             </button>
@@ -407,7 +407,7 @@ export default function PanelRecepcionPage() {
               onClick={() => handleSwitchInstitutionMode(true)}
               className={`rounded-control px-3 py-1.5 text-xs font-bold transition-all ${
                 institution.scheduling_only
-                  ? 'bg-amber-600 text-white shadow-xs'
+                  ? 'bg-amber-800 text-white shadow-xs'
                   : 'text-slate-700 hover:text-slate-900'
               }`}
             >
@@ -608,7 +608,7 @@ export default function PanelRecepcionPage() {
                             className={`inline-flex min-h-[40px] min-w-[88px] items-center justify-center gap-1.5 rounded-control border px-3 font-mono text-xs font-bold transition-all ${
                               free
                                 ? 'border-teal-300 bg-teal-50/70 text-medical-teal hover:bg-medical-teal hover:text-white cursor-pointer'
-                                : 'border-slate-200 bg-slate-100 text-slate-400 line-through cursor-not-allowed'
+                                : 'border-slate-200 bg-slate-100 text-slate-600 line-through cursor-not-allowed'
                             }`}
                           >
                             <CalendarCheck size={14} weight="bold" />
@@ -713,7 +713,7 @@ export default function PanelRecepcionPage() {
                       <button
                         type="button"
                         onClick={() => handleCheckIn(appt)}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-control bg-amber-600 px-3.5 text-xs font-bold text-white hover:bg-amber-700"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-control bg-amber-800 px-3.5 text-xs font-bold text-white hover:bg-amber-900"
                       >
                         <CheckCircle size={15} weight="bold" />
                         Marcar Llegada

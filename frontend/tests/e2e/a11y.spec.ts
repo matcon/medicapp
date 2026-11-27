@@ -15,7 +15,8 @@ const KEY_ROUTES = [
 
 for (const route of KEY_ROUTES) {
   test(`WCAG 2.1 AA sin violaciones criticas ni serias en ${route}`, async ({ page }) => {
-    await page.goto(route, { waitUntil: 'networkidle' });
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+    await page.locator('main').waitFor({ state: 'visible' });
 
     const accessibilityScanResults = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -35,7 +36,8 @@ for (const route of KEY_ROUTES) {
 test('Flujo de reserva atomica maneja HTTP 409 Conflict sin perder datos y permite reservar otro bloque', async ({
   page,
 }) => {
-  await page.goto('/directorio', { waitUntil: 'networkidle' });
+  await page.goto('/directorio', { waitUntil: 'domcontentloaded' });
+  await page.locator('article').first().waitFor({ state: 'visible' });
 
   const firstDoctorCard = page.locator('article').first();
   const slotButtons = firstDoctorCard.locator('button');

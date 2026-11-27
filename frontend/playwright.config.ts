@@ -1,4 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
+import fs from 'node:fs';
+
+const systemChrome = ['/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find((bin) =>
+  fs.existsSync(bin)
+);
+const executablePath = process.env.PLAYWRIGHT_CHROME_PATH || systemChrome;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -7,6 +13,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3001',
     trace: 'on-first-retry',
+    launchOptions: executablePath ? { executablePath } : undefined,
   },
   projects: [
     {
