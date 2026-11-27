@@ -207,7 +207,7 @@ if [[ "${1:-}" == "--monitor-internal" ]]; then
   clear
   render_dashboard "$MONITOR_FRONTEND_MODE" "$MONITOR_TUNNEL_URL"
 
-  local active_url="${MONITOR_TUNNEL_URL:-http://localhost:3001}"
+  active_url="${MONITOR_TUNNEL_URL:-http://localhost:3001}"
 
   print_shortcuts_legend() {
     echo -e "  ${CLR_YELLOW}${CLR_BOLD}Atajos Interactivos:${CLR_RESET}"
@@ -759,7 +759,7 @@ if [[ "$USE_WINDOWS" == "true" ]]; then
   render_dashboard "$FRONTEND_MODE" "$TUNNEL_URL"
   echo -e "Presiona ${CLR_YELLOW}${CLR_BOLD}Ctrl + C${CLR_RESET} en esta ventana principal para detener todos los servicios y ventanas.\n"
 
-  local win_url="${TUNNEL_URL:-http://localhost:3001}"
+  win_url="${TUNNEL_URL:-http://localhost:3001}"
   echo -e "  ${CLR_YELLOW}${CLR_BOLD}Atajos Interactivos:${CLR_RESET}"
   echo -e "   [${CLR_BOLD}o${CLR_RESET}] 🌐 Abrir Link en Navegador (${win_url}) | [${CLR_BOLD}d${CLR_RESET}] 📋 Directorio | [${CLR_BOLD}t${CLR_RESET}] 📹 Teleconsulta"
   echo -e "   [${CLR_BOLD}f${CLR_RESET}] 💊 Farmacia Validar | [${CLR_BOLD}r${CLR_RESET}] 🔄 Refrescar | [${CLR_BOLD}p${CLR_RESET}] 🗄️ Tablas DB | [${CLR_BOLD}Ctrl+C${CLR_RESET}] Salir\n"
