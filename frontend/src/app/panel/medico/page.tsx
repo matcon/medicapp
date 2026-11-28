@@ -238,55 +238,66 @@ export default function PanelMedicoPage() {
         </div>
       </div>
 
-      {/* Tarjeta Visual de Videollamada Médica con Paciente Juan Pérez */}
-      <div className="mt-6 overflow-hidden rounded-2xl border-2 border-emerald-400 bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 p-6 text-white shadow-clinical-lg">
-        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-extrabold text-emerald-300 border border-emerald-400/40">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                PACIENTE ASIGNADO PARA TELECONSULTA
-              </span>
-              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-slate-300">
-                Box Virtual WebRTC Cifrado (Ley 21.541)
-              </span>
-            </div>
+      {/* Tarjeta Visual de Videollamada Médica Activa */}
+      {!institution.scheduling_only && (() => {
+        const nextTele = appointments.find(
+          (a) => a.modality === 'TELEMEDICINE' && a.status !== 'CANCELLED' && a.status !== 'COMPLETED'
+        );
+        const targetRoom = nextTele?.webrtc_room_token || 'room-nuble-2026';
+        const targetApptId = nextTele?.id || 'd1111111-1111-4111-8111-111111111111';
+        const patientName = nextTele?.patient_name || 'Juan Pérez Morales';
+        const patientRut = nextTele?.patient_rut || '18.293.847-5';
+        return (
+          <div className="mt-6 overflow-hidden rounded-card border-2 border-emerald-200 bg-clinical-surface p-6 text-clinical-text shadow-clinical-md">
+            <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-800">
+                    <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
+                    PACIENTE ASIGNADO PARA TELECONSULTA
+                  </span>
+                  <span className="rounded-full border border-slate-200 bg-clinical-muted px-2.5 py-0.5 text-xs font-semibold text-clinical-subtext">
+                    Box Virtual Cifrado (Ley 21.541)
+                  </span>
+                </div>
 
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2.5">
-              <VideoCamera size={28} weight="fill" className="text-emerald-400 animate-pulse" />
-              Videoconsulta Pendiente: Juan Pérez Morales
-            </h2>
+                <h2 className="text-xl sm:text-2xl font-black text-clinical-text tracking-tight flex items-center gap-2.5">
+                  <VideoCamera size={28} weight="fill" className="text-clinical-primary" aria-hidden="true" />
+                  <span>Videoconsulta Pendiente: {patientName}</span>
+                </h2>
 
-            <p className="text-xs sm:text-sm text-slate-200 max-w-2xl leading-relaxed">
-              El paciente <strong className="text-white">Juan Pérez Morales (RUT 18.293.847-5)</strong> tiene cita confirmada por telemedicina. Inicie la videollamada para abrir el box clínico virtual, evaluar al paciente y emitir su receta electrónica FEA.
-            </p>
+                <p className="text-sm text-clinical-subtext max-w-2xl leading-relaxed">
+                  El paciente <strong className="text-clinical-text">{patientName} (RUT {patientRut})</strong> tiene cita confirmada por telemedicina. Inicie la videollamada para abrir el box clínico virtual, evaluar al paciente y emitir su receta electrónica con FEA.
+                </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-1 font-mono text-xs text-slate-300">
-              <span className="flex items-center gap-1.5">
-                <Clock size={16} className="text-emerald-400" />
-                Cita Confirmada · Telemedicina
-              </span>
-              <span className="flex items-center gap-1.5">
-                <LockKey size={16} className="text-sky-400" />
-                Sala Cifrada: room-nuble-2026
-              </span>
+                <div className="flex flex-wrap items-center gap-4 pt-1 font-mono text-xs text-clinical-subtext">
+                  <span className="flex items-center gap-1.5">
+                    <Clock size={16} className="text-clinical-primary" aria-hidden="true" />
+                    Cita Confirmada · Telemedicina
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <LockKey size={16} className="text-clinical-accent" aria-hidden="true" />
+                    Sala Cifrada: {targetRoom}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0">
+                <Link
+                  href={`/teleconsulta/${targetRoom}?appointmentId=${targetApptId}`}
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-control bg-clinical-primary px-6 text-sm font-bold text-white shadow-sm hover:bg-clinical-primary-hover active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent focus-visible:ring-offset-2"
+                >
+                  <VideoCamera size={20} weight="bold" aria-hidden="true" />
+                  <span>Iniciar Videollamada</span>
+                </Link>
+                <p className="text-xs text-center text-clinical-subtext">
+                  Apertura de box con ficha clínica y receta FEA
+                </p>
+              </div>
             </div>
           </div>
-
-          <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0">
-            <Link
-              href="/teleconsulta/room-nuble-2026?appointmentId=d1111111-1111-4111-8111-111111111111"
-              className="inline-flex min-h-[50px] items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 px-6 text-sm font-black text-white shadow-xl shadow-emerald-950/60 hover:from-emerald-500 hover:to-teal-400 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400"
-            >
-              <VideoCamera size={22} weight="bold" />
-              <span>Iniciar Videollamada con Juan Pérez</span>
-            </Link>
-            <p className="text-[11px] text-center text-slate-300">
-              Apertura de box con ficha clínica y receta FEA
-            </p>
-          </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* KPIs del Turno */}
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -433,7 +444,7 @@ export default function PanelMedicoPage() {
                       {appt.modality === 'TELEMEDICINE' && !institution.scheduling_only && (
                         <Link
                           href={`/teleconsulta/${appt.webrtc_room_token || 'room-nuble-2026'}?appointmentId=${appt.id}`}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-control bg-gradient-to-r from-sky-600 to-teal-600 px-3.5 text-xs font-black text-white shadow-xs hover:from-sky-500 hover:to-teal-500 active:scale-95 transition-all"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-control bg-clinical-primary px-4 text-xs font-bold text-white shadow-xs hover:bg-clinical-primary-hover active:scale-[0.98] transition-all"
                         >
                           <VideoCamera size={16} weight="bold" className="animate-pulse" />
                           Iniciar Videoconsulta

@@ -276,9 +276,12 @@ async fn get_ice_servers(
 ) -> AppResult<Json<IceServersResponse>> {
     let appointment = state.appointment_service.get_by_id(appointment_id).await?;
 
-    if appointment.status != AppointmentStatus::Confirmed {
+    if !matches!(
+        appointment.status,
+        AppointmentStatus::Confirmed | AppointmentStatus::CheckedIn
+    ) {
         return Err(DomainError::UnprocessableEntity(
-            "La cita debe estar en estado CONFIRMED para acceder a la sala de telemedicina".into(),
+            "La cita debe estar en estado CONFIRMED o CHECKED_IN para acceder a la sala de telemedicina".into(),
         ));
     }
 

@@ -32,7 +32,7 @@ export function Navbar() {
     logout,
   } = useAuth();
 
-  const navLinks = [
+  const navLinks: Array<{ href: string; label: string; highlight: boolean; isVideo?: boolean }> = [
     { href: '/directorio', label: 'Directorio Médico', highlight: false },
     ...(isReceptionist
       ? [{ href: '/panel/recepcion', label: 'Panel Recepción', highlight: true }]
@@ -164,7 +164,7 @@ export function Navbar() {
               item.href === '/'
                 ? pathname === '/'
                 : pathname?.startsWith(item.href.split('/').slice(0, 3).join('/'));
-            const isVideo = (item as any).isVideo;
+            const isVideo = Boolean(item.isVideo);
             return (
               <Link
                 key={item.href}
@@ -311,7 +311,7 @@ export function Navbar() {
           <nav aria-label="Navegación móvil" className="flex flex-col gap-1">
             {navLinks.map((item) => {
               const isActive = pathname?.startsWith(item.href.split('/').slice(0, 3).join('/'));
-              const isVideo = (item as any).isVideo;
+              const isVideo = Boolean(item.isVideo);
               return (
                 <Link
                   key={item.href}

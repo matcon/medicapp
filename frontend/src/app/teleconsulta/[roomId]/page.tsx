@@ -123,14 +123,12 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
   const rtc = useWebRTC(roomId, role, appointmentId);
   const { joinWaitingRoom, attachStreams } = rtc;
 
-  // Auto-conexión a señalización para el Médico al ingresar o para Paciente con consentimiento aceptado
+  // Auto-conexión a señalización para el Médico al ingresar (el paciente conecta al firmar consentimiento)
   useEffect(() => {
     if (role === 'DOCTOR') {
       void joinWaitingRoom();
-    } else if (role === 'PATIENT' && consentRecord) {
-      void joinWaitingRoom();
     }
-  }, [role, roomId, consentRecord, joinWaitingRoom]);
+  }, [role, roomId, joinWaitingRoom]);
 
   // Re-enlazar streams en elementos <video> tras cambios de montaje, consentimiento o layout
   useEffect(() => {
@@ -213,8 +211,9 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
         await loginAsDemoPatient();
       }
 
+      const targetAppointmentId = appointmentId || roomId;
       const response = await medicAppApi.registerConsent({
-        appointment_id: roomId,
+        appointment_id: targetAppointmentId,
         patient_rut: normalizeRutForApi(patientRut),
         consent_text:
           'Declaro comprender los alcances de la atención por telemedicina (Ley 21.541) y autorizo el registro de mi ficha clínica bajo custodia clínica inmutable por 15 años (D.S. 41 y Ley 21.719).',
@@ -223,18 +222,18 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
         telemedicine_law_21541: true,
       });
       setConsentRecord(response);
-      await rtc.joinWaitingRoom();
+      await rtc.admitAndConnect();
     } catch (err) {
       console.warn('Fallback en consentimiento informado:', err);
       setConsentRecord({
         id: `cns-fallback-${Date.now()}`,
-        appointment_id: roomId,
+        appointment_id: appointmentId || roomId,
         consent_hash: '7f9b2d1c8e4a6f3012d9b8c7a6e5f4d3c2b1a0987654321fedcba0123456789a',
         accepted_at: new Date().toISOString(),
         ip_address: '127.0.0.1',
         demo_mode: true,
       });
-      await rtc.joinWaitingRoom();
+      await rtc.admitAndConnect();
     } finally {
       setConsentSubmitting(false);
     }
