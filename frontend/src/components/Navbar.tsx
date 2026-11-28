@@ -17,7 +17,7 @@ import {
   VideoCamera,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/context/AuthContext';
-import { EnrichedAppointment, medicAppApi } from '@/lib/api';
+import { EnrichedAppointment, findNextPaidTelemedicine, medicAppApi } from '@/lib/api';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -44,14 +44,7 @@ export function Navbar() {
       .listEnrichedAppointments()
       .then((list) => {
         if (!mounted) return;
-        const nextTele =
-          list.find(
-            (a) =>
-              a.modality === 'TELEMEDICINE' &&
-              a.status !== 'CANCELLED' &&
-              a.status !== 'COMPLETED'
-          ) || null;
-        setActiveTeleAppt(nextTele);
+        setActiveTeleAppt(findNextPaidTelemedicine(list));
       })
       .catch(() => {
         if (mounted) setActiveTeleAppt(null);
@@ -60,12 +53,6 @@ export function Navbar() {
       mounted = false;
     };
   }, [isAuthenticated, isDoctor, isPatient, institution.scheduling_only, pathname]);
-
-  const teleconsultaHref = activeTeleAppt
-    ? `/teleconsulta/${activeTeleAppt.webrtc_room_token || 'room-nuble-2026'}?appointmentId=${activeTeleAppt.id}`
-    : isDoctor
-    ? '/panel/medico'
-    : '/panel/paciente';
 
   const navLinks: Array<{ href: string; label: string; highlight: boolean; isVideo?: boolean }> = [
     { href: '/directorio', label: 'Directorio Médico', highlight: false },
@@ -78,10 +65,10 @@ export function Navbar() {
     ...(isPatient
       ? [{ href: '/panel/paciente', label: 'Mis Horas', highlight: true, isVideo: false }]
       : []),
-    ...(isAuthenticated && !institution.scheduling_only && (isDoctor || isPatient)
+    ...(isAuthenticated && !institution.scheduling_only && (isDoctor || isPatient) && activeTeleAppt
       ? [
           {
-            href: teleconsultaHref,
+            href: `/teleconsulta/${activeTeleAppt.webrtc_room_token}?appointmentId=${activeTeleAppt.id}`,
             label: isDoctor ? 'Box Teleconsulta' : 'Mi Videoconsulta',
             highlight: true,
             isVideo: true,

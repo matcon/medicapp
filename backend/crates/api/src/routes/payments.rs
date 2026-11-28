@@ -90,6 +90,6 @@ async fn confirm_demo_payment(
         status: app.status.as_str().to_string(),
         payment_status: app.payment_status.as_str().to_string(),
         webrtc_room_token: room_token,
-        message: "Pago simulado aprobado exitosamente y cita confirmada en PostgreSQL".to_string(),
+        message: "Pago aprobado exitosamente y cita confirmada en agenda clínica".to_string(),
     }))
 }

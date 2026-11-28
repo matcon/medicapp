@@ -19,6 +19,8 @@ import {
 import {
   EnrichedAppointment,
   ProviderScheduleDay,
+  findNextPaidTelemedicine,
+  isActivePaidTelemedicine,
   medicAppApi,
 } from '@/lib/api';
 import { DEMO_STORE_EVENT, PAYMENT_METHOD_LABELS } from '@/lib/demoStore';
@@ -219,15 +221,19 @@ export default function PanelMedicoPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {!institution.scheduling_only && (
-            <Link
-              href="/teleconsulta/room-nuble-2026?appointmentId=d1111111-1111-4111-8111-111111111111"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 px-5 text-xs font-black text-white shadow-md shadow-sky-950/30 hover:from-sky-500 hover:to-teal-500 active:scale-95 transition-all"
-            >
-              <VideoCamera size={18} weight="bold" className="animate-pulse" />
-              Sala de Videoconsulta Activa
-            </Link>
-          )}
+          {!institution.scheduling_only && (() => {
+            const activeTele = findNextPaidTelemedicine(appointments);
+            if (!activeTele) return null;
+            return (
+              <Link
+                href={`/teleconsulta/${activeTele.webrtc_room_token}?appointmentId=${activeTele.id}`}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-control bg-clinical-primary px-5 text-xs font-bold text-white shadow-sm hover:bg-clinical-primary-hover active:scale-[0.98] transition-all"
+              >
+                <VideoCamera size={18} weight="bold" />
+                Sala de Videoconsulta Activa
+              </Link>
+            );
+          })()}
           <Link
             href="/farmacia/validar"
             className="inline-flex min-h-[42px] items-center gap-2 rounded-control border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
@@ -238,15 +244,10 @@ export default function PanelMedicoPage() {
         </div>
       </div>
 
-      {/* Tarjeta Visual de Videollamada Médica Activa */}
+      {/* Tarjeta de Videollamada: solo visible cuando existe una cita comprada, confirmada y vigente */}
       {!institution.scheduling_only && (() => {
-        const nextTele = appointments.find(
-          (a) => a.modality === 'TELEMEDICINE' && a.status !== 'CANCELLED' && a.status !== 'COMPLETED'
-        );
-        const targetRoom = nextTele?.webrtc_room_token || 'room-nuble-2026';
-        const targetApptId = nextTele?.id || 'd1111111-1111-4111-8111-111111111111';
-        const patientName = nextTele?.patient_name || 'Juan Pérez Morales';
-        const patientRut = nextTele?.patient_rut || '18.293.847-5';
+        const nextTele = findNextPaidTelemedicine(appointments);
+        if (!nextTele) return null;
         return (
           <div className="mt-6 overflow-hidden rounded-card border-2 border-emerald-200 bg-clinical-surface p-6 text-clinical-text shadow-clinical-md">
             <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
@@ -254,7 +255,7 @@ export default function PanelMedicoPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-800">
                     <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
-                    PACIENTE ASIGNADO PARA TELECONSULTA
+                    TELECONSULTA PAGADA Y CONFIRMADA
                   </span>
                   <span className="rounded-full border border-slate-200 bg-clinical-muted px-2.5 py-0.5 text-xs font-semibold text-clinical-subtext">
                     Box Virtual Cifrado (Ley 21.541)
@@ -263,28 +264,31 @@ export default function PanelMedicoPage() {
 
                 <h2 className="text-xl sm:text-2xl font-black text-clinical-text tracking-tight flex items-center gap-2.5">
                   <VideoCamera size={28} weight="fill" className="text-clinical-primary" aria-hidden="true" />
-                  <span>Videoconsulta Pendiente: {patientName}</span>
+                  <span>Videoconsulta Activa: {nextTele.patient_name}</span>
                 </h2>
 
                 <p className="text-sm text-clinical-subtext max-w-2xl leading-relaxed">
-                  El paciente <strong className="text-clinical-text">{patientName} (RUT {patientRut})</strong> tiene cita confirmada por telemedicina. Inicie la videollamada para abrir el box clínico virtual, evaluar al paciente y emitir su receta electrónica con FEA.
+                  El paciente <strong className="text-clinical-text">{nextTele.patient_name} (RUT {nextTele.patient_rut})</strong> tiene cita pagada y confirmada para el bloque{' '}
+                  <strong className="font-mono text-clinical-text">
+                    {new Date(nextTele.slot_start).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}
+                  </strong>.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-4 pt-1 font-mono text-xs text-clinical-subtext">
                   <span className="flex items-center gap-1.5">
                     <Clock size={16} className="text-clinical-primary" aria-hidden="true" />
-                    Cita Confirmada · Telemedicina
+                    Pago Validado · Telemedicina
                   </span>
                   <span className="flex items-center gap-1.5">
                     <LockKey size={16} className="text-clinical-accent" aria-hidden="true" />
-                    Sala Cifrada: {targetRoom}
+                    Sala Cifrada: {nextTele.webrtc_room_token}
                   </span>
                 </div>
               </div>
 
               <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0">
                 <Link
-                  href={`/teleconsulta/${targetRoom}?appointmentId=${targetApptId}`}
+                  href={`/teleconsulta/${nextTele.webrtc_room_token}?appointmentId=${nextTele.id}`}
                   className="inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-control bg-clinical-primary px-6 text-sm font-bold text-white shadow-sm hover:bg-clinical-primary-hover active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent focus-visible:ring-offset-2"
                 >
                   <VideoCamera size={20} weight="bold" aria-hidden="true" />
@@ -441,12 +445,12 @@ export default function PanelMedicoPage() {
                         Atender / Ficha Clínica
                       </button>
 
-                      {appt.modality === 'TELEMEDICINE' && !institution.scheduling_only && (
+                      {appt.modality === 'TELEMEDICINE' && !institution.scheduling_only && isActivePaidTelemedicine(appt) && (
                         <Link
-                          href={`/teleconsulta/${appt.webrtc_room_token || 'room-nuble-2026'}?appointmentId=${appt.id}`}
+                          href={`/teleconsulta/${appt.webrtc_room_token}?appointmentId=${appt.id}`}
                           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-control bg-clinical-primary px-4 text-xs font-bold text-white shadow-xs hover:bg-clinical-primary-hover active:scale-[0.98] transition-all"
                         >
-                          <VideoCamera size={16} weight="bold" className="animate-pulse" />
+                          <VideoCamera size={16} weight="bold" />
                           Iniciar Videoconsulta
                         </Link>
                       )}

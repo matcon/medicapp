@@ -338,6 +338,33 @@ function buildDemoSlots(offsetHours: number): DoctorSlot[] {
   });
 }
 
+/**
+ * Determina si una cita de telemedicina fue efectivamente pagada, confirmada
+ * y pertenece a un bloque horario vigente o próximo (con 15 min de gracia al cierre).
+ */
+export function isActivePaidTelemedicine(
+  appt: Pick<EnrichedAppointment, 'modality' | 'payment_status' | 'status' | 'slot_end' | 'webrtc_room_token'>,
+  nowMs: number = Date.now()
+): boolean {
+  if (appt.modality !== 'TELEMEDICINE') return false;
+  if (appt.payment_status !== 'PAID') return false;
+  if (appt.status !== 'CONFIRMED' && appt.status !== 'CHECKED_IN') return false;
+  if (!appt.webrtc_room_token) return false;
+  const endMs = new Date(appt.slot_end).getTime();
+  if (Number.isNaN(endMs)) return false;
+  return endMs > nowMs - 15 * 60 * 1000;
+}
+
+export function findNextPaidTelemedicine(
+  list: EnrichedAppointment[],
+  nowMs: number = Date.now()
+): EnrichedAppointment | null {
+  const active = list
+    .filter((a) => isActivePaidTelemedicine(a, nowMs))
+    .sort((a, b) => new Date(a.slot_start).getTime() - new Date(b.slot_start).getTime());
+  return active[0] || null;
+}
+
 export function getDoctorAvatar(fullName?: string, _id?: string): string {
   const normalized = (fullName || '').toLowerCase();
   if (normalized.includes('marcela')) return '/doctors/marcela-gonzalez.svg';
