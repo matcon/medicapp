@@ -69,6 +69,12 @@ pub fn map_sqlx_error(err: sqlx::Error) -> DomainError {
                         .into(),
                 );
             }
+            if constraint == "uq_active_patient_slot" {
+                return DomainError::SlotConflict(
+                    "Ya tienes una hora activa reservada en ese mismo horario con otro especialista. Elige otro bloque disponible."
+                        .into(),
+                );
+            }
             return DomainError::Conflict(format!(
                 "Registro duplicado en restricción '{}' (SQLSTATE 23505)",
                 constraint

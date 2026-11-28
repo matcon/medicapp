@@ -321,8 +321,13 @@ export function SlotBookingModal({
         );
         if (nextFree) setSelectedSlot(nextFree);
 
+        const isPatientConflict =
+          err.message.toLowerCase().includes('otro especialista') ||
+          err.message.toLowerCase().includes('ya tienes una hora');
         setErrorMessage(
-          `Este horario de las ${formatSlotTime(conflictingStart)} acaba de ser tomado por otro paciente. Hemos actualizado la lista de cupos disponibles.`
+          isPatientConflict
+            ? err.message
+            : `Este horario de las ${formatSlotTime(conflictingStart)} acaba de ser tomado por otro paciente. Hemos actualizado la lista de cupos disponibles.`
         );
         setStep(1);
       } else if (err instanceof Error) {
