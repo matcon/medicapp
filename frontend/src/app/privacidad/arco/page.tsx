@@ -5,11 +5,11 @@ import Link from 'next/link';
 import {
   CheckCircle,
   DownloadSimple,
+  FileLock,
   FileText,
   LockKey,
-  ShieldCheck,
+  Scales,
   ShieldWarning,
-  User,
   WarningCircle,
 } from '@phosphor-icons/react';
 import {
@@ -20,20 +20,27 @@ import {
 } from '@/lib/api';
 import { formatRut, normalizeRutForApi, validateRut } from '@/lib/rut';
 import { useAuth } from '@/context/AuthContext';
+import {
+  ComplianceMatrixPanel,
+  ForensicAuditConsole,
+  TechnicalGovernancePanel,
+} from '@/components/RegulatoryAuditDashboard';
 
 const ARCO_RIGHTS: { value: ArcoRightType; label: string }[] = [
   { value: 'ACCESS', label: 'Acceso (conocer datos y accesos a ficha)' },
-  { value: 'RECTIFICATION', label: 'Rectificacion (corregir datos inexactos)' },
-  { value: 'CANCELLATION', label: 'Cancelacion / Supresion (segun limites D.S. 41)' },
-  { value: 'OPPOSITION', label: 'Oposicion a tratamiento especifico' },
-  { value: 'PORTABILITY', label: 'Portabilidad (exportacion JSON HL7 FHIR R4)' },
+  { value: 'RECTIFICATION', label: 'Rectificación (corregir datos inexactos)' },
+  { value: 'CANCELLATION', label: 'Cancelación / Supresión (según límites D.S. 41)' },
+  { value: 'OPPOSITION', label: 'Oposición a tratamiento específico' },
+  { value: 'PORTABILITY', label: 'Portabilidad (exportación JSON HL7 FHIR R4)' },
 ];
+
+type AuditTab = 'arco' | 'compliance' | 'governance' | 'audit';
 
 export default function PrivacidadArcoPage() {
   const { user, isAuthenticated, isPatient, isAdmin, loginAsDemoAdmin, loginAsDemoPatient } =
     useAuth();
 
-  const [activeTab, setActiveTab] = useState<'arco' | 'audit'>('arco');
+  const [activeTab, setActiveTab] = useState<AuditTab>('arco');
   const [tickets, setTickets] = useState<ArcoTicket[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [patientRut, setPatientRut] = useState<string>(user?.rut || '18.293.847-5');
@@ -60,7 +67,6 @@ export default function PrivacidadArcoPage() {
         if (isMounted) setTickets([]);
       });
 
-    // La auditoría forense WORM solo se consulta si el usuario tiene rol de Administrador/DPO
     if (isAdmin) {
       medicAppApi
         .listAuditLogs()
@@ -85,6 +91,12 @@ export default function PrivacidadArcoPage() {
     }
   }, [activeTab, isAdmin]);
 
+  function handleRefreshLogs() {
+    if (isAdmin) {
+      medicAppApi.listAuditLogs().then(setAuditLogs).catch(() => {});
+    }
+  }
+
   async function handleCreateTicket(event: React.FormEvent) {
     event.preventDefault();
     if (submitting) return;
@@ -97,11 +109,11 @@ export default function PrivacidadArcoPage() {
     }
 
     if (!validateRut(patientRut)) {
-      setErrorMessage('Ingrese un RUT chileno valido (Modulo 11) para registrar la solicitud.');
+      setErrorMessage('Ingrese un RUT chileno válido (Módulo 11) para registrar la solicitud.');
       return;
     }
     if (details.trim().length < 10) {
-      setErrorMessage('Describa brevemente el alcance de su solicitud (minimo 10 caracteres).');
+      setErrorMessage('Describa brevemente el alcance de su solicitud (mínimo 10 caracteres).');
       return;
     }
 
@@ -147,18 +159,18 @@ export default function PrivacidadArcoPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="max-w-[68ch]">
+      <div className="max-w-[74ch]">
         <h1 className="text-3xl font-bold tracking-tight text-clinical-text">
-          Privacidad, Derechos ARCO+P y Auditoria Forense
+          Privacidad ARCO+P, Cumplimiento Normativo y Auditoría Forense
         </h1>
         <p className="mt-2 text-base text-clinical-subtext">
-          Gestión de solicitudes bajo la Ley 21.719 con plazo estatutario de 15 días hábiles y trazabilidad inmutable conforme a la Ley 21.663.
+          Centro de gobernanza sanitaria y legal de MedicApp (IACHI SpA): derechos ARCO+P (Ley 21.719), custodia clínica 15 años (Ley 20.584 / D.S. 41), receta FEA (Ley 19.799), telemedicina RNPI (Ley 21.541) y bitácora forense ANCI/CSIRT (Ley 21.663).
         </p>
       </div>
 
       <div
         role="tablist"
-        aria-label="Secciones de privacidad y auditoria"
+        aria-label="Secciones de privacidad, cumplimiento legal y auditoría forense"
         className="mt-8 flex flex-wrap gap-2 border-b border-clinical-border pb-3"
       >
         <button
@@ -181,6 +193,40 @@ export default function PrivacidadArcoPage() {
         <button
           type="button"
           role="tab"
+          id="tab-compliance"
+          aria-selected={activeTab === 'compliance'}
+          aria-controls="panel-compliance"
+          onClick={() => setActiveTab('compliance')}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-control px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent ${
+            activeTab === 'compliance'
+              ? 'bg-clinical-primary text-white'
+              : 'border border-clinical-border bg-clinical-surface text-clinical-text hover:bg-clinical-muted'
+          }`}
+        >
+          <Scales size={18} weight="bold" aria-hidden="true" />
+          <span>Matriz Legal (6 Marcos)</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          id="tab-governance"
+          aria-selected={activeTab === 'governance'}
+          aria-controls="panel-governance"
+          onClick={() => setActiveTab('governance')}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-control px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent ${
+            activeTab === 'governance'
+              ? 'bg-clinical-primary text-white'
+              : 'border border-clinical-border bg-clinical-surface text-clinical-text hover:bg-clinical-muted'
+          }`}
+        >
+          <FileLock size={18} weight="bold" aria-hidden="true" />
+          <span>Custodia, FEA y Zero Trust</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
           id="tab-audit"
           aria-selected={activeTab === 'audit'}
           aria-controls="panel-audit"
@@ -192,10 +238,10 @@ export default function PrivacidadArcoPage() {
           }`}
         >
           <ShieldWarning size={18} weight="bold" aria-hidden="true" />
-          <span>Auditoría Forense Inmutable (Admin / DPO)</span>
+          <span>Bitácora Forense DPO (Ley 21.663)</span>
           {isAdmin && (
-            <span className="rounded-full bg-emerald-500 px-1.5 py-0.2 text-[10px] text-white font-mono">
-              ACTIVO
+            <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] text-white font-mono">
+              DPO
             </span>
           )}
         </button>
@@ -213,7 +259,7 @@ export default function PrivacidadArcoPage() {
               Nueva solicitud ARCO+P
             </h2>
             <p className="mt-1 text-sm text-clinical-subtext">
-              Se genera ticket numerado con vencimiento automatico a 15 dias habiles para el Oficial de Proteccion de Datos (DPO).
+              Se genera ticket numerado con vencimiento automático a 15 días hábiles para el Oficial de Protección de Datos (DPO).
             </p>
 
             {!isAuthenticated ? (
@@ -224,7 +270,7 @@ export default function PrivacidadArcoPage() {
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-center">
                   <Link
                     href="/login/paciente"
-                    className="inline-flex min-h-[38px] items-center justify-center rounded-control bg-clinical-primary px-3 text-xs font-semibold text-white hover:bg-clinical-primary-hover"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-control bg-clinical-primary px-3 text-xs font-semibold text-white hover:bg-clinical-primary-hover"
                   >
                     Ingresar como Paciente
                   </Link>
@@ -349,7 +395,7 @@ export default function PrivacidadArcoPage() {
               Solicitudes activas registradas
             </h2>
             <p className="mt-1 text-sm text-clinical-subtext">
-              Tickets ingresados sujetos al plazo legal improrrogable de 15 dias habiles.
+              Tickets ingresados sujetos al plazo legal improrrogable de 15 días hábiles.
             </p>
 
             <div className="mt-5 space-y-3">
@@ -368,7 +414,7 @@ export default function PrivacidadArcoPage() {
                   </div>
                   <p className="mt-2 text-sm text-clinical-subtext">{ticket.details}</p>
                   <p className="mt-2 font-mono text-xs tabular-nums text-clinical-subtext">
-                    Vencimiento SLA (15 dias habiles): {ticket.due_date}
+                    Vencimiento SLA (15 días hábiles): {ticket.due_date}
                   </p>
                 </article>
               ))}
@@ -377,111 +423,26 @@ export default function PrivacidadArcoPage() {
         </div>
       )}
 
-      {activeTab === 'audit' && (
-        <div>
-          {!isAdmin ? (
-            /* Restricción de Seguridad: Vista Exclusiva DPO */
-            <section
-              role="tabpanel"
-              id="panel-audit"
-              aria-labelledby="tab-audit"
-              className="mt-6 rounded-card border-2 border-slate-700 bg-slate-900 text-white p-6 sm:p-8 shadow-lg"
-            >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-slate-800 text-amber-400">
-                  <LockKey size={26} weight="bold" />
-                </span>
-                <div className="flex-1 space-y-2">
-                  <h2 className="text-lg font-bold text-white">
-                    Consola Restringida: Oficial de Protección de Datos (DPO) / Auditor
-                  </h2>
-                  <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
-                    Conforme al Art. 12 de la Ley 21.663 y el D.S. 41, la bitácora forense inmutable almacena eventos de seguridad forense, IPs internas de los prestadores y sellados criptográficos SHA-256. Esta información es de acceso restringido para prevenir fugas de telemetría y reconocimiento no autorizado.
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center gap-3 pt-2">
-                    <Link
-                      href="/login/admin"
-                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-control bg-white text-slate-900 px-5 text-xs font-bold hover:bg-slate-100 transition-colors"
-                    >
-                      <ShieldCheck size={16} weight="bold" />
-                      Ingresar al Portal DPO / Auditoría
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={loginAsDemoAdmin}
-                      className="inline-flex min-h-[40px] items-center justify-center rounded-control border border-slate-700 bg-slate-800 px-4 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition-colors"
-                    >
-                      Acceso Rápido Demo (Pedro Contreras - DPO)
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </section>
-          ) : (
-            /* Administrador DPO Autorizado */
-            <section
-              role="tabpanel"
-              id="panel-audit"
-              aria-labelledby="tab-audit"
-              className="mt-6 rounded-card border border-clinical-border bg-clinical-surface p-6 shadow-xs"
-            >
-              <div className="flex items-center justify-between border-b border-clinical-border pb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-clinical-text">
-                      Bitácora forense inmutable (Ley 21.663)
-                    </h2>
-                    <span className="rounded-full bg-slate-900 text-white text-[10px] font-bold px-2 py-0.5 uppercase tracking-wide">
-                      Sesión DPO Verificada
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-clinical-subtext">
-                    Registros protegidos contra alteración a nivel de base de datos y hash criptográfico SHA-256 para auditorías ANCI y CSIRT.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-clinical-border bg-clinical-muted text-xs font-bold uppercase text-clinical-subtext">
-                      <th scope="col" className="px-3 py-3">Timestamp UTC</th>
-                      <th scope="col" className="px-3 py-3">Actor</th>
-                      <th scope="col" className="px-3 py-3">Accion</th>
-                      <th scope="col" className="px-3 py-3">Recurso</th>
-                      <th scope="col" className="px-3 py-3">IP Origen</th>
-                      <th scope="col" className="px-3 py-3">Hash SHA-256</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-clinical-border">
-                    {auditLogs.map((entry) => (
-                      <tr key={entry.id} className="hover:bg-clinical-bg">
-                        <td className="px-3 py-3 font-mono text-xs tabular-nums text-clinical-text">
-                          {entry.timestamp}
-                        </td>
-                        <td className="px-3 py-3 text-xs font-medium text-clinical-text">
-                          {entry.actor_label}
-                        </td>
-                        <td className="px-3 py-3 font-mono text-xs font-semibold text-clinical-primary">
-                          {entry.action}
-                        </td>
-                        <td className="px-3 py-3 font-mono text-xs text-clinical-subtext">
-                          {entry.resource_affected}
-                        </td>
-                        <td className="px-3 py-3 font-mono text-xs tabular-nums text-clinical-subtext">
-                          {entry.ip_address}
-                        </td>
-                        <td className="max-w-[180px] truncate px-3 py-3 font-mono text-xs text-clinical-subtext">
-                          {entry.payload_hash}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
+      {activeTab === 'compliance' && (
+        <div role="tabpanel" id="panel-compliance" aria-labelledby="tab-compliance">
+          <ComplianceMatrixPanel ticketsCount={tickets.length} auditCount={auditLogs.length} />
         </div>
+      )}
+
+      {activeTab === 'governance' && (
+        <div role="tabpanel" id="panel-governance" aria-labelledby="tab-governance">
+          <TechnicalGovernancePanel />
+        </div>
+      )}
+
+      {activeTab === 'audit' && (
+        <ForensicAuditConsole
+          isAdmin={isAdmin}
+          auditLogs={auditLogs}
+          tickets={tickets}
+          onLoginDemoAdmin={loginAsDemoAdmin}
+          onRefreshLogs={handleRefreshLogs}
+        />
       )}
     </div>
   );
