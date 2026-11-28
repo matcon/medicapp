@@ -352,15 +352,15 @@ const DEMO_DOCTORS: DoctorProfile[] = [
   {
     id: 'doc-101',
     user_id: 'usr-doc-101',
-    full_name: 'Dra. Marcela Gonzalez Rojas',
-    rnpi_registration: 'RNPI-482910',
+    full_name: 'Dr. Matías Contreras Lagos',
+    rnpi_registration: 'RNPI-778924',
     specialty_id: 'sp-med-int',
-    specialty_name: 'Medicina Interna',
+    specialty_name: 'Medicina General y Telemedicina',
     code_deis: 'DEIS-0102',
     telemedicine_enabled: true,
     copay_amount: 25000,
     commune: 'Chillan',
-    avatar_url: '/doctors/marcela-gonzalez.svg',
+    avatar_url: '/doctors/default-doctor.svg',
     next_slots: buildDemoSlots(2),
   },
   {
@@ -638,9 +638,9 @@ export const medicAppApi = {
           role === 'DOCTOR'
             ? {
                 id: 'usr-doc-101',
-                first_name: 'Marcela',
-                last_name: 'Gonzalez Rojas',
-                email: 'mgonzalez@iachi.cl',
+                first_name: 'Matías',
+                last_name: 'Contreras Lagos',
+                email: 'mcontreras@medicapp.cl',
               }
             : role === 'RECEPTIONIST'
             ? {

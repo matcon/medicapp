@@ -90,7 +90,7 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
 
   const [role, setRole] = useState<ParticipantRole>('PATIENT');
   const [patientRut, setPatientRut] = useState<string>(user?.rut || '18.293.847-5');
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [consentError, setConsentError] = useState<string | null>(null);
   const [consentSubmitting, setConsentSubmitting] = useState(false);
   const [consentRecord, setConsentRecord] = useState<InformedConsentResponse | null>(null);
@@ -541,11 +541,12 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
             <button
               type="submit"
               disabled={!isHydrated || consentSubmitting}
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-control bg-medical-teal px-5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
+              className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-medical-teal to-sky-600 px-6 text-sm font-black text-white shadow-md shadow-teal-950/20 hover:from-teal-700 hover:to-sky-700 disabled:opacity-60 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
             >
+              <VideoCamera size={20} weight="bold" />
               {consentSubmitting
-                ? 'Firmando consentimiento SHA-256...'
-                : 'Aceptar e ingresar a sala de espera'}
+                ? 'Firmando consentimiento SHA-256 e iniciando llamada...'
+                : 'Aceptar e Iniciar Videollamada con Dr. Matías Contreras'}
             </button>
           </form>
         </section>
@@ -865,36 +866,38 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
                             <button
                               type="button"
                               onClick={() => rtc.admitAndConnect()}
-                              className="inline-flex min-h-[44px] items-center gap-2 rounded-control bg-medical-teal px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-teal-950/40 hover:bg-teal-700 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
+                              className="inline-flex min-h-[48px] items-center gap-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 px-6 py-3 text-sm font-black text-white shadow-xl shadow-emerald-950/60 hover:from-emerald-500 hover:to-teal-400 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400"
                             >
-                              <VideoCamera size={18} weight="bold" />
+                              <VideoCamera size={22} weight="bold" className="animate-pulse" />
                               <span>
                                 {rtc.patientWaiting
-                                  ? 'Admitir Paciente a Consulta'
-                                  : 'Iniciar Videollamada Médica'}
+                                  ? 'Admitir a Juan Pérez a Consulta'
+                                  : 'Iniciar Videollamada Médica con Juan Pérez'}
                               </span>
                             </button>
-                            {rtc.patientWaiting && (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
-                                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                                Paciente listo en sala de espera
-                              </span>
-                            )}
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+                              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                              Paciente: Juan Pérez Morales (RUT 18.293.847-5)
+                            </span>
                           </div>
                         )}
 
                         {role === 'PATIENT' && (
-                          <div className="mt-3 flex flex-col items-center gap-1.5 text-xs text-slate-300">
-                            <span className="flex items-center gap-1.5 text-teal-300 font-medium">
-                              <Clock size={16} />
-                              El médico ha sido notificado. La atención comenzará en cuanto el profesional lo admita.
+                          <div className="mt-4 flex flex-col items-center gap-2 text-xs text-slate-300">
+                            <span className="flex items-center gap-2 text-teal-300 font-bold text-sm">
+                              <Clock size={18} className="text-teal-400 animate-pulse" />
+                              El Dr. Matías Contreras ha sido notificado
                             </span>
+                            <p className="text-xs text-slate-300 max-w-sm">
+                              La videoconsulta comenzará en cuanto el médico lo admita en el box virtual clínico.
+                            </p>
                             <button
                               type="button"
                               onClick={() => rtc.admitAndConnect()}
-                              className="text-[11px] text-teal-400 underline hover:text-teal-200 mt-1"
+                              className="mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 px-5 py-2 text-xs font-black text-white shadow-lg hover:from-teal-500 hover:to-sky-500 active:scale-95 transition-all"
                             >
-                              ¿El médico ya está en línea? Conectar ahora
+                              <VideoCamera size={18} weight="bold" />
+                              <span>Conectar Videollamada con Dr. Matías Contreras</span>
                             </button>
                           </div>
                         )}

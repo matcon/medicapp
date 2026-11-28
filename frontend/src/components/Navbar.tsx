@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Pulse,
   CalendarCheck,
+  VideoCamera,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/context/AuthContext';
 
@@ -40,10 +41,31 @@ export function Navbar() {
       ? [{ href: '/panel/medico', label: 'Panel Médico', highlight: true }]
       : []),
     ...(isPatient
-      ? [{ href: '/panel/paciente', label: 'Mis Horas', highlight: true }]
+      ? [{ href: '/panel/paciente', label: 'Mis Horas', highlight: true, isVideo: false }]
       : []),
     ...(!institution.scheduling_only
-      ? [{ href: '/teleconsulta/room-nuble-2026', label: 'Teleconsulta', highlight: false }]
+      ? [
+          isDoctor
+            ? {
+                href: '/teleconsulta/room-nuble-2026?appointmentId=d1111111-1111-4111-8111-111111111111',
+                label: 'Videoconsulta (Juan Pérez)',
+                highlight: true,
+                isVideo: true,
+              }
+            : isPatient
+            ? {
+                href: '/teleconsulta/room-nuble-2026?appointmentId=d1111111-1111-4111-8111-111111111111',
+                label: 'Videollamada (Dr. Contreras)',
+                highlight: true,
+                isVideo: true,
+              }
+            : {
+                href: '/teleconsulta/room-nuble-2026',
+                label: 'Teleconsulta',
+                highlight: false,
+                isVideo: false,
+              },
+        ]
       : []),
     { href: '/farmacia/validar', label: 'Validar Receta', highlight: false },
     { href: '/privacidad/arco', label: 'Privacidad ARCO+P', highlight: false },
@@ -136,25 +158,34 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav aria-label="Navegación principal" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Navegación principal" className="hidden items-center gap-1.5 lg:flex">
           {navLinks.map((item) => {
             const isActive =
               item.href === '/'
                 ? pathname === '/'
                 : pathname?.startsWith(item.href.split('/').slice(0, 3).join('/'));
+            const isVideo = (item as any).isVideo;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex min-h-[44px] items-center rounded-control px-3 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2 ${
-                  isActive
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-control px-3 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2 ${
+                  isVideo
+                    ? 'border-2 border-sky-400 bg-gradient-to-r from-sky-50 to-teal-50 text-sky-900 font-extrabold shadow-xs hover:from-sky-100 hover:to-teal-100'
+                    : isActive
                     ? 'border border-teal-200 bg-teal-50/80 text-medical-teal shadow-xs'
                     : item.highlight
                     ? 'border border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
                     : 'border border-transparent text-slate-600 hover:border-slate-200 hover:bg-slate-100/70 hover:text-slate-900'
                 }`}
               >
+                {isVideo && (
+                  <span className="flex items-center gap-1 text-sky-600">
+                    <VideoCamera size={16} weight="fill" className="animate-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  </span>
+                )}
                 <span>{item.label}</span>
               </Link>
             );
@@ -280,19 +311,23 @@ export function Navbar() {
           <nav aria-label="Navegación móvil" className="flex flex-col gap-1">
             {navLinks.map((item) => {
               const isActive = pathname?.startsWith(item.href.split('/').slice(0, 3).join('/'));
+              const isVideo = (item as any).isVideo;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex min-h-[44px] items-center rounded-control px-3 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue ${
-                    isActive
+                  className={`flex min-h-[44px] items-center gap-2 rounded-control px-3 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue ${
+                    isVideo
+                      ? 'border-2 border-sky-400 bg-sky-50 text-sky-900 font-extrabold'
+                      : isActive
                       ? 'border border-teal-200 bg-teal-50/80 text-medical-teal'
                       : 'border border-transparent text-slate-800 hover:bg-slate-100'
                   }`}
                 >
-                  {item.label}
+                  {isVideo && <VideoCamera size={18} weight="fill" className="text-sky-600 animate-pulse" />}
+                  <span>{item.label}</span>
                 </Link>
               );
             })}

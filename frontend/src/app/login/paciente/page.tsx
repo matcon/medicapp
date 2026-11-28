@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   CheckCircle,
   User,
+  VideoCamera,
   WarningCircle,
 } from '@phosphor-icons/react';
 import { LoginResponse, medicAppApi } from '@/lib/api';
@@ -116,6 +117,13 @@ export default function PacienteLoginPage() {
               (RUT <span className="font-mono">{formatRut((session?.user || user)?.rut || '')}</span>).
             </p>
             <div className="flex flex-col gap-2 pt-2">
+              <Link
+                href="/teleconsulta/room-nuble-2026?appointmentId=d1111111-1111-4111-8111-111111111111"
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-control bg-gradient-to-r from-sky-600 to-teal-600 px-4 text-sm font-black text-white shadow-md hover:from-sky-500 hover:to-teal-500 transition-all"
+              >
+                <VideoCamera size={20} weight="bold" className="animate-pulse" />
+                Ingresar a Videollamada con Dr. Matías Contreras
+              </Link>
               <Link
                 href="/panel/paciente"
                 className="inline-flex min-h-[44px] items-center justify-center rounded-control bg-medical-teal px-4 text-sm font-semibold text-white hover:bg-teal-700"

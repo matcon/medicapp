@@ -8,6 +8,7 @@ import {
   CheckCircle,
   Key,
   Stethoscope,
+  VideoCamera,
   WarningCircle,
 } from '@phosphor-icons/react';
 import { LoginResponse, medicAppApi } from '@/lib/api';
@@ -137,6 +138,13 @@ export default function MedicoLoginPage() {
               .
             </p>
             <div className="flex flex-col gap-2 pt-2">
+              <Link
+                href="/teleconsulta/room-nuble-2026?appointmentId=d1111111-1111-4111-8111-111111111111"
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-control bg-gradient-to-r from-emerald-700 to-teal-600 px-4 text-sm font-black text-white shadow-md hover:from-emerald-600 hover:to-teal-500 transition-all"
+              >
+                <VideoCamera size={20} weight="bold" className="animate-pulse" />
+                Iniciar Videollamada con Paciente Juan Pérez
+              </Link>
               <Link
                 href="/panel/medico"
                 className="inline-flex min-h-[44px] items-center justify-center rounded-control bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800"
