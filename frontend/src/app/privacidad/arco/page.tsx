@@ -425,7 +425,7 @@ export default function PrivacidadArcoPage() {
 
       {activeTab === 'compliance' && (
         <div role="tabpanel" id="panel-compliance" aria-labelledby="tab-compliance">
-          <ComplianceMatrixPanel ticketsCount={tickets.length} auditCount={auditLogs.length} />
+          <ComplianceMatrixPanel ticketsCount={tickets.length} auditCount={auditLogs.length} onSwitchTab={setActiveTab} />
         </div>
       )}
 

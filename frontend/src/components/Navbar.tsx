@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -17,10 +17,12 @@ import {
   VideoCamera,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/context/AuthContext';
+import { EnrichedAppointment, medicAppApi } from '@/lib/api';
 
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeTeleAppt, setActiveTeleAppt] = useState<EnrichedAppointment | null>(null);
   const {
     user,
     isAuthenticated,
@@ -31,6 +33,39 @@ export function Navbar() {
     institution,
     logout,
   } = useAuth();
+
+  useEffect(() => {
+    let mounted = true;
+    if (!isAuthenticated || (!isDoctor && !isPatient) || institution.scheduling_only) {
+      setActiveTeleAppt(null);
+      return;
+    }
+    medicAppApi
+      .listEnrichedAppointments()
+      .then((list) => {
+        if (!mounted) return;
+        const nextTele =
+          list.find(
+            (a) =>
+              a.modality === 'TELEMEDICINE' &&
+              a.status !== 'CANCELLED' &&
+              a.status !== 'COMPLETED'
+          ) || null;
+        setActiveTeleAppt(nextTele);
+      })
+      .catch(() => {
+        if (mounted) setActiveTeleAppt(null);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isAuthenticated, isDoctor, isPatient, institution.scheduling_only, pathname]);
+
+  const teleconsultaHref = activeTeleAppt
+    ? `/teleconsulta/${activeTeleAppt.webrtc_room_token || 'room-nuble-2026'}?appointmentId=${activeTeleAppt.id}`
+    : isDoctor
+    ? '/panel/medico'
+    : '/panel/paciente';
 
   const navLinks: Array<{ href: string; label: string; highlight: boolean; isVideo?: boolean }> = [
     { href: '/directorio', label: 'Directorio Médico', highlight: false },
@@ -43,28 +78,14 @@ export function Navbar() {
     ...(isPatient
       ? [{ href: '/panel/paciente', label: 'Mis Horas', highlight: true, isVideo: false }]
       : []),
-    ...(!institution.scheduling_only
+    ...(isAuthenticated && !institution.scheduling_only && (isDoctor || isPatient)
       ? [
-          isDoctor
-            ? {
-                href: '/teleconsulta/room-nuble-2026?appointmentId=d1111111-1111-4111-8111-111111111111',
-                label: 'Videoconsulta (Juan Pérez)',
-                highlight: true,
-                isVideo: true,
-              }
-            : isPatient
-            ? {
-                href: '/teleconsulta/room-nuble-2026?appointmentId=d1111111-1111-4111-8111-111111111111',
-                label: 'Videollamada (Dr. Contreras)',
-                highlight: true,
-                isVideo: true,
-              }
-            : {
-                href: '/teleconsulta/room-nuble-2026',
-                label: 'Teleconsulta',
-                highlight: false,
-                isVideo: false,
-              },
+          {
+            href: teleconsultaHref,
+            label: isDoctor ? 'Box Teleconsulta' : 'Mi Videoconsulta',
+            highlight: true,
+            isVideo: true,
+          },
         ]
       : []),
     { href: '/farmacia/validar', label: 'Validar Receta', highlight: false },

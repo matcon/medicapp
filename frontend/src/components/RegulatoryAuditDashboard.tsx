@@ -31,6 +31,8 @@ export type LawCode =
   | 'LEY_21663'
   | 'LEY_21668';
 
+export type AuditTabKey = 'arco' | 'compliance' | 'governance' | 'audit';
+
 interface LawCompliancePanel {
   code: Exclude<LawCode, 'ALL'>;
   lawTitle: string;
@@ -41,7 +43,8 @@ interface LawCompliancePanel {
   verificationEvidence: string;
   slaTarget: string;
   statusLabel: string;
-  actionHref: string;
+  actionHref?: string;
+  targetTab?: AuditTabKey;
   actionLabel: string;
 }
 
@@ -58,8 +61,8 @@ export const LEGAL_PANELS: LawCompliancePanel[] = [
     verificationEvidence: 'Test de integración TC-02 (inmutabilidad aprobada) y trazabilidad en /api/v1/clinical-records.',
     slaTarget: 'Retención 15 años sin borrado',
     statusLabel: 'Cumplimiento Activo',
-    actionHref: '/panel/medico',
-    actionLabel: 'Ir a Panel Médico',
+    targetTab: 'governance',
+    actionLabel: 'Ver Custodia 15 Años',
   },
   {
     code: 'LEY_21719',
@@ -73,8 +76,8 @@ export const LEGAL_PANELS: LawCompliancePanel[] = [
     verificationEvidence: 'Portal ARCO+P operativo, control de roles DPO y cumplimiento anticipado a vigencia (15-oct-2027).',
     slaTarget: 'SLA <= 15 días hábiles',
     statusLabel: 'Cumplimiento Activo',
-    actionHref: '/privacidad/arco',
-    actionLabel: 'Gestionar ARCO+P',
+    targetTab: 'arco',
+    actionLabel: 'Ir a Solicitudes ARCO+P',
   },
   {
     code: 'LEY_21541',
@@ -118,8 +121,8 @@ export const LEGAL_PANELS: LawCompliancePanel[] = [
     verificationEvidence: 'Bitácora forense auditable en esta consola y pruebas de carga k6 (p99 = 61,8 ms a 1.000 req/s, 0% errores 5xx).',
     slaTarget: 'Reporte < 3h / < 72h',
     statusLabel: 'Cumplimiento Activo',
-    actionHref: '/privacidad/arco',
-    actionLabel: 'Ver Bitácora Forense',
+    targetTab: 'audit',
+    actionLabel: 'Abrir Bitácora Forense DPO',
   },
   {
     code: 'LEY_21668',
@@ -164,9 +167,11 @@ export function classifyAuditLaw(action: string, resource: string): {
 export function ComplianceMatrixPanel({
   ticketsCount,
   auditCount,
+  onSwitchTab,
 }: {
   ticketsCount: number;
   auditCount: number;
+  onSwitchTab: (tab: AuditTabKey) => void;
 }) {
   const [selectedLaw, setSelectedLaw] = useState<LawCode>('ALL');
 
@@ -328,12 +333,22 @@ export function ComplianceMatrixPanel({
             </div>
 
             <div className="mt-5 flex items-center justify-end border-t border-clinical-border pt-4">
-              <Link
-                href={panel.actionHref}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-control border border-clinical-border bg-clinical-surface px-4 text-xs font-bold text-clinical-primary hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent"
-              >
-                <span>{panel.actionLabel}</span>
-              </Link>
+              {panel.targetTab ? (
+                <button
+                  type="button"
+                  onClick={() => onSwitchTab(panel.targetTab!)}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-control border border-clinical-border bg-clinical-surface px-4 text-xs font-bold text-clinical-primary hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent"
+                >
+                  <span>{panel.actionLabel}</span>
+                </button>
+              ) : panel.actionHref ? (
+                <Link
+                  href={panel.actionHref}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-control border border-clinical-border bg-clinical-surface px-4 text-xs font-bold text-clinical-primary hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent"
+                >
+                  <span>{panel.actionLabel}</span>
+                </Link>
+              ) : null}
             </div>
           </article>
         ))}
