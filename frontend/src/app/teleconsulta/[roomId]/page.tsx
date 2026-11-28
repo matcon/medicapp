@@ -369,57 +369,68 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
         )}
       </section>
 
-      {/* Banner de Estado de Videoconsulta Finalizada */}
-      {rtc.callEndedInfo && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-card border-2 border-amber-400 bg-amber-50/95 p-4 shadow-clinical-md animate-fade-in"
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-200 text-amber-900 shadow-xs">
-              <PhoneDisconnect size={22} weight="bold" />
+      {/* Banner de Estado de Desconexión o Finalización con Reconexión Directa */}
+      {rtc.callEndedInfo && (() => {
+        const isNetworkDrop =
+          rtc.callEndedInfo.reason === 'network_lost' ||
+          rtc.callEndedInfo.reason === 'disconnected';
+        return (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-card border-2 border-amber-400 bg-amber-50/95 p-4 shadow-clinical-md animate-fade-in"
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-200 text-amber-900 shadow-xs">
+                <PhoneDisconnect size={22} weight="bold" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-amber-950">
+                  {isNetworkDrop
+                    ? 'Conexión interrumpida en la videoconsulta'
+                    : rtc.callEndedInfo.endedBy === 'PATIENT'
+                    ? (role === 'DOCTOR'
+                        ? 'Videoconsulta finalizada por el paciente'
+                        : 'Has salido de la videoconsulta')
+                    : (role === 'PATIENT'
+                        ? 'Videoconsulta finalizada por el médico tratante'
+                        : 'Has salido de la videoconsulta')}
+                </p>
+                <p className="text-xs text-amber-900">
+                  {isNetworkDrop
+                    ? 'Se perdió temporalmente la conexión de red. Puedes reconectar directamente sin perder tu sesión ni tus antecedentes.'
+                    : role === 'DOCTOR'
+                    ? 'La señal remota fue pausada de forma segura (Ley 20.584). Puedes reconectar si fue un corte accidental o continuar con la ficha clínica y receta FEA.'
+                    : 'La sesión telemática se cerró. Si fue una caída de internet, usa Reconectar para volver a la sala.'}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-bold text-amber-950">
-                {rtc.callEndedInfo.endedBy === 'PATIENT'
-                  ? (role === 'DOCTOR'
-                      ? 'Videoconsulta finalizada por el paciente'
-                      : 'Has salido de la videoconsulta')
-                  : (role === 'PATIENT'
-                      ? 'Videoconsulta finalizada por el médico tratante'
-                      : 'Has salido de la videoconsulta')}
-              </p>
-              <p className="text-xs text-amber-800">
-                {role === 'DOCTOR'
-                  ? 'El paciente se ha desconectado. La imagen remota ha sido pausada de forma segura (Ley 20.584). La ficha clínica continúa activa para su sellado inmutable.'
-                  : 'La sesión telemática ha finalizado. Sus recetas electrónicas y antecedentes permanecen disponibles.'}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {role === 'DOCTOR' && (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  rtc.resetCallEnded();
-                  rtc.joinWaitingRoom();
-                }}
-                className="rounded-control bg-amber-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-amber-800 transition-colors"
+                disabled={restartingConnection}
+                onClick={handleRestartConnection}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-control bg-clinical-primary px-4 text-xs font-bold text-white hover:bg-clinical-primary-hover disabled:opacity-60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent"
               >
-                Reabrir Sala
+                <ArrowsClockwise
+                  size={16}
+                  weight="bold"
+                  aria-hidden="true"
+                  className={restartingConnection ? 'animate-spin' : ''}
+                />
+                <span>{restartingConnection ? 'Reconectando...' : 'Reconectar videollamada'}</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => rtc.resetCallEnded()}
-              className="rounded-control border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 transition-colors"
-            >
-              Entendido
-            </button>
+              <button
+                type="button"
+                onClick={() => rtc.resetCallEnded()}
+                className="inline-flex min-h-[44px] items-center rounded-control border border-amber-400 bg-white px-3.5 text-xs font-semibold text-amber-950 hover:bg-amber-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent"
+              >
+                Cerrar aviso
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Aviso de Identificación si no está autenticado */}
       {!isAuthenticated && (
@@ -756,7 +767,9 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
                         {/* Tag Clínico de Estado */}
                         <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-950/80 px-3 py-1 text-xs font-bold text-amber-300 border border-amber-600/50 mb-2">
                           <span>
-                            {rtc.callEndedInfo.endedBy === 'PATIENT'
+                            {rtc.callEndedInfo.reason === 'network_lost' || rtc.callEndedInfo.reason === 'disconnected'
+                              ? 'Interrupción temporal de conexión'
+                              : rtc.callEndedInfo.endedBy === 'PATIENT'
                               ? 'Videoconsulta finalizada por el paciente'
                               : 'Videoconsulta finalizada por el médico tratante'}
                           </span>
@@ -764,7 +777,9 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
 
                         {/* Título Principal */}
                         <h3 className="text-lg sm:text-xl font-extrabold text-white">
-                          {rtc.callEndedInfo.endedBy === 'PATIENT'
+                          {rtc.callEndedInfo.reason === 'network_lost' || rtc.callEndedInfo.reason === 'disconnected'
+                            ? 'Se perdió la conexión de la videollamada'
+                            : rtc.callEndedInfo.endedBy === 'PATIENT'
                             ? (role === 'DOCTOR'
                                 ? 'El Paciente ha Finalizado la Llamada'
                                 : 'Has Finalizado la Videoconsulta')
@@ -775,51 +790,55 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
 
                         {/* Explicación Médica y Legal (Ley 20.584 y D.S. 41) */}
                         <p className="mt-2 text-xs sm:text-sm text-slate-300 max-w-md leading-relaxed">
-                          {role === 'DOCTOR'
-                            ? 'La señal de video se ha cerrado correctamente para evitar imágenes congeladas (Ley 20.584). La ficha clínica del paciente y el borrador de Receta Electrónica continúan 100% operativos para que puedas completar el diagnóstico y realizar la firma electrónica avanzada (FEA).'
-                            : 'La atención telemática ha concluido con éxito. Sus recetas médicas y certificados emitidos permanecen protegidos y disponibles para validación en farmacias autorizadas.'}
+                          {rtc.callEndedInfo.reason === 'network_lost' || rtc.callEndedInfo.reason === 'disconnected'
+                            ? 'La señal de video se pausó de forma segura ante una caída de red. Presiona Reconectar videollamada para restablecer el enlace cifrado sin perder tu consulta.'
+                            : role === 'DOCTOR'
+                            ? 'La señal de video se ha cerrado correctamente para evitar imágenes congeladas (Ley 20.584). Puedes reconectar o completar la ficha clínica y receta FEA.'
+                            : 'La atención telemática se detuvo. Si ocurrió por una caída de internet, puedes reconectar ahora o revisar tus recetas emitidas.'}
                         </p>
 
-                        {/* Botones de Acción Posterior a la Llamada */}
+                        {/* Botones de Acción Posterior / Reconexión */}
                         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                          <button
+                            type="button"
+                            disabled={restartingConnection}
+                            onClick={handleRestartConnection}
+                            className="inline-flex min-h-[44px] items-center gap-2 rounded-control bg-clinical-primary px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-teal-950/50 hover:bg-clinical-primary-hover disabled:opacity-60 active:scale-[0.98] transition-all"
+                          >
+                            <ArrowsClockwise
+                              size={18}
+                              weight="bold"
+                              aria-hidden="true"
+                              className={restartingConnection ? 'animate-spin' : ''}
+                            />
+                            <span>{restartingConnection ? 'Reconectando...' : 'Reconectar videollamada'}</span>
+                          </button>
+
                           {role === 'DOCTOR' ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => setDoctorTab('clinical')}
-                                className="inline-flex min-h-[44px] items-center gap-2 rounded-control bg-medical-teal px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-teal-950/50 hover:bg-teal-700 active:scale-95 transition-all"
-                              >
-                                <FileText size={18} weight="bold" />
-                                <span>Continuar en Ficha y Receta FEA</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  rtc.resetCallEnded();
-                                  rtc.joinWaitingRoom();
-                                }}
-                                className="inline-flex min-h-[44px] items-center gap-2 rounded-control border border-slate-600 bg-slate-900/90 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-all"
-                              >
-                                <ArrowsClockwise size={18} weight="bold" />
-                                <span>Reabrir Sala de Espera</span>
-                              </button>
-                            </>
+                            <button
+                              type="button"
+                              onClick={() => setDoctorTab('clinical')}
+                              className="inline-flex min-h-[44px] items-center gap-2 rounded-control border border-slate-600 bg-slate-900/90 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-all"
+                            >
+                              <FileText size={18} weight="bold" aria-hidden="true" />
+                              <span>Continuar en Ficha y Receta FEA</span>
+                            </button>
                           ) : (
                             <>
                               <Link
                                 href="/farmacia/validar"
-                                className="inline-flex min-h-[44px] items-center gap-2 rounded-control bg-medical-teal px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-teal-950/50 hover:bg-teal-700 active:scale-95 transition-all"
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-control border border-slate-600 bg-slate-900/90 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-all"
                               >
-                                <CheckCircle size={18} weight="bold" />
-                                <span>Validar Mis Recetas en Farmacia</span>
+                                <CheckCircle size={18} weight="bold" aria-hidden="true" />
+                                <span>Validar Mis Recetas</span>
                               </Link>
                               <button
                                 type="button"
                                 onClick={rtc.leaveRoom}
-                                className="inline-flex min-h-[44px] items-center gap-2 rounded-control border border-slate-600 bg-slate-900/90 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-all"
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-control border border-slate-700 bg-slate-950/80 px-4 py-2.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all"
                               >
-                                <SignOut size={18} weight="bold" />
-                                <span>Salir al Directorio</span>
+                                <SignOut size={18} weight="bold" aria-hidden="true" />
+                                <span>Salir</span>
                               </button>
                             </>
                           )}
