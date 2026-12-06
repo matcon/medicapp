@@ -80,7 +80,8 @@ async fn dispense_prescription(
     auth: AuthUser,
     Path(id_str): Path<String>,
 ) -> AppResult<Json<Prescription>> {
-    auth.require_roles(&[UserRole::Doctor, UserRole::Admin])?;
+    // UC-08 «include» UC-01: Solo un Químico Farmacéutico (PHARMACIST) o Administrador autenticado puede registrar la dispensación única
+    auth.require_roles(&[UserRole::Pharmacist, UserRole::Admin])?;
     let id = match Uuid::parse_str(&id_str) {
         Ok(uuid) => uuid,
         Err(_) => {

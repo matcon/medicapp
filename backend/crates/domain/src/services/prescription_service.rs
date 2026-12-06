@@ -156,6 +156,8 @@ impl PrescriptionService {
             validation_qr_url,
             valid_until,
             status: PrescriptionStatus::Active,
+            dispensed_by: None,
+            dispensed_at: None,
             created_at: now,
         };
 
@@ -222,7 +224,7 @@ impl PrescriptionService {
 
         let updated = self
             .prescription_repo
-            .update_status(prescription_id, PrescriptionStatus::Dispensed)
+            .update_status(prescription_id, PrescriptionStatus::Dispensed, Some(actor_user_id))
             .await?;
 
         let audit = AuditLog::build(
@@ -230,7 +232,10 @@ impl PrescriptionService {
             "DISPENSE_PRESCRIPTION",
             format!("prescriptions/{}", updated.id),
             client_ip,
-            Some(serde_json::json!({ "status": "DISPENSED" })),
+            Some(serde_json::json!({
+                "status": "DISPENSED",
+                "dispensed_by": actor_user_id,
+            })),
         )?;
         let _ = self.audit_repo.append(&audit).await;
 

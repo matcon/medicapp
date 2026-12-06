@@ -12,6 +12,7 @@ interface AuthContextType {
   isPatient: boolean;
   isDoctor: boolean;
   isReceptionist: boolean;
+  isPharmacist: boolean;
   isAdmin: boolean;
   institution: InstitutionConfig;
   toggleSchedulingOnly: (schedulingOnly: boolean) => Promise<void>;
@@ -175,6 +176,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isPatient = role === 'PATIENT';
   const isDoctor = role === 'DOCTOR';
   const isReceptionist = role === 'RECEPTIONIST';
+  const isPharmacist = role === 'PHARMACIST';
   const isAdmin = role === 'ADMIN';
   const isAuthenticated = Boolean(user && token);
 
@@ -188,6 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isPatient,
         isDoctor,
         isReceptionist,
+        isPharmacist,
         isAdmin,
         institution,
         toggleSchedulingOnly,

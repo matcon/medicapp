@@ -10,7 +10,7 @@ import {
   writeScheduleDemo,
 } from './demoStore';
 
-export type UserRole = 'PATIENT' | 'DOCTOR' | 'RECEPTIONIST' | 'ADMIN';
+export type UserRole = 'PATIENT' | 'DOCTOR' | 'RECEPTIONIST' | 'PHARMACIST' | 'ADMIN';
 
 export type PaymentMethod =
   | 'CASH'

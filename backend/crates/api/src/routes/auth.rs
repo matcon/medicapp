@@ -6,7 +6,10 @@ use axum::{
 };
 
 use medicapp_shared::{
-    dto::{AuthResponse, LoginRequest, RegisterRequest, TotpSetupResponse, UserProfileDto},
+    dto::{
+        AuthResponse, ClaveUnicaCallbackRequest, LoginRequest, RegisterRequest, TotpSetupResponse,
+        UserProfileDto,
+    },
     AppResult,
 };
 
@@ -19,6 +22,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/auth/register", post(register))
         .route("/api/v1/auth/login", post(login))
+        .route("/api/v1/auth/claveunica/callback", post(claveunica_callback))
         .route("/api/v1/auth/totp/setup", post(setup_totp))
         .route("/api/v1/auth/me", get(me))
 }
@@ -40,6 +44,19 @@ async fn login(
 ) -> AppResult<Json<AuthResponse>> {
     let ip = extract_client_ip(&headers);
     let response = state.auth_service.login(payload, &ip).await?;
+    Ok(Json(response))
+}
+
+async fn claveunica_callback(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<ClaveUnicaCallbackRequest>,
+) -> AppResult<Json<AuthResponse>> {
+    let ip = extract_client_ip(&headers);
+    let response = state
+        .auth_service
+        .login_with_claveunica(payload, &ip)
+        .await?;
     Ok(Json(response))
 }
 

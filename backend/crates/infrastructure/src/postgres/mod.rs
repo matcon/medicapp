@@ -173,6 +173,8 @@ fn row_to_prescription(row: &sqlx::postgres::PgRow) -> Result<Prescription, Doma
         validation_qr_url: row.try_get("validation_qr_url").map_err(map_sqlx_error)?,
         valid_until: row.try_get("valid_until").map_err(map_sqlx_error)?,
         status: PrescriptionStatus::from_str(&status_str)?,
+        dispensed_by: row.try_get("dispensed_by").ok().flatten(),
+        dispensed_at: row.try_get("dispensed_at").ok().flatten(),
         created_at: row.try_get("created_at").map_err(map_sqlx_error)?,
     })
 }
@@ -852,7 +854,8 @@ impl PrescriptionRepository for PostgresSqlxAdapter {
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
             RETURNING id, record_id, medication_name, dosage_instructions, fhir_bundle,
-                      fea_signature_b64, fea_cert_serial, validation_qr_url, valid_until, status, created_at
+                      fea_signature_b64, fea_cert_serial, validation_qr_url, valid_until, status,
+                      dispensed_by, dispensed_at, created_at
             "#,
         )
         .bind(rx.id)
@@ -877,7 +880,8 @@ impl PrescriptionRepository for PostgresSqlxAdapter {
         let row = sqlx::query(
             r#"
             SELECT id, record_id, medication_name, dosage_instructions, fhir_bundle,
-                   fea_signature_b64, fea_cert_serial, validation_qr_url, valid_until, status, created_at
+                   fea_signature_b64, fea_cert_serial, validation_qr_url, valid_until, status,
+                   dispensed_by, dispensed_at, created_at
             FROM prescriptions WHERE id = $1
             "#,
         )
@@ -893,15 +897,22 @@ impl PrescriptionRepository for PostgresSqlxAdapter {
         &self,
         id: Uuid,
         status: PrescriptionStatus,
+        dispensed_by: Option<Uuid>,
     ) -> Result<Prescription, DomainError> {
         let row = sqlx::query(
             r#"
-            UPDATE prescriptions SET status = $1 WHERE id = $2
+            UPDATE prescriptions
+            SET status = $1,
+                dispensed_by = COALESCE($2, dispensed_by),
+                dispensed_at = CASE WHEN $1 = 'DISPENSED' THEN CURRENT_TIMESTAMP ELSE dispensed_at END
+            WHERE id = $3
             RETURNING id, record_id, medication_name, dosage_instructions, fhir_bundle,
-                      fea_signature_b64, fea_cert_serial, validation_qr_url, valid_until, status, created_at
+                      fea_signature_b64, fea_cert_serial, validation_qr_url, valid_until, status,
+                      dispensed_by, dispensed_at, created_at
             "#,
         )
         .bind(status.as_str())
+        .bind(dispensed_by)
         .bind(id)
         .fetch_one(&self.pool)
         .await
@@ -914,7 +925,8 @@ impl PrescriptionRepository for PostgresSqlxAdapter {
         let rows = sqlx::query(
             r#"
             SELECT p.id, p.record_id, p.medication_name, p.dosage_instructions, p.fhir_bundle,
-                   p.fea_signature_b64, p.fea_cert_serial, p.validation_qr_url, p.valid_until, p.status, p.created_at
+                   p.fea_signature_b64, p.fea_cert_serial, p.validation_qr_url, p.valid_until, p.status,
+                   p.dispensed_by, p.dispensed_at, p.created_at
             FROM prescriptions p
             INNER JOIN medical_records mr ON mr.id = p.record_id
             WHERE mr.patient_id = $1

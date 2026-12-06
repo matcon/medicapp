@@ -60,6 +60,8 @@ pub struct Prescription {
     pub validation_qr_url: String,
     pub valid_until: NaiveDate,
     pub status: PrescriptionStatus,
+    pub dispensed_by: Option<Uuid>,
+    pub dispensed_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
 }
 

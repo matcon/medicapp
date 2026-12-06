@@ -185,6 +185,7 @@ pub trait PrescriptionRepository: Send + Sync {
         &self,
         id: Uuid,
         status: PrescriptionStatus,
+        dispensed_by: Option<Uuid>,
     ) -> Result<Prescription, DomainError>;
     async fn list_by_patient(&self, patient_id: Uuid) -> Result<Vec<Prescription>, DomainError>;
 }

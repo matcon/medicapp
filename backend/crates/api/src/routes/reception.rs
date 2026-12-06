@@ -115,6 +115,7 @@ async fn list_enriched_appointments(
             }
         }
         UserRole::Patient => (None, Some(auth.user_id)),
+        UserRole::Pharmacist => return Ok(Json(Vec::new())),
     };
 
     let list = state

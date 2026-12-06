@@ -28,6 +28,17 @@ pub struct LoginRequest {
     pub role_hint: Option<String>,
 }
 
+/// Callback de federación de identidad OIDC 1.0 ClaveÚnica (Secretaría de Gobierno Digital).
+#[derive(Debug, Clone, Deserialize)]
+pub struct ClaveUnicaCallbackRequest {
+    pub code: String,
+    pub state: String,
+    pub rut: String,
+    pub first_name: Option<String>,
+    pub last_name: Option<String>,
+    pub email: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct AuthResponse {
     pub access_token: String,

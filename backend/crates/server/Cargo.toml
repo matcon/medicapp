@@ -21,6 +21,7 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 
 [dev-dependencies]
+async-trait.workspace = true
 chrono.workspace = true
 futures-util.workspace = true
 medicapp-domain = { path = "../domain" }

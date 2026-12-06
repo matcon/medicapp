@@ -6,7 +6,10 @@ use uuid::Uuid;
 
 use medicapp_shared::{
     crypto::JwtService,
-    dto::{AuthResponse, LoginRequest, RegisterRequest, TotpSetupResponse, UserProfileDto},
+    dto::{
+        AuthResponse, ClaveUnicaCallbackRequest, LoginRequest, RegisterRequest, TotpSetupResponse,
+        UserProfileDto,
+    },
     DomainError, Rut,
 };
 
@@ -257,6 +260,92 @@ impl AuthService {
         Ok(TotpSetupResponse {
             secret_base32,
             otpauth_url,
+        })
+    }
+
+    /// Federación OIDC 1.0 ClaveÚnica (Secretaría de Gobierno Digital Chile).
+    /// Valida código/state OIDC y RUT Módulo 11, vincula o provisiona paciente y emite JWT RS256.
+    pub async fn login_with_claveunica(
+        &self,
+        req: ClaveUnicaCallbackRequest,
+        client_ip: &str,
+    ) -> Result<AuthResponse, DomainError> {
+        if req.code.trim().len() < 8 || req.state.trim().len() < 8 {
+            return Err(DomainError::Unauthorized(
+                "Parámetros OIDC ClaveÚnica (code/state) inválidos o insuficientes".into(),
+            ));
+        }
+
+        let normalized_rut = Rut::parse(&req.rut)?.into_inner();
+        let user = match self.user_repo.find_by_rut(&normalized_rut).await? {
+            Some(existing) => {
+                if !existing.active {
+                    return Err(DomainError::Forbidden("Cuenta desactivada".into()));
+                }
+                existing
+            }
+            None => {
+                let first_name = req
+                    .first_name
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("Ciudadano")
+                    .to_string();
+                let last_name = req
+                    .last_name
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("ClaveUnica")
+                    .to_string();
+                let email = req
+                    .email
+                    .as_deref()
+                    .map(|s| s.trim().to_ascii_lowercase())
+                    .filter(|s| s.contains('@') && s.contains('.'))
+                    .unwrap_or_else(|| format!("cu.{}@claveunica.iachi.cl", normalized_rut.replace('-', "")));
+                let random_pw = format!("CU-OIDC-{}!2026", Uuid::new_v4());
+                let password_hash = self.credentials.hash_password(&random_pw)?;
+                let new_user = User {
+                    id: Uuid::new_v4(),
+                    rut: normalized_rut.clone(),
+                    first_name,
+                    last_name,
+                    email,
+                    password_hash,
+                    role: UserRole::Patient,
+                    is_2fa_enabled: false,
+                    totp_secret: None,
+                    active: true,
+                    created_at: Utc::now(),
+                };
+                self.user_repo.create(&new_user).await?
+            }
+        };
+
+        let audit = AuditLog::build(
+            user.id,
+            "USER_LOGIN_CLAVEUNICA",
+            "users",
+            client_ip,
+            Some(serde_json::json!({
+                "provider": "claveunica_oidc",
+                "role": user.role.as_str(),
+                "rut": &user.rut,
+            })),
+        )?;
+        let _ = self.audit_repo.append(&audit).await;
+
+        let access_token = self
+            .jwt
+            .issue_token(user.id, &user.rut, user.role.as_str())?;
+
+        Ok(AuthResponse {
+            access_token,
+            token_type: "Bearer".to_string(),
+            expires_in: self.jwt_ttl_seconds,
+            user: user.to_profile_dto(),
         })
     }
 

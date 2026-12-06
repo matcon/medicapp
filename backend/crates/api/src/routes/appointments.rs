@@ -72,6 +72,7 @@ async fn list_appointments(
                 .list_for_patient(auth.user_id)
                 .await?
         }
+        UserRole::Pharmacist => Vec::new(),
     };
     Ok(Json(list))
 }
