@@ -1,7 +1,7 @@
 -- =============================================================================
 -- MedicApp (IACHI SpA — Región de Ñuble, Chile)
--- Script 01: Esquema Físico Consolidado PostgreSQL 15.4 (11 Tablas en 3NF)
--- Consolidación íntegra de migraciones 001..006 (ADR-01 / Anexo A)
+-- Script 01: Esquema Físico Consolidado PostgreSQL 15.4 (12 Tablas en 3NF)
+-- Consolidación íntegra de migraciones 001..007 (ADR-01 / Anexo A)
 -- Cumplimiento: Ley 20.584, D.S. 41, Ley 21.541, Ley 19.799, D.S. 58,
 --               Ley 21.663, Ley 21.668 y Ley 21.719
 -- =============================================================================
@@ -122,6 +122,10 @@ CREATE TABLE IF NOT EXISTS appointments (
     payment_recorded_by UUID REFERENCES users(id),
     payment_notes TEXT,
     paid_at TIMESTAMPTZ,
+    patient_confirmed_at TIMESTAMPTZ,
+    reminder_24h_sent_at TIMESTAMPTZ,
+    reminder_channel VARCHAR(20)
+        CHECK (reminder_channel IN ('WHATSAPP', 'EMAIL', 'SMS')),
     webrtc_room_token VARCHAR(128),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -230,6 +234,26 @@ CREATE TABLE IF NOT EXISTS arco_requests (
 COMMENT ON TABLE arco_requests IS 'Gestión de derechos ARCO+P con vencimiento estatutario de 15 días hábiles (Ley 21.719).';
 
 -- -----------------------------------------------------------------------------
+-- 12. Tabla appointment_waitlist (Lista de Espera Anti-NSP — Migración 007)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS appointment_waitlist (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    patient_id UUID NOT NULL REFERENCES users(id),
+    specialty_id UUID NOT NULL REFERENCES specialties(id),
+    preferred_provider_id UUID REFERENCES providers(id),
+    modality VARCHAR(20) NOT NULL DEFAULT 'BOTH'
+        CHECK (modality IN ('IN_PERSON', 'TELEMEDICINE', 'BOTH')),
+    commune VARCHAR(80) NOT NULL DEFAULT 'Chillan',
+    contact_phone VARCHAR(20) NOT NULL,
+    priority_score SMALLINT NOT NULL DEFAULT 50 CHECK (priority_score BETWEEN 1 AND 100),
+    status VARCHAR(20) NOT NULL DEFAULT 'WAITING'
+        CHECK (status IN ('WAITING', 'NOTIFIED', 'ASSIGNED', 'EXPIRED')),
+    assigned_appointment_id UUID REFERENCES appointments(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+COMMENT ON TABLE appointment_waitlist IS 'Cola priorizada para reasignación automática de horas liberadas (reducción NSP 28% -> <8%).';
+
+-- -----------------------------------------------------------------------------
 -- Triggers de Inmutabilidad Forense WORM (D.S. 41 & Ley 21.663 — TC-02)
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION prevent_medical_record_tampering()
@@ -298,3 +322,7 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_actor
 
 CREATE INDEX IF NOT EXISTS idx_arco_requests_patient
     ON arco_requests (patient_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_waitlist_specialty_priority
+    ON appointment_waitlist (specialty_id, priority_score DESC, created_at ASC)
+    WHERE status = 'WAITING';

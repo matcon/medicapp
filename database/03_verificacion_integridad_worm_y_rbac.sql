@@ -18,18 +18,19 @@ DECLARE
     v_record_id UUID := gen_random_uuid();
     v_slot TIMESTAMPTZ := date_trunc('hour', CURRENT_TIMESTAMP + INTERVAL '10 days');
 BEGIN
-    -- 1. Verificar existencia de las 11 tablas del modelo relacional 3NF
+    -- 1. Verificar existencia de las 12 tablas del modelo relacional 3NF
     SELECT COUNT(*) INTO v_table_count
     FROM information_schema.tables
     WHERE table_schema = 'public'
       AND table_name IN (
           'institutions', 'users', 'specialties', 'providers',
           'provider_schedules', 'appointments', 'informed_consents',
-          'medical_records', 'prescriptions', 'arco_requests', 'audit_logs'
+          'medical_records', 'prescriptions', 'arco_requests', 'audit_logs',
+          'appointment_waitlist'
       );
 
-    IF v_table_count <> 11 THEN
-        RAISE EXCEPTION 'Faltan tablas en el esquema: encontradas %, esperadas 11', v_table_count;
+    IF v_table_count <> 12 THEN
+        RAISE EXCEPTION 'Faltan tablas en el esquema: encontradas %, esperadas 12', v_table_count;
     END IF;
 
     -- 2. Verificar presencia del rol PHARMACIST (UC-08)
@@ -76,7 +77,7 @@ BEGIN
         RAISE EXCEPTION 'FALLO CRITICO: trg_medical_records_immutable no bloqueo UPDATE con P0001';
     END IF;
 
-    RAISE NOTICE 'OK: 11 tablas verificadas, rol PHARMACIST activo, uq_active_provider_slot=PASS, WORM P0001=PASS';
+    RAISE NOTICE 'OK: 12 tablas verificadas, rol PHARMACIST activo, uq_active_provider_slot=PASS, WORM P0001=PASS';
 END $$;
 
 ROLLBACK;

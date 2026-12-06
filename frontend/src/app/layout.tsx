@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
+import { PwaRegistrar } from '@/components/PwaRegistrar';
 import { AuthProvider } from '@/context/AuthContext';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -22,6 +23,10 @@ export const metadata: Metadata = {
   title: 'MedicApp | Telemedicina, Agendamiento Atomico e Interoperabilidad Clinica en Nuble',
   description:
     'Plataforma de salud digital de IACHI SpA en la Region de Nuble, Chile. Agendamiento atomico sin colisiones, telemedicina WebRTC cifrada, ficha clinica inmutable por 15 anos (D.S. 41) y receta electronica HL7 FHIR R4 con FEA.',
+  manifest: '/manifest.webmanifest',
+  icons: {
+    icon: '/icon.svg',
+  },
 };
 
 export const viewport: Viewport = {
@@ -67,6 +72,7 @@ export default function RootLayout({
         </div>
 
         <AuthProvider>
+          <PwaRegistrar />
           <div className="relative z-10 flex min-h-screen flex-col">
             <Navbar />
             <main id="contenido-principal" className="flex-1">

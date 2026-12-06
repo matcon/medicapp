@@ -9,7 +9,7 @@
     "start": "next start -p 3001",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test tests/rut.test.mjs",
+    "test:unit": "node --test tests/rut.test.mjs tests/qr.test.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

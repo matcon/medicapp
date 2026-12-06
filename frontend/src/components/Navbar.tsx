@@ -29,6 +29,7 @@ export function Navbar() {
     isPatient,
     isDoctor,
     isReceptionist,
+    isPharmacist,
     isAdmin,
     institution,
     logout,
@@ -76,6 +77,7 @@ export function Navbar() {
         ]
       : []),
     { href: '/farmacia/validar', label: 'Validar Receta', highlight: false },
+    { href: '/planes', label: 'Planes Clínicas', highlight: false },
     { href: '/privacidad/arco', label: 'Privacidad ARCO+P', highlight: false },
   ];
 
@@ -85,6 +87,8 @@ export function Navbar() {
     ? 'Médico RNPI'
     : isReceptionist
     ? 'Recepción'
+    : isPharmacist
+    ? 'Q.F. Farmacia'
     : isAdmin
     ? 'Oficial DPO'
     : '';
@@ -95,6 +99,8 @@ export function Navbar() {
     ? 'bg-sky-50 text-sky-700 border-sky-200/80'
     : isReceptionist
     ? 'bg-amber-50 text-amber-800 border-amber-200/80'
+    : isPharmacist
+    ? 'bg-indigo-50 text-indigo-800 border-indigo-200/80'
     : 'bg-purple-50 text-purple-700 border-purple-200/80';
 
   const institutionDisplayName =
@@ -110,6 +116,8 @@ export function Navbar() {
     ? '/panel/medico'
     : isReceptionist
     ? '/panel/recepcion'
+    : isPharmacist
+    ? '/farmacia/validar'
     : '/privacidad/arco';
 
   return (

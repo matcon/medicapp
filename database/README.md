@@ -2,7 +2,7 @@
 
 Este directorio consolida los scripts SQL oficiales del modelo relacional de **MedicApp (IACHI SpA — Región de Ñuble, Chile)**, en estricta correspondencia con el **Diccionario de Datos (Anexo A)** del Informe Técnico Final y las migraciones incrementales ejecutadas automáticamente por `sqlx::migrate!` en [`backend/migrations/`](../backend/migrations/).
 
-## 1. Arquitectura Relacional (11 Tablas en 3NF)
+## 1. Arquitectura Relacional (12 Tablas en 3NF)
 
 | # | Tabla | Propósito Funcional y Normativo |
 |---|---|---|
@@ -17,6 +17,7 @@ Este directorio consolida los scripts SQL oficiales del modelo relacional de **M
 | 9 | `prescriptions` | Receta médica electrónica HL7 FHIR R4 (`MedicationRequest`) en DCI con Firma Electrónica Avanzada PKCS#7/CMS (Ley 19.799 / D.S. 58/2020) y trazabilidad nominativa de dispensación única (`dispensed_by`, `dispensed_at`). |
 | 10 | `arco_requests` | Solicitudes ciudadanas de derechos **ARCO+P** con cálculo automático de plazo fatal de 15 días hábiles (Art. 16 Ley 21.719). |
 | 11 | `audit_logs` | Bitácora forense inmutable de accesos y mutaciones clínicas con `payload_hash` SHA-256 (Ley 21.663). Protegida por trigger `trg_audit_logs_immutable` (`SQLSTATE P0001`). |
+| 12 | `appointment_waitlist` | Lista de espera inteligente priorizada para reasignación automática de bloques liberados por el motor Anti-NSP (`28% -> < 8%`). |
 
 ## 2. Orden de Ejecución Manual (PostgreSQL 15.4)
 
@@ -31,4 +32,4 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/02_seed_datos_demo_nuble.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/03_verificacion_integridad_worm_y_rbac.sql
 ```
 
-> **Nota operacional**: Cuando el backend Rust se despliega mediante Podman Compose o Systemd Quadlets, el servicio `medicapp-postgres` monta automáticamente `backend/migrations/` (`001` a `006`) de forma idempotente, produciendo exactamente el mismo esquema final aquí consolidado.
+> **Nota operacional**: Cuando el backend Rust se despliega mediante Podman Compose o Systemd Quadlets, el servicio `medicapp-postgres` monta automáticamente `backend/migrations/` (`001` a `007`) de forma idempotente, produciendo exactamente el mismo esquema final aquí consolidado.

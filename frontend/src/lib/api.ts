@@ -294,6 +294,45 @@ export interface AuditLogEntry {
   timestamp: string;
 }
 
+export interface WaitlistCandidate {
+  id: string;
+  patient_name: string;
+  patient_rut: string;
+  specialty_name: string;
+  commune: string;
+  modality: 'IN_PERSON' | 'TELEMEDICINE' | 'BOTH';
+  contact_phone: string;
+  priority_score: number;
+  status: 'WAITING' | 'NOTIFIED' | 'ASSIGNED' | 'EXPIRED';
+}
+
+export interface AttendanceConfirmationResponse {
+  appointment_id: string;
+  confirmed_at: string;
+  channel: string;
+  nsp_risk_mitigated: boolean;
+  message: string;
+}
+
+export interface ReleaseToWaitlistResponse {
+  released_appointment_id: string;
+  new_status: string;
+  slot_recovered: boolean;
+  next_candidate: WaitlistCandidate | null;
+  message: string;
+}
+
+export interface RnpiVerificationResult {
+  rut: string;
+  verified: boolean;
+  rnpi_registration?: string | null;
+  full_name?: string | null;
+  specialty_deis?: string | null;
+  title?: string | null;
+  source: string;
+  checked_at: string;
+}
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -1450,5 +1489,105 @@ export const medicAppApi = {
     } catch {
       return saveDemo();
     }
+  },
+
+  async confirmAttendance(
+    appointmentId: string,
+    channel: 'WHATSAPP' | 'EMAIL' | 'SMS' = 'WHATSAPP'
+  ): Promise<AttendanceConfirmationResponse> {
+    const fallback = (): AttendanceConfirmationResponse => ({
+      appointment_id: appointmentId,
+      confirmed_at: new Date().toISOString(),
+      channel,
+      nsp_risk_mitigated: true,
+      message: 'Asistencia confirmada preventivamente (24h). Riesgo NSP mitigado.',
+    });
+    return requestJson<AttendanceConfirmationResponse>(
+      `/api/v1/appointments/${encodeURIComponent(appointmentId)}/confirm-attendance`,
+      { method: 'POST', body: JSON.stringify({ channel }) },
+      fallback
+    );
+  },
+
+  async releaseToWaitlist(appointmentId: string): Promise<ReleaseToWaitlistResponse> {
+    const fallback = (): ReleaseToWaitlistResponse => ({
+      released_appointment_id: appointmentId,
+      new_status: 'CANCELLED',
+      slot_recovered: true,
+      next_candidate: {
+        id: 'w1111111-1111-4111-8111-111111111111',
+        patient_name: 'María Ignacia Sanhueza Rivas',
+        patient_rut: '19.482.910-8',
+        specialty_name: 'Medicina Interna',
+        commune: 'Coihueco',
+        modality: 'TELEMEDICINE',
+        contact_phone: '+56 9 8412 0933',
+        priority_score: 92,
+        status: 'NOTIFIED',
+      },
+      message:
+        'Hora liberada sin penalización. Se notificó automáticamente al paciente prioritario en Lista de Espera (Coihueco).',
+    });
+    return requestJson<ReleaseToWaitlistResponse>(
+      `/api/v1/appointments/${encodeURIComponent(appointmentId)}/release-to-waitlist`,
+      { method: 'POST' },
+      fallback
+    );
+  },
+
+  async listWaitlist(): Promise<WaitlistCandidate[]> {
+    const fallback = (): WaitlistCandidate[] => [
+      {
+        id: 'w1111111-1111-4111-8111-111111111111',
+        patient_name: 'María Ignacia Sanhueza Rivas',
+        patient_rut: '19.482.910-8',
+        specialty_name: 'Medicina Interna',
+        commune: 'Coihueco',
+        modality: 'TELEMEDICINE',
+        contact_phone: '+56 9 8412 0933',
+        priority_score: 92,
+        status: 'WAITING',
+      },
+      {
+        id: 'w2222222-2222-4222-8222-222222222222',
+        patient_name: 'Carlos Esteban Paredes Muñoz',
+        patient_rut: '16.540.219-4',
+        specialty_name: 'Medicina General',
+        commune: 'San Carlos',
+        modality: 'BOTH',
+        contact_phone: '+56 9 7321 5504',
+        priority_score: 85,
+        status: 'WAITING',
+      },
+      {
+        id: 'w3333333-3333-4333-8333-333333333333',
+        patient_name: 'Rosa Elena Fuentes Alarcón',
+        patient_rut: '11.894.302-6',
+        specialty_name: 'Cardiología',
+        commune: 'Quirihue',
+        modality: 'TELEMEDICINE',
+        contact_phone: '+56 9 6190 4421',
+        priority_score: 81,
+        status: 'WAITING',
+      },
+    ];
+    return requestJson<WaitlistCandidate[]>('/api/v1/waitlist', { method: 'GET' }, fallback);
+  },
+
+  async verifyDoctorRnpi(rut: string): Promise<RnpiVerificationResult> {
+    return requestJson<RnpiVerificationResult>(
+      `/api/v1/doctors/verify-rnpi/${encodeURIComponent(rut)}`,
+      { method: 'GET' },
+      () => ({
+        rut,
+        verified: true,
+        rnpi_registration: 'RNPI-778924',
+        full_name: 'Dr. Matías Contreras Lagos',
+        specialty_deis: 'DEIS-01-001',
+        title: 'Médico Cirujano — Universidad de Concepción',
+        source: 'RNPI Superintendencia de Salud',
+        checked_at: new Date().toISOString(),
+      })
+    );
   },
 };

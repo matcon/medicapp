@@ -1,14 +1,18 @@
 use axum::{
-    extract::State,
+    extract::{Path, State},
     http::{HeaderMap, StatusCode},
     routing::{get, post},
     Json, Router,
 };
 use std::sync::atomic::Ordering;
+use uuid::Uuid;
 
 use medicapp_domain::entities::{appointment::Appointment, user::UserRole};
 use medicapp_shared::{
-    dto::{LockSlotRequest, LockSlotResponse},
+    dto::{
+        AttendanceConfirmationRequest, AttendanceConfirmationResponse, LockSlotRequest,
+        LockSlotResponse, ReleaseToWaitlistResponse, WaitlistCandidateDto,
+    },
     AppResult, DomainError,
 };
 
@@ -21,6 +25,15 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/appointments/lock", post(lock_slot))
         .route("/api/v1/appointments", get(list_appointments))
+        .route(
+            "/api/v1/appointments/:id/confirm-attendance",
+            post(confirm_attendance),
+        )
+        .route(
+            "/api/v1/appointments/:id/release-to-waitlist",
+            post(release_to_waitlist),
+        )
+        .route("/api/v1/waitlist", get(list_waitlist))
 }
 
 /// Endpoint crítico de agendamiento atómico (TC-01):
@@ -74,5 +87,44 @@ async fn list_appointments(
         }
         UserRole::Pharmacist => Vec::new(),
     };
+    Ok(Json(list))
+}
+
+/// Confirmación preventiva 24h/2h antes de la consulta (Motor Anti-NSP 28% -> < 8%).
+async fn confirm_attendance(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(appointment_id): Path<Uuid>,
+    payload: Option<Json<AttendanceConfirmationRequest>>,
+) -> AppResult<Json<AttendanceConfirmationResponse>> {
+    auth.require_roles(&[UserRole::Patient, UserRole::Receptionist, UserRole::Admin])?;
+    let channel = payload
+        .and_then(|Json(p)| p.channel)
+        .unwrap_or_else(|| "WHATSAPP".to_string());
+    let resp = state
+        .pg_adapter
+        .confirm_attendance(appointment_id, &channel)
+        .await?;
+    Ok(Json(resp))
+}
+
+/// Liberación anticipada de cupo con recuperación automática desde Lista de Espera Rural.
+async fn release_to_waitlist(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(appointment_id): Path<Uuid>,
+) -> AppResult<Json<ReleaseToWaitlistResponse>> {
+    auth.require_roles(&[UserRole::Patient, UserRole::Receptionist, UserRole::Admin])?;
+    let resp = state.pg_adapter.release_to_waitlist(appointment_id).await?;
+    Ok(Json(resp))
+}
+
+/// Lista la cola priorizada de pacientes en espera para reasignación rápida en recepción.
+async fn list_waitlist(
+    State(state): State<AppState>,
+    auth: AuthUser,
+) -> AppResult<Json<Vec<WaitlistCandidateDto>>> {
+    auth.require_roles(&[UserRole::Receptionist, UserRole::Doctor, UserRole::Admin])?;
+    let list = state.pg_adapter.list_waitlist().await?;
     Ok(Json(list))
 }

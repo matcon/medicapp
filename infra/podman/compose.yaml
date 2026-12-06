@@ -285,6 +285,8 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana_data:/var/lib/grafana:Z
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ../grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
     networks:
       - app_net
     depends_on:

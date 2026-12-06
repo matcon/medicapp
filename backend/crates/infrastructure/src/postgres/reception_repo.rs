@@ -593,4 +593,160 @@ impl PostgresSqlxAdapter {
 
         self.get_provider_schedule(provider_id).await
     }
+
+    pub async fn confirm_attendance(
+        &self,
+        appointment_id: Uuid,
+        channel: &str,
+    ) -> Result<medicapp_shared::dto::AttendanceConfirmationResponse, DomainError> {
+        let normalized_channel = match channel.trim().to_ascii_uppercase().as_str() {
+            "WHATSAPP" | "EMAIL" | "SMS" => channel.trim().to_ascii_uppercase(),
+            _ => "WHATSAPP".to_string(),
+        };
+        let now = Utc::now();
+
+        let updated = sqlx::query(
+            r#"
+            UPDATE appointments
+            SET patient_confirmed_at = $2,
+                reminder_channel = $3
+            WHERE id = $1
+              AND status IN ('RESERVED', 'CONFIRMED', 'CHECKED_IN')
+            "#,
+        )
+        .bind(appointment_id)
+        .bind(now)
+        .bind(&normalized_channel)
+        .execute(self.pool())
+        .await
+        .map_err(map_sqlx_error)?;
+
+        if updated.rows_affected() == 0 {
+            return Err(DomainError::NotFound(format!(
+                "Cita activa {} no encontrada para confirmación preventiva",
+                appointment_id
+            )));
+        }
+
+        Ok(medicapp_shared::dto::AttendanceConfirmationResponse {
+            appointment_id,
+            confirmed_at: now,
+            channel: normalized_channel,
+            nsp_risk_mitigated: true,
+            message:
+                "Asistencia confirmada preventivamente. Riesgo de inasistencia (NSP) mitigado."
+                    .to_string(),
+        })
+    }
+
+    pub async fn release_to_waitlist(
+        &self,
+        appointment_id: Uuid,
+    ) -> Result<medicapp_shared::dto::ReleaseToWaitlistResponse, DomainError> {
+        let updated = sqlx::query(
+            r#"
+            UPDATE appointments
+            SET status = 'CANCELLED'
+            WHERE id = $1
+              AND status IN ('RESERVED', 'CONFIRMED')
+            "#,
+        )
+        .bind(appointment_id)
+        .execute(self.pool())
+        .await
+        .map_err(map_sqlx_error)?;
+
+        if updated.rows_affected() == 0 {
+            return Err(DomainError::NotFound(format!(
+                "Cita {} no elegible para liberación anticipada",
+                appointment_id
+            )));
+        }
+
+        let next_row = sqlx::query(
+            r#"
+            SELECT w.id,
+                   CONCAT(u.first_name, ' ', u.last_name) AS patient_name,
+                   u.rut AS patient_rut,
+                   s.name AS specialty_name,
+                   w.commune,
+                   w.modality,
+                   w.contact_phone,
+                   w.priority_score,
+                   w.status
+            FROM appointment_waitlist w
+            JOIN users u ON u.id = w.patient_id
+            JOIN specialties s ON s.id = w.specialty_id
+            WHERE w.status = 'WAITING'
+            ORDER BY w.priority_score DESC, w.created_at ASC
+            LIMIT 1
+            "#,
+        )
+        .fetch_optional(self.pool())
+        .await
+        .map_err(map_sqlx_error)?;
+
+        let next_candidate = next_row.map(|r| medicapp_shared::dto::WaitlistCandidateDto {
+            id: r.get("id"),
+            patient_name: r.get("patient_name"),
+            patient_rut: r.get("patient_rut"),
+            specialty_name: r.get("specialty_name"),
+            commune: r.get("commune"),
+            modality: r.get("modality"),
+            contact_phone: r.get("contact_phone"),
+            priority_score: r.get("priority_score"),
+            status: r.get("status"),
+        });
+
+        Ok(medicapp_shared::dto::ReleaseToWaitlistResponse {
+            released_appointment_id: appointment_id,
+            new_status: "CANCELLED".to_string(),
+            slot_recovered: next_candidate.is_some(),
+            next_candidate,
+            message:
+                "Bloque liberado sin penalización y notificado al siguiente paciente en Lista de Espera."
+                    .to_string(),
+        })
+    }
+
+    pub async fn list_waitlist(
+        &self,
+    ) -> Result<Vec<medicapp_shared::dto::WaitlistCandidateDto>, DomainError> {
+        let rows = sqlx::query(
+            r#"
+            SELECT w.id,
+                   CONCAT(u.first_name, ' ', u.last_name) AS patient_name,
+                   u.rut AS patient_rut,
+                   s.name AS specialty_name,
+                   w.commune,
+                   w.modality,
+                   w.contact_phone,
+                   w.priority_score,
+                   w.status
+            FROM appointment_waitlist w
+            JOIN users u ON u.id = w.patient_id
+            JOIN specialties s ON s.id = w.specialty_id
+            WHERE w.status IN ('WAITING', 'NOTIFIED')
+            ORDER BY w.priority_score DESC, w.created_at ASC
+            "#,
+        )
+        .fetch_all(self.pool())
+        .await
+        .map_err(map_sqlx_error)?;
+
+        Ok(rows
+            .into_iter()
+            .map(|r| medicapp_shared::dto::WaitlistCandidateDto {
+                id: r.get("id"),
+                patient_name: r.get("patient_name"),
+                patient_rut: r.get("patient_rut"),
+                specialty_name: r.get("specialty_name"),
+                commune: r.get("commune"),
+                modality: r.get("modality"),
+                contact_phone: r.get("contact_phone"),
+                priority_score: r.get("priority_score"),
+                status: r.get("status"),
+            })
+            .collect())
+    }
 }

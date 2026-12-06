@@ -4,3 +4,4 @@ pub mod minio_worm;
 pub mod password;
 pub mod postgres;
 pub mod redis_lock;
+pub mod rnpi_verifier;

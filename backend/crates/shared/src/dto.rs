@@ -242,3 +242,59 @@ pub struct IceServersResponse {
     pub ttl_seconds: u64,
     pub ice_servers: Vec<IceServerDto>,
 }
+
+// =============================================================================
+// DTOs Motor Anti-Inasistencia (NSP 28% -> < 8%) y Lista de Espera Rural
+// =============================================================================
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct AttendanceConfirmationRequest {
+    pub channel: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AttendanceConfirmationResponse {
+    pub appointment_id: Uuid,
+    pub confirmed_at: DateTime<Utc>,
+    pub channel: String,
+    pub nsp_risk_mitigated: bool,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WaitlistCandidateDto {
+    pub id: Uuid,
+    pub patient_name: String,
+    pub patient_rut: String,
+    pub specialty_name: String,
+    pub commune: String,
+    pub modality: String,
+    pub contact_phone: String,
+    pub priority_score: i16,
+    pub status: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ReleaseToWaitlistResponse {
+    pub released_appointment_id: Uuid,
+    pub new_status: String,
+    pub slot_recovered: bool,
+    pub next_candidate: Option<WaitlistCandidateDto>,
+    pub message: String,
+}
+
+// =============================================================================
+// DTO Verificación RNPI (Superintendencia de Salud — Ley N° 21.541)
+// =============================================================================
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RnpiVerificationDto {
+    pub rut: String,
+    pub verified: bool,
+    pub rnpi_registration: Option<String>,
+    pub full_name: Option<String>,
+    pub specialty_deis: Option<String>,
+    pub title: Option<String>,
+    pub source: String,
+    pub checked_at: DateTime<Utc>,
+}

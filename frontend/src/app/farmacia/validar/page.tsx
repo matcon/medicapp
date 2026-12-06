@@ -7,6 +7,7 @@ import {
   Clock,
   FirstAidKit,
   MagnifyingGlass,
+  Printer,
   QrCode,
   SealCheck,
   WarningCircle,
@@ -14,6 +15,8 @@ import {
 import { PrescriptionRecord, medicAppApi } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { formatRut } from '@/lib/rut';
+import { PrescriptionQrSvg } from '@/components/PrescriptionQrSvg';
+import { PrintablePrescriptionModal } from '@/components/PrintablePrescriptionModal';
 
 const STATUS_BADGE: Record<
   PrescriptionRecord['status'],
@@ -41,14 +44,14 @@ export default function ValidarRecetaPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [prescription, setPrescription] = useState<PrescriptionRecord | null>(null);
+  const [showPrintModal, setShowPrintModal] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const paramId = new URLSearchParams(window.location.search).get('id');
-      if (paramId) {
-        setRxCode(paramId);
-        runVerification(paramId);
-      }
+      const initialCode = paramId || 'RX-2026-NUBLE-8841';
+      setRxCode(initialCode);
+      runVerification(initialCode);
     }
   }, []);
 
@@ -254,53 +257,76 @@ export default function ValidarRecetaPage() {
               </span>
             </div>
 
-            <dl className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <dt className="text-xs font-semibold uppercase text-clinical-subtext">
-                  Medicamento prescrito (DCI)
-                </dt>
-                <dd className="mt-1 text-base font-bold text-clinical-text">
-                  {prescription.medication_name}
-                </dd>
+            <dl className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+              <div className="sm:col-span-2 space-y-4">
+                <div>
+                  <dt className="text-xs font-semibold uppercase text-clinical-subtext">
+                    Medicamento prescrito (DCI)
+                  </dt>
+                  <dd className="mt-1 text-base font-bold text-clinical-text">
+                    {prescription.medication_name}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase text-clinical-subtext">
+                    Posologia e indicaciones
+                  </dt>
+                  <dd className="mt-1 text-clinical-text">{prescription.dosage_instructions}</dd>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs font-semibold uppercase text-clinical-subtext">
+                      Facultativo suscriptor
+                    </dt>
+                    <dd className="mt-1 font-semibold text-clinical-text">
+                      {prescription.prescriber_name} ({prescription.prescriber_rnpi})
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase text-clinical-subtext">
+                      Vigencia limite
+                    </dt>
+                    <dd className="mt-1 inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums text-clinical-text">
+                      <Clock size={16} weight="bold" aria-hidden="true" />
+                      {prescription.valid_until}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase text-clinical-subtext">
+                      Certificado X.509 HSM (FEA)
+                    </dt>
+                    <dd className="mt-1 font-mono text-xs text-clinical-text">
+                      {prescription.fea_cert_serial}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase text-clinical-subtext">
+                      Sobre digital PKCS#7
+                    </dt>
+                    <dd className="mt-1 truncate font-mono text-xs text-clinical-subtext">
+                      {prescription.fea_signature_b64}
+                    </dd>
+                  </div>
+                </div>
               </div>
-              <div className="sm:col-span-2">
-                <dt className="text-xs font-semibold uppercase text-clinical-subtext">
-                  Posologia e indicaciones
-                </dt>
-                <dd className="mt-1 text-clinical-text">{prescription.dosage_instructions}</dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase text-clinical-subtext">
-                  Facultativo suscriptor
-                </dt>
-                <dd className="mt-1 font-semibold text-clinical-text">
-                  {prescription.prescriber_name} ({prescription.prescriber_rnpi})
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase text-clinical-subtext">
-                  Vigencia limite
-                </dt>
-                <dd className="mt-1 inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums text-clinical-text">
-                  <Clock size={16} weight="bold" aria-hidden="true" />
-                  {prescription.valid_until}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase text-clinical-subtext">
-                  Certificado X.509 HSM (FEA)
-                </dt>
-                <dd className="mt-1 font-mono text-xs text-clinical-text">
-                  {prescription.fea_cert_serial}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase text-clinical-subtext">
-                  Sobre digital PKCS#7
-                </dt>
-                <dd className="mt-1 truncate font-mono text-xs text-clinical-subtext">
-                  {prescription.fea_signature_b64}
-                </dd>
+
+              {/* Código QR ISO/IEC 18004 Real Escaneable */}
+              <div className="flex flex-col items-center justify-center rounded-control border border-slate-200 bg-white p-4 text-center">
+                <PrescriptionQrSvg
+                  value={
+                    prescription.validation_qr_url ||
+                    `https://medicapp.iachi.cl/farmacia/validar?id=${encodeURIComponent(
+                      prescription.id
+                    )}`
+                  }
+                  sizePx={148}
+                />
+                <p className="mt-2 font-mono text-[11px] font-bold text-slate-800">
+                  QR ISO/IEC 18004 Verificable
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Escaneable con cámara móvil
+                </p>
               </div>
             </dl>
 
@@ -312,22 +338,40 @@ export default function ValidarRecetaPage() {
                 </strong>
               </p>
 
-              {prescription.status === 'ACTIVE' ? (
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={handleDispense}
-                  disabled={dispensing}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-control bg-clinical-accent px-5 text-sm font-semibold text-white hover:bg-clinical-accent-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent"
+                  onClick={() => setShowPrintModal(true)}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control border border-clinical-border bg-white px-4 text-sm font-semibold text-clinical-text hover:bg-slate-50"
                 >
-                  {dispensing ? 'Registrando despacho...' : 'Registrar dispensacion unica'}
+                  <Printer size={18} weight="bold" aria-hidden="true" />
+                  Receta Oficial PDF (D.S. 58)
                 </button>
-              ) : (
-                <span className="text-xs font-semibold text-clinical-subtext">
-                  Esta receta no admite nuevas dispensaciones.
-                </span>
-              )}
+
+                {prescription.status === 'ACTIVE' ? (
+                  <button
+                    type="button"
+                    onClick={handleDispense}
+                    disabled={dispensing}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-control bg-clinical-accent px-5 text-sm font-semibold text-white hover:bg-clinical-accent-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-accent"
+                  >
+                    {dispensing ? 'Registrando despacho...' : 'Registrar dispensacion unica'}
+                  </button>
+                ) : (
+                  <span className="text-xs font-semibold text-clinical-subtext">
+                    Esta receta no admite nuevas dispensaciones.
+                  </span>
+                )}
+              </div>
             </div>
           </article>
+        )}
+
+        {showPrintModal && prescription && (
+          <PrintablePrescriptionModal
+            prescription={prescription}
+            onClose={() => setShowPrintModal(false)}
+          />
         )}
       </section>
     </div>

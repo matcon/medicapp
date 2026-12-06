@@ -30,22 +30,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validar sintaxis YAML (OpenAPI, Podman Compose, Prometheus)
+      - name: Validar sintaxis YAML/JSON y Paridad SDD (OpenAPI <-> Axum <-> TS)
         run: |
           pip install pyyaml openapi-spec-validator
-          python3 -c "
-          import yaml
-          for path in [
-              'specs/openapi.yaml',
-              'infra/podman/compose.yaml',
-              'infra/prometheus/prometheus.yml',
-              'infra/prometheus/alerts.yml',
-          ]:
-              with open(path, 'r', encoding='utf-8') as f:
-                  data = yaml.safe_load(f)
-              assert data is not None, f'{path} vacío'
-              print(f'[OK] YAML válido: {path}')
-          "
+          python3 qa/verify_sdd_contract_parity.py
           openapi-spec-validator specs/openapi.yaml
 
   backend-rust-devsecops:
@@ -105,8 +93,10 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Verificación de tipos estricta (tsc --noEmit)
-        run: npx tsc --noEmit
+      - name: Verificación de tipos estricta (tsc --noEmit) y pruebas unitarias (RUT + QR ISO 18004)
+        run: |
+          npx tsc --noEmit
+          npm run test:unit
 
       - name: Build de producción Next.js standalone
         run: npm run build
@@ -116,6 +106,23 @@ jobs:
 
       - name: Ejecutar pruebas E2E y accesibilidad WCAG 2.1 AA (Playwright + axe-core)
         run: npx playwright test --reporter=list
+
+  supply-chain-sbom-trivy:
+    name: DevSecOps Ley 21.663 — SBOM CycloneDX & Escaneo Trivy
+    runs-on: ubuntu-latest
+    needs: [backend-rust-devsecops, frontend-nextjs-a11y]
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Generar SBOM CycloneDX y escanear vulnerabilidades críticas/altas (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: cyclonedx
+          output: sbom-medicapp-cyclonedx.json
+          severity: CRITICAL,HIGH
 
   staging-load-k6:
     name: Staging — Smoke Test & k6 (PT-01 / PT-02)

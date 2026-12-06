@@ -92,3 +92,14 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  header,
+  footer,
+  .skip-link {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

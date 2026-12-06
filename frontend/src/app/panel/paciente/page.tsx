@@ -39,6 +39,22 @@ function formatClp(amount: number): string {
 export default function PanelPacientePage() {
   const { user, isAuthenticated, isPatient, institution, loginAsDemoPatient } = useAuth();
   const [appointments, setAppointments] = useState<EnrichedAppointment[]>([]);
+  const [confirmedMap, setConfirmedMap] = useState<Record<string, boolean>>({});
+  const [nspNotice, setNspNotice] = useState<string | null>(null);
+
+  async function handleConfirmAttendance(apptId: string) {
+    const resp = await medicAppApi.confirmAttendance(apptId, 'WHATSAPP');
+    setConfirmedMap((prev) => ({ ...prev, [apptId]: true }));
+    setNspNotice(resp.message);
+  }
+
+  async function handleReleaseToWaitlist(apptId: string) {
+    const resp = await medicAppApi.releaseToWaitlist(apptId);
+    setAppointments((prev) =>
+      prev.map((a) => (a.id === apptId ? { ...a, status: 'CANCELLED' } : a))
+    );
+    setNspNotice(resp.message);
+  }
 
   async function loadAppointments() {
     const all = await medicAppApi.listEnrichedAppointments();
@@ -193,6 +209,16 @@ export default function PanelPacientePage() {
 
       <h2 className="mt-8 text-lg font-bold text-slate-900">Mis Horas Médicas y Comprobantes</h2>
 
+      {nspNotice && (
+        <div
+          role="status"
+          className="mt-3 flex items-center gap-2 rounded-control border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900"
+        >
+          <CheckCircle size={16} weight="bold" className="shrink-0 text-emerald-700" />
+          <span>{nspNotice}</span>
+        </div>
+      )}
+
       <div className="mt-4 space-y-4">
         {appointments.map((appt) => (
           <div
@@ -239,6 +265,35 @@ export default function PanelPacientePage() {
                 <strong>{formatClp(appt.copay_amount)}</strong>
                 {appt.payment_receipt_number ? ` · Comprobante ${appt.payment_receipt_number}` : ''}
               </p>
+
+              {(appt.status === 'CONFIRMED' || appt.status === 'RESERVED') && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 pt-1">
+                  {confirmedMap[appt.id] ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-800">
+                      <CheckCircle size={13} weight="bold" />
+                      Asistencia 24h confirmada (Anti-NSP)
+                    </span>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleConfirmAttendance(appt.id)}
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-control border border-teal-300 bg-teal-50 px-3 text-xs font-bold text-teal-900 hover:bg-teal-100"
+                      >
+                        <CheckCircle size={14} weight="bold" />
+                        Confirmar Asistencia (24h)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleReleaseToWaitlist(appt.id)}
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-control border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800"
+                      >
+                        No podré asistir (Liberar a Lista de Espera)
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>

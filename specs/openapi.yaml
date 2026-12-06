@@ -305,6 +305,21 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/doctors/verify-rnpi/{rut}:
+    get:
+      tags: [Directory]
+      operationId: verifyDoctorRnpi
+      summary: Verificar inscripción vigente del facultativo en el RNPI (Ley 21.541)
+      parameters:
+        - name: rut
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Resultado estructurado de acreditación RNPI (Superintendencia de Salud)
+
   /api/v1/schedules/{provider_id}:
     get:
       tags: [Directory]
@@ -420,6 +435,53 @@ paths:
                   $ref: '#/components/schemas/Appointment'
         '401':
           $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/appointments/{id}/confirm-attendance:
+    post:
+      tags: [Appointments]
+      operationId: confirmAppointmentAttendance
+      summary: Confirmación preventiva 24h de asistencia del paciente (Motor Anti-NSP)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Asistencia confirmada preventivamente
+
+  /api/v1/appointments/{id}/release-to-waitlist:
+    post:
+      tags: [Appointments]
+      operationId: releaseAppointmentToWaitlist
+      summary: Liberar anticipadamente una cita y proponer siguiente candidato de Lista de Espera
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Bloque liberado sin penalización y paciente prioritario notificado
+
+  /api/v1/waitlist:
+    get:
+      tags: [Appointments]
+      operationId: listWaitlistCandidates
+      summary: Listar cola priorizada de Lista de Espera Rural (RECEPTIONIST, DOCTOR, ADMIN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de candidatos ordenados por priority_score
 
   /api/v1/payments/webhook:
     post:

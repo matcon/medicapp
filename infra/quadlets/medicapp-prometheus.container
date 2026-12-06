@@ -1,0 +1,23 @@
+[Unit]
+Description=MedicApp Prometheus v2.53 — Recolección de Métricas y Alertas SLA (Ley 21.663)
+After=network-online.target app_net-network.service
+Requires=app_net-network.service
+
+[Container]
+ContainerName=medicapp-prometheus
+Image=docker.io/prom/prometheus:v2.53.0
+Network=app_net.network
+NoNewPrivileges=true
+Volume=%h/medicapp_sdd/infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+Volume=%h/medicapp_sdd/infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro,Z
+Volume=/data/prometheus:/prometheus:Z
+Exec=--config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=30d
+SecurityLabelType=container_t
+
+[Service]
+Restart=always
+RestartSec=5s
+MemoryMax=512M
+
+[Install]
+WantedBy=default.target

@@ -13,11 +13,11 @@ MedicApp está diseñada bajo **Specification-Driven Development (SDD)** y **Arq
 - **Dominio Puro & Puertos (`backend/crates/domain`, `ports`, `shared`)**: Validación de RUT chileno Módulo 11, máquina de estados de citas, serialización HL7 FHIR R4 CL Core y sellado criptográfico SHA-256.
 - **Adaptadores Primarios (`backend/crates/api`, `server`)**: API REST v1 (`/api/v1/*`), señalización WebRTC unificada sobre Tokio WebSockets (`GET /ws/telemedicine/{room_token}`), webhooks Flow API v2 HMAC-SHA256 y métricas Prometheus (`/metrics`).
 - **Adaptadores Secundarios (`backend/crates/infrastructure`)**:
-  - **PostgreSQL 15.4**: Persistencia ACID (11 tablas en 3NF, 5 roles RBAC incluyendo `PHARMACIST`, federación `claveunica_sub` y `provider_schedules`), índices únicos parciales `uq_active_provider_slot` y `uq_active_patient_slot` anticolisión, y triggers `prevent_medical_record_tampering` (`SQLSTATE P0001`).
+  - **PostgreSQL 15.4**: Persistencia ACID (12 tablas en 3NF, 5 roles RBAC incluyendo `PHARMACIST`, federación `claveunica_sub`, `provider_schedules` y `appointment_waitlist` Anti-NSP), índices únicos parciales `uq_active_provider_slot` y `uq_active_patient_slot` anticolisión, y triggers `prevent_medical_record_tampering` (`SQLSTATE P0001`).
   - **Redis 7.2 (AOF sync)**: Bloqueo atómico temporal `SET slot_key client_id NX PX 600000` (TTL 600 s) con liberación condicionada por script Lua.
   - **MinIO S3 Storage**: Custodia inmutable **WORM 15 años** (`Object Lock` modo `COMPLIANCE`, D.S. 41).
   - **Coturn 4.6.x**: STUN/TURN en `3478` y relay UDP acotado `49152-49500` para WebRTC DTLS-SRTP E2EE.
-- **Frontend (`frontend/`)**: TypeScript 5.x + Next.js 14 standalone + Tailwind CSS 3.4 auditado bajo **WCAG 2.1 AA**.
+- **Frontend (`frontend/`)**: TypeScript 5.x + Next.js 14 standalone + Tailwind CSS 3.4 + **PWA rural offline-ready** (`manifest.webmanifest` + `sw.js`), **codificador QR ISO/IEC 18004** en TypeScript puro (`qrCore.mjs`) con Receta Oficial imprimible (D.S. 58) y portal comercial B2B `/planes` con calculadora ROI Anti-NSP, auditado bajo **WCAG 2.1 AA**.
 
 ---
 
@@ -26,13 +26,14 @@ MedicApp está diseñada bajo **Specification-Driven Development (SDD)** y **Arq
 ```text
 medicapp_sdd/
 ├── database/
-│   ├── README.md                                     # Guía relacional de 11 tablas 3NF y ejecución SQL
-│   ├── 01_schema_consolidado_postgresql15.sql        # DDL consolidado (migraciones 001..006 + triggers P0001)
-│   ├── 02_seed_datos_demo_nuble.sql                  # Seed idempotente de 5 roles RBAC, DEIS, RNPI y agendas
+│   ├── README.md                                     # Guía relacional de 12 tablas 3NF y ejecución SQL
+│   ├── 01_schema_consolidado_postgresql15.sql        # DDL consolidado (migraciones 001..007 + triggers P0001)
+│   ├── 02_seed_datos_demo_nuble.sql                  # Seed idempotente de 5 roles RBAC, DEIS, RNPI y lista de espera
 │   └── 03_verificacion_integridad_worm_y_rbac.sql    # Script SQL de verificación transaccional ACID/WORM
 ├── specs/
 │   ├── openapi.yaml                                  # Contrato SDD OpenAPI 3.1.0 completo
 │   ├── compliance_matrix.md                          # Matriz regulatoria chilena, SLAs y URLs BCN verificadas
+│   ├── gobernanza_comercial/                         # Autoevaluación CENS, Contrato DPA Ley 21.719 y Piloto Ñuble
 │   └── adr/
 │       └── ADR-01-consolidacion-arquitectonica.md    # Conciliación técnica y financiera EV1/EV2 -> EV4
 ├── infra/
@@ -41,9 +42,10 @@ medicapp_sdd/
 │   │   └── Containerfile.frontend                    # Node 20 -> Next.js standalone UID 1001
 │   ├── podman/
 │   │   └── compose.yaml                              # Microsegmentación Zero Trust (3 redes)
-│   ├── quadlets/                                     # 7 unidades Systemd Quadlets + 3 redes (OCI sa-santiago-1)
+│   ├── quadlets/                                     # 9 unidades Systemd Quadlets + 3 redes (OCI sa-santiago-1)
 │   ├── caddy/Caddyfile                               # TLS 1.3 + Coraza WAF (OWASP CRS v4)
 │   ├── coturn/turnserver.conf                        # STUN/TURN 3478 + UDP 49152-49500
+│   ├── grafana/                                      # Provisioning declarativo y dashboard SLA-01/02/03
 │   └── prometheus/                                   # Scrape /metrics + alertas SLA (RAM>85%, p99>85ms)
 ├── qa/
 │   ├── k6/

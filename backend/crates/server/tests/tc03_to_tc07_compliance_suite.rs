@@ -678,3 +678,27 @@ async fn tc07_rbac_isolation_and_arco_15_business_days_audit() {
         ticket.ticket_code, ticket.due_date, audits[0].payload_hash
     );
 }
+
+#[tokio::test]
+async fn tc08_anti_nsp_and_rnpi_registry_verification() {
+    use medicapp_infrastructure::rnpi_verifier::RnpiVerifier;
+
+    let verifier = RnpiVerifier::default();
+    let accredited = verifier
+        .verify_rut("15.892.410-2")
+        .expect("RUT medico valido debe consultarse");
+    assert!(accredited.verified);
+    assert_eq!(accredited.rnpi_registration.as_deref(), Some("RNPI-778924"));
+
+    let non_doctor = verifier
+        .verify_rut("18.293.847-5")
+        .expect("RUT paciente valido retorna verified=false");
+    assert!(!non_doctor.verified);
+    assert!(verifier.verify_rut("15.892.410-9").is_err());
+
+    println!(
+        "[TC-08] PASS: Verificador RNPI Ley 21.541 ({} -> {}) y rechazo de RUT invalido",
+        accredited.rut,
+        accredited.rnpi_registration.unwrap_or_default()
+    );
+}

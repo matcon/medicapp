@@ -119,3 +119,36 @@ SELECT
     'Pago presencial con tarjeta debito en meson Chillan.',
     CURRENT_TIMESTAMP - INTERVAL '10 minutes'
 WHERE NOT EXISTS (SELECT 1 FROM appointments WHERE id = 'd3333333-3333-4333-8333-333333333333');
+
+-- 7. Candidatos en Lista de Espera Rural (Motor Anti-NSP Ñuble)
+INSERT INTO appointment_waitlist (
+    id, patient_id, specialty_id, preferred_provider_id, modality, commune,
+    contact_phone, priority_score, status
+)
+SELECT
+    'w1111111-1111-4111-8111-111111111111',
+    (SELECT id FROM users WHERE rut = '19482910-8'),
+    (SELECT id FROM specialties WHERE code_deis = 'DEIS-02-001'),
+    (SELECT id FROM providers WHERE rnpi_registration = 'RNPI-482910'),
+    'TELEMEDICINE',
+    'Coihueco',
+    '+56984120933',
+    92,
+    'WAITING'
+WHERE NOT EXISTS (SELECT 1 FROM appointment_waitlist WHERE id = 'w1111111-1111-4111-8111-111111111111');
+
+INSERT INTO appointment_waitlist (
+    id, patient_id, specialty_id, preferred_provider_id, modality, commune,
+    contact_phone, priority_score, status
+)
+SELECT
+    'w2222222-2222-4222-8222-222222222222',
+    (SELECT id FROM users WHERE rut = '18293847-5'),
+    (SELECT id FROM specialties WHERE code_deis = 'DEIS-01-001'),
+    (SELECT id FROM providers WHERE rnpi_registration = 'RNPI-778924'),
+    'BOTH',
+    'San Carlos',
+    '+56973215504',
+    85,
+    'WAITING'
+WHERE NOT EXISTS (SELECT 1 FROM appointment_waitlist WHERE id = 'w2222222-2222-4222-8222-222222222222');

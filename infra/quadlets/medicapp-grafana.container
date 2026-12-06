@@ -1,0 +1,24 @@
+[Unit]
+Description=MedicApp Grafana 10.4 — Tableros Provisionados SLA-01 / SLA-02 / SLA-03
+After=network-online.target app_net-network.service medicapp-prometheus.service
+Requires=app_net-network.service medicapp-prometheus.service
+
+[Container]
+ContainerName=medicapp-grafana
+Image=docker.io/grafana/grafana:10.4.5
+Network=app_net.network
+NoNewPrivileges=true
+EnvironmentFile=%h/.config/medicapp/grafana.env
+Environment=GF_USERS_ALLOW_SIGN_UP=false
+Volume=/data/grafana:/var/lib/grafana:Z
+Volume=%h/medicapp_sdd/infra/grafana/provisioning:/etc/grafana/provisioning:ro,Z
+Volume=%h/medicapp_sdd/infra/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
+SecurityLabelType=container_t
+
+[Service]
+Restart=always
+RestartSec=5s
+MemoryMax=512M
+
+[Install]
+WantedBy=default.target

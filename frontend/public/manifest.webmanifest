@@ -1,0 +1,18 @@
+{
+  "name": "MedicApp — Red Asistencial y Telemedicina Ñuble",
+  "short_name": "MedicApp",
+  "description": "Agendamiento atómico, telemedicina WebRTC cifrada y receta electrónica FEA (IACHI SpA, Región de Ñuble, Chile).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0F766E",
+  "lang": "es-CL",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

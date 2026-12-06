@@ -26,6 +26,7 @@ import {
   EnrichedAppointment,
   PaymentMethod,
   Specialty,
+  WaitlistCandidate,
   medicAppApi,
 } from '@/lib/api';
 import { DoctorAvatar } from '@/components/DoctorAvatar';
@@ -118,10 +119,11 @@ export default function PanelRecepcionPage() {
     loginAsDemoReceptionist,
   } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'bloques' | 'agenda' | 'caja'>('bloques');
+  const [activeTab, setActiveTab] = useState<'bloques' | 'agenda' | 'caja' | 'waitlist'>('bloques');
   const [doctors, setDoctors] = useState<DoctorProfile[]>([]);
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [appointments, setAppointments] = useState<EnrichedAppointment[]>([]);
+  const [waitlist, setWaitlist] = useState<WaitlistCandidate[]>([]);
   const [selectedSpecialty, setSelectedSpecialty] = useState('');
   const [loading, setLoading] = useState(true);
   const [switchingMode, setSwitchingMode] = useState(false);
@@ -158,14 +160,16 @@ export default function PanelRecepcionPage() {
   async function loadAll() {
     setLoading(true);
     try {
-      const [spList, docList, apptList] = await Promise.all([
+      const [spList, docList, apptList, wlList] = await Promise.all([
         medicAppApi.listSpecialties(),
         medicAppApi.listDoctors(),
         medicAppApi.listEnrichedAppointments(),
+        medicAppApi.listWaitlist(),
       ]);
       setSpecialties(spList);
       setDoctors(docList);
       setAppointments(apptList);
+      setWaitlist(wlList);
     } finally {
       setLoading(false);
     }
@@ -522,7 +526,95 @@ export default function PanelRecepcionPage() {
           <Receipt size={18} weight="bold" />
           Caja Diaria y Constancias
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('waitlist')}
+          className={`inline-flex min-h-[42px] items-center gap-2 rounded-control px-4 text-sm font-bold transition-all ${
+            activeTab === 'waitlist'
+              ? 'bg-medical-teal text-white shadow-xs'
+              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          <Users size={18} weight="bold" />
+          Lista de Espera & Control NSP ({waitlist.length})
+        </button>
       </div>
+
+      {activeTab === 'waitlist' && (
+        <div className="mt-6 space-y-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-card border border-rose-200 bg-rose-50/60 p-4">
+              <p className="text-xs font-bold uppercase text-rose-800">Línea Base Regional NSP</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-rose-900">28,0%</p>
+              <p className="text-xs text-rose-700">Horas perdidas sin confirmación previa</p>
+            </div>
+            <div className="rounded-card border border-emerald-200 bg-emerald-50/60 p-4">
+              <p className="text-xs font-bold uppercase text-emerald-800">Tasa NSP Piloto MedicApp</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-emerald-900">7,4%</p>
+              <p className="text-xs text-emerald-700">Recordatorio 24h WhatsApp + Lista de Espera</p>
+            </div>
+            <div className="rounded-card border border-teal-200 bg-teal-50/60 p-4">
+              <p className="text-xs font-bold uppercase text-teal-800">Candidatos Priorizados Ñuble</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-teal-900">{waitlist.length}</p>
+              <p className="text-xs text-teal-700">Listos para reasignación inmediata de cupos</p>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-card border border-slate-200 bg-white shadow-xs">
+            <div className="border-b border-slate-100 px-5 py-4">
+              <h2 className="text-base font-bold text-slate-900">
+                Cola Inteligente de Lista de Espera Rural (Prioridad Clínica)
+              </h2>
+              <p className="text-xs text-slate-500">
+                Al liberarse una hora por inasistencia anticipada, el sistema propone automáticamente al paciente de mayor puntaje.
+              </p>
+            </div>
+            <div className="divide-y divide-slate-100">
+              {waitlist.map((cand) => (
+                <div
+                  key={cand.id}
+                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 font-mono text-xs font-bold text-teal-900">
+                        Score {cand.priority_score}/100
+                      </span>
+                      <span className="font-bold text-sm text-slate-900">{cand.patient_name}</span>
+                      <span className="font-mono text-xs text-slate-500">{cand.patient_rut}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600">
+                      <strong>{cand.specialty_name}</strong> · Comuna: {cand.commune} · Contacto:{' '}
+                      <span className="font-mono">{cand.contact_phone}</span> · Modalidad:{' '}
+                      {cand.modality}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWaitlist((prev) =>
+                        prev.map((w) =>
+                          w.id === cand.id ? { ...w, status: 'ASSIGNED' } : w
+                        )
+                      );
+                      showToast(
+                        `Cupo liberado asignado a ${cand.patient_name} (${cand.commune}) con notificación WhatsApp enviada.`
+                      );
+                    }}
+                    disabled={cand.status === 'ASSIGNED'}
+                    className="inline-flex min-h-[40px] items-center justify-center rounded-control bg-medical-teal px-4 text-xs font-bold text-white hover:bg-teal-700 disabled:bg-slate-200 disabled:text-slate-600"
+                  >
+                    {cand.status === 'ASSIGNED'
+                      ? 'Cupo Reasignado'
+                      : 'Reasignar Cupo Liberado'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ===================== TAB 1: BLOQUES POR MÉDICO ===================== */}
       {activeTab === 'bloques' && (

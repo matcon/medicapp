@@ -1,0 +1,55 @@
+{
+  "uid": "medicapp-sla-ops-v1",
+  "title": "MedicApp — Observabilidad SLA-01 / SLA-02 / SLA-03 & Operación Clínica Ñuble",
+  "tags": ["medicapp", "sla", "rust", "oci-sa-santiago-1", "ley-21663"],
+  "timezone": "America/Santiago",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Disponibilidad API (SLA-01 Piloto >= 99,5% / HA >= 99,9%)",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "avg_over_time(up{job=\"medicapp-backend\"}[30d]) * 100", "refId": "A" }]
+    },
+    {
+      "id": 2,
+      "type": "gauge",
+      "title": "Latencia HTTP p99 Backend Rust (Meta PT-02 < 85 ms)",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) * 1000", "refId": "A" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Colisiones de Cupo Bloqueadas (HTTP 409 ACID)",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "expr": "medicapp_slot_conflicts_total", "refId": "A" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Memoria RSS Proceso Rust (Meta < 150 MB)",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "expr": "process_resident_memory_bytes{job=\"medicapp-backend\"} / 1048576", "refId": "A" }]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Throughput Sostenido (req/s) — Objetivo PT-02 (1.000 req/s)",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 4 },
+      "targets": [{ "expr": "sum(rate(medicapp_requests_total[1m]))", "refId": "A" }]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Latencia p95 Emisión FEA y Validación QR Farmacia (SLA-03)",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 4 },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{route=~\"/api/v1/prescriptions.*\"}[5m])) by (le)) * 1000", "refId": "A" }
+      ]
+    }
+  ]
+}
