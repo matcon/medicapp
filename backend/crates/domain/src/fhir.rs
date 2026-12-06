@@ -6,10 +6,14 @@ use uuid::Uuid;
 use crate::entities::{medical_record::MedicalRecord, user::User};
 
 /// Perfil HL7 FHIR R4 Core Chile (CL Core — MINSAL / Ley 21.668).
-pub const CL_CORE_PATIENT_PROFILE: &str = "https://hl7chile.cl/fhir/ig/clcore/StructureDefinition/CorePacienteCl";
-pub const CL_CORE_ENCOUNTER_PROFILE: &str = "https://hl7chile.cl/fhir/ig/clcore/StructureDefinition/CoreEncuentroCl";
-pub const CL_CORE_CONDITION_PROFILE: &str = "https://hl7chile.cl/fhir/ig/clcore/StructureDefinition/CoreDiagnosticoCl";
-pub const CL_CORE_MEDICATION_REQUEST_PROFILE: &str = "https://hl7chile.cl/fhir/ig/clcore/StructureDefinition/CoreRecetaCl";
+pub const CL_CORE_PATIENT_PROFILE: &str =
+    "https://hl7chile.cl/fhir/ig/clcore/StructureDefinition/CorePacienteCl";
+pub const CL_CORE_ENCOUNTER_PROFILE: &str =
+    "https://hl7chile.cl/fhir/ig/clcore/StructureDefinition/CoreEncuentroCl";
+pub const CL_CORE_CONDITION_PROFILE: &str =
+    "https://hl7chile.cl/fhir/ig/clcore/StructureDefinition/CoreDiagnosticoCl";
+pub const CL_CORE_MEDICATION_REQUEST_PROFILE: &str =
+    "https://hl7chile.cl/fhir/ig/clcore/StructureDefinition/CoreRecetaCl";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FhirMedicationRequestInput {
@@ -251,10 +255,16 @@ mod tests {
         assert_eq!(bundle["resourceType"], "Bundle");
         assert_eq!(bundle["entry"].as_array().unwrap().len(), 3);
         assert_eq!(bundle["entry"][0]["resource"]["resourceType"], "Patient");
-        assert_eq!(bundle["entry"][0]["resource"]["identifier"][0]["value"], "12345678-5");
+        assert_eq!(
+            bundle["entry"][0]["resource"]["identifier"][0]["value"],
+            "12345678-5"
+        );
         assert_eq!(bundle["entry"][1]["resource"]["resourceType"], "Encounter");
         assert_eq!(bundle["entry"][2]["resource"]["resourceType"], "Condition");
-        assert_eq!(bundle["entry"][2]["resource"]["code"]["coding"][0]["code"], "J06.9");
+        assert_eq!(
+            bundle["entry"][2]["resource"]["code"]["coding"][0]["code"],
+            "J06.9"
+        );
     }
 
     #[test]
@@ -276,7 +286,10 @@ mod tests {
         let mr = serialize_medication_request_cl_core(&input);
         assert_eq!(mr["resourceType"], "MedicationRequest");
         assert_eq!(mr["status"], "active");
-        assert_eq!(mr["medicationCodeableConcept"]["coding"][0]["code"], "DCI-N02BE01");
+        assert_eq!(
+            mr["medicationCodeableConcept"]["coding"][0]["code"],
+            "DCI-N02BE01"
+        );
         assert_eq!(mr["requester"]["identifier"]["value"], "RNPI-16-99881");
     }
 }

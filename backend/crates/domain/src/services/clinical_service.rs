@@ -10,11 +10,8 @@ use medicapp_shared::{
 
 use crate::{
     entities::{
-        appointment::AppointmentStatus,
-        audit_log::AuditLog,
-        consent::InformedConsent,
-        medical_record::MedicalRecord,
-        user::UserRole,
+        appointment::AppointmentStatus, audit_log::AuditLog, consent::InformedConsent,
+        medical_record::MedicalRecord, user::UserRole,
     },
     fhir::serialize_clinical_bundle,
     ports::{

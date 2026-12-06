@@ -76,7 +76,10 @@ async fn seed_doctor_and_patients(
         bio: Some("Especialista Ñuble".to_string()),
         created_at: Utc::now(),
     };
-    let provider = pg.create_provider(&provider).await.expect("Crear prestador");
+    let provider = pg
+        .create_provider(&provider)
+        .await
+        .expect("Crear prestador");
 
     let mut patients = Vec::with_capacity(patient_count);
     for i in 0..patient_count {
@@ -183,7 +186,10 @@ async fn test_lock_atomic_concurrency_100_threads() {
         }
     }
 
-    assert_eq!(ok_count, 1, "Exactamente 1 hilo debe adquirir el lock (200 OK)");
+    assert_eq!(
+        ok_count, 1,
+        "Exactamente 1 hilo debe adquirir el lock (200 OK)"
+    );
     assert_eq!(
         conflict_count, 99,
         "Exactamente 99 hilos deben recibir 409 Conflict"
@@ -350,7 +356,10 @@ async fn test_lock_ttl_expiration_and_late_webhook() {
     assert_eq!(resp_a.payment_status, "REFUNDED");
     assert_eq!(resp_a.appointment_status, "CANCELLED");
 
-    let persisted_a = AppointmentRepository::find_by_id(pg.as_ref(), lock_a.appointment_id).await.unwrap().unwrap();
+    let persisted_a = AppointmentRepository::find_by_id(pg.as_ref(), lock_a.appointment_id)
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(persisted_a.payment_status, PaymentStatus::Refunded);
     assert!(
         flow.recorded_refunds()

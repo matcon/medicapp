@@ -23,8 +23,9 @@ impl Argon2TotpAdapter {
     }
 
     fn argon2_instance() -> Result<Argon2<'static>, DomainError> {
-        let params = Params::new(19_456, 2, 1, None)
-            .map_err(|e| DomainError::CryptoError(format!("Parámetros Argon2id inválidos: {}", e)))?;
+        let params = Params::new(19_456, 2, 1, None).map_err(|e| {
+            DomainError::CryptoError(format!("Parámetros Argon2id inválidos: {}", e))
+        })?;
         Ok(Argon2::new(Algorithm::Argon2id, Version::V0x13, params))
     }
 }
@@ -39,7 +40,11 @@ impl CredentialSecurityPort for Argon2TotpAdapter {
             .map_err(|e| DomainError::CryptoError(format!("Error generando hash Argon2id: {}", e)))
     }
 
-    fn verify_password(&self, plain_password: &str, password_hash: &str) -> Result<bool, DomainError> {
+    fn verify_password(
+        &self,
+        plain_password: &str,
+        password_hash: &str,
+    ) -> Result<bool, DomainError> {
         let parsed = PasswordHash::new(password_hash)
             .map_err(|e| DomainError::CryptoError(format!("Hash Argon2id malformado: {}", e)))?;
         let argon2 = Self::argon2_instance()?;
@@ -51,9 +56,9 @@ impl CredentialSecurityPort for Argon2TotpAdapter {
     fn generate_totp_secret(&self, account_email: &str) -> Result<(String, String), DomainError> {
         let secret = Secret::generate_secret();
         let secret_base32 = secret.to_encoded().to_string();
-        let raw_bytes = secret
-            .to_bytes()
-            .map_err(|e| DomainError::CryptoError(format!("Error codificando secreto TOTP: {}", e)))?;
+        let raw_bytes = secret.to_bytes().map_err(|e| {
+            DomainError::CryptoError(format!("Error codificando secreto TOTP: {}", e))
+        })?;
 
         let totp = TOTP::new(
             TotpAlgorithm::SHA1,

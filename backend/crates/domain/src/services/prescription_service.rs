@@ -16,7 +16,8 @@ use crate::{
     fhir::{serialize_medication_request_cl_core, FhirMedicationRequestInput},
     ports::{
         default_prescription_expiry, AuditLogRepository, ClinicalRecordRepository,
-        DoctorRepository, FeaSignaturePort, PrescriptionRepository, UserRepository, WormStoragePort,
+        DoctorRepository, FeaSignaturePort, PrescriptionRepository, UserRepository,
+        WormStoragePort,
     },
 };
 
@@ -224,7 +225,11 @@ impl PrescriptionService {
 
         let updated = self
             .prescription_repo
-            .update_status(prescription_id, PrescriptionStatus::Dispensed, Some(actor_user_id))
+            .update_status(
+                prescription_id,
+                PrescriptionStatus::Dispensed,
+                Some(actor_user_id),
+            )
             .await?;
 
         let audit = AuditLog::build(

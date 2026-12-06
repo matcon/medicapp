@@ -693,6 +693,13 @@ export const medicAppApi = {
                 last_name: 'Morales Vera',
                 email: 'recepcion@iachi.cl',
               }
+            : role === 'PHARMACIST'
+            ? {
+                id: 'f2222222-2222-4222-8222-222222222222',
+                first_name: 'Valeria',
+                last_name: 'Riquelme Soto',
+                email: 'farmacia@iachi.cl',
+              }
             : role === 'ADMIN'
             ? {
                 id: 'usr-adm-001',
@@ -720,6 +727,35 @@ export const medicAppApi = {
           demo_mode: true,
         };
       }
+    );
+  },
+
+  async loginWithClaveUnica(
+    code: string = 'cu_oidc_code_demo_nuble_2026',
+    state: string = 'cu_state_csrf_valid'
+  ): Promise<LoginResponse> {
+    return requestJson<LoginResponse>(
+      '/api/v1/auth/claveunica/callback',
+      {
+        method: 'POST',
+        body: JSON.stringify({ code, state }),
+      },
+      () => ({
+        access_token: 'demo.jwt.rs256.claveunica.medicapp',
+        token_type: 'Bearer',
+        expires_in: 86400,
+        requires_2fa: false,
+        user: {
+          id: 'b2222222-2222-4222-8222-222222222222',
+          rut: '18293847-5',
+          first_name: 'Juan',
+          last_name: 'Pérez Morales',
+          email: 'juan.perez@nuble.cl',
+          role: 'PATIENT',
+          is_2fa_enabled: false,
+        },
+        demo_mode: true,
+      })
     );
   },
 

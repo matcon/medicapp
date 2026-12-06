@@ -57,16 +57,17 @@ impl Aes256GcmCipher {
 
     /// Cifra bytes arbitrarios generando un nonce CSPRNG único de 12 bytes.
     pub fn encrypt(&self, plaintext: &[u8]) -> Result<EncryptedEnvelope, DomainError> {
-        let cipher = Aes256Gcm::new_from_slice(&self.key_bytes)
-            .map_err(|e| DomainError::CryptoError(format!("Error inicializando AES-256-GCM: {}", e)))?;
+        let cipher = Aes256Gcm::new_from_slice(&self.key_bytes).map_err(|e| {
+            DomainError::CryptoError(format!("Error inicializando AES-256-GCM: {}", e))
+        })?;
 
         let mut nonce_bytes = [0u8; 12];
         rand::thread_rng().fill_bytes(&mut nonce_bytes);
         let nonce = Nonce::from_slice(&nonce_bytes);
 
-        let ciphertext = cipher
-            .encrypt(nonce, plaintext)
-            .map_err(|e| DomainError::CryptoError(format!("Fallo de cifrado AES-256-GCM: {}", e)))?;
+        let ciphertext = cipher.encrypt(nonce, plaintext).map_err(|e| {
+            DomainError::CryptoError(format!("Fallo de cifrado AES-256-GCM: {}", e))
+        })?;
 
         Ok(EncryptedEnvelope {
             enc_key_id: self.key_id.clone(),
@@ -89,20 +90,25 @@ impl Aes256GcmCipher {
             .decode(&envelope.nonce_b64)
             .map_err(|e| DomainError::CryptoError(format!("Nonce base64 inválido: {}", e)))?;
         if nonce_vec.len() != 12 {
-            return Err(DomainError::CryptoError("Nonce AES-GCM debe tener 12 bytes".into()));
+            return Err(DomainError::CryptoError(
+                "Nonce AES-GCM debe tener 12 bytes".into(),
+            ));
         }
 
         let ciphertext = BASE64
             .decode(&envelope.ciphertext_b64)
             .map_err(|e| DomainError::CryptoError(format!("Ciphertext base64 inválido: {}", e)))?;
 
-        let cipher = Aes256Gcm::new_from_slice(&self.key_bytes)
-            .map_err(|e| DomainError::CryptoError(format!("Error inicializando AES-256-GCM: {}", e)))?;
+        let cipher = Aes256Gcm::new_from_slice(&self.key_bytes).map_err(|e| {
+            DomainError::CryptoError(format!("Error inicializando AES-256-GCM: {}", e))
+        })?;
         let nonce = Nonce::from_slice(&nonce_vec);
 
-        cipher
-            .decrypt(nonce, ciphertext.as_ref())
-            .map_err(|_| DomainError::CryptoError("Error de integridad/autenticación al descifrar sobre AES-256-GCM".into()))
+        cipher.decrypt(nonce, ciphertext.as_ref()).map_err(|_| {
+            DomainError::CryptoError(
+                "Error de integridad/autenticación al descifrar sobre AES-256-GCM".into(),
+            )
+        })
     }
 
     /// Cifra texto UTF-8 y serializa el sobre como JSON compacto.
@@ -114,11 +120,13 @@ impl Aes256GcmCipher {
 
     /// Descifra un sobre JSON serializado a texto UTF-8.
     pub fn decrypt_string(&self, serialized_envelope: &str) -> Result<String, DomainError> {
-        let env: EncryptedEnvelope = serde_json::from_str(serialized_envelope)
-            .map_err(|e| DomainError::CryptoError(format!("Sobre criptográfico malformado: {}", e)))?;
+        let env: EncryptedEnvelope = serde_json::from_str(serialized_envelope).map_err(|e| {
+            DomainError::CryptoError(format!("Sobre criptográfico malformado: {}", e))
+        })?;
         let bytes = self.decrypt(&env)?;
-        String::from_utf8(bytes)
-            .map_err(|e| DomainError::CryptoError(format!("Contenido descifrado no es UTF-8: {}", e)))
+        String::from_utf8(bytes).map_err(|e| {
+            DomainError::CryptoError(format!("Contenido descifrado no es UTF-8: {}", e))
+        })
     }
 }
 
@@ -132,8 +140,9 @@ pub fn sha256_hex(data: &[u8]) -> String {
 /// Serializa un payload JSON de forma determinística (claves ordenadas) y calcula su SHA-256 hex.
 pub fn canonical_json_sha256(value: &serde_json::Value) -> Result<String, DomainError> {
     let canonical = canonicalize_json(value);
-    let bytes = serde_json::to_vec(&canonical)
-        .map_err(|e| DomainError::CryptoError(format!("Error serializando JSON canónico: {}", e)))?;
+    let bytes = serde_json::to_vec(&canonical).map_err(|e| {
+        DomainError::CryptoError(format!("Error serializando JSON canónico: {}", e))
+    })?;
     Ok(sha256_hex(&bytes))
 }
 
@@ -205,10 +214,12 @@ impl JwtService {
         issuer: impl Into<String>,
         ttl_seconds: i64,
     ) -> Result<Self, DomainError> {
-        let encoding_key = EncodingKey::from_rsa_pem(private_pem)
-            .map_err(|e| DomainError::CryptoError(format!("Clave privada RSA PEM inválida: {}", e)))?;
-        let decoding_key = DecodingKey::from_rsa_pem(public_pem)
-            .map_err(|e| DomainError::CryptoError(format!("Clave pública RSA PEM inválida: {}", e)))?;
+        let encoding_key = EncodingKey::from_rsa_pem(private_pem).map_err(|e| {
+            DomainError::CryptoError(format!("Clave privada RSA PEM inválida: {}", e))
+        })?;
+        let decoding_key = DecodingKey::from_rsa_pem(public_pem).map_err(|e| {
+            DomainError::CryptoError(format!("Clave pública RSA PEM inválida: {}", e))
+        })?;
 
         Ok(Self {
             encoding_key,

@@ -60,8 +60,9 @@ impl FeaSignaturePort for HsmFeaAdapter {
                 "digest_sha256": digest_hex,
                 "mac": mac,
             });
-            let cms_bytes = serde_json::to_vec(&cms_envelope)
-                .map_err(|e| DomainError::CryptoError(format!("Error generando CMS piloto: {}", e)))?;
+            let cms_bytes = serde_json::to_vec(&cms_envelope).map_err(|e| {
+                DomainError::CryptoError(format!("Error generando CMS piloto: {}", e))
+            })?;
             let signature_b64 = BASE64.encode(&cms_bytes);
             return Ok(FeaSignatureResult {
                 signature_cms: cms_bytes,
@@ -82,7 +83,10 @@ impl FeaSignaturePort for HsmFeaAdapter {
             .send()
             .await
             .map_err(|e| {
-                DomainError::Infrastructure(format!("Error comunicándose con HSM FEA (mTLS): {}", e))
+                DomainError::Infrastructure(format!(
+                    "Error comunicándose con HSM FEA (mTLS): {}",
+                    e
+                ))
             })?;
 
         if !resp.status().is_success() {
@@ -105,9 +109,9 @@ impl FeaSignaturePort for HsmFeaAdapter {
             .as_str()
             .unwrap_or(&self.cert_serial)
             .to_string();
-        let signature_cms = BASE64
-            .decode(&signature_b64)
-            .map_err(|e| DomainError::CryptoError(format!("CMS base64 inválido desde HSM: {}", e)))?;
+        let signature_cms = BASE64.decode(&signature_b64).map_err(|e| {
+            DomainError::CryptoError(format!("CMS base64 inválido desde HSM: {}", e))
+        })?;
 
         Ok(FeaSignatureResult {
             signature_cms,

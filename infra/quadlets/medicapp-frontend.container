@@ -1,0 +1,30 @@
+[Unit]
+Description=MedicApp Frontend — Portal Web/PWA Next.js 14 Standalone (OCI sa-santiago-1)
+After=network-online.target app_net-network.service medicapp-backend.service
+Requires=app_net-network.service medicapp-backend.service
+
+[Container]
+ContainerName=medicapp-frontend
+Image=localhost/medicapp-frontend:1.0.0
+Network=app_net.network
+User=1001:1001
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,size=64m
+NoNewPrivileges=true
+DropCapability=ALL
+EnvironmentFile=%h/.config/medicapp/frontend.env
+Environment=NODE_ENV=production
+Environment=PORT=3001
+Environment=HOSTNAME=0.0.0.0
+SecurityLabelType=container_t
+AutoUpdate=local
+
+[Service]
+Restart=always
+RestartSec=3s
+TimeoutStartSec=30s
+MemoryMax=512M
+MemoryHigh=384M
+
+[Install]
+WantedBy=default.target

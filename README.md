@@ -13,7 +13,7 @@ MedicApp está diseñada bajo **Specification-Driven Development (SDD)** y **Arq
 - **Dominio Puro & Puertos (`backend/crates/domain`, `ports`, `shared`)**: Validación de RUT chileno Módulo 11, máquina de estados de citas, serialización HL7 FHIR R4 CL Core y sellado criptográfico SHA-256.
 - **Adaptadores Primarios (`backend/crates/api`, `server`)**: API REST v1 (`/api/v1/*`), señalización WebRTC unificada sobre Tokio WebSockets (`GET /ws/telemedicine/{room_token}`), webhooks Flow API v2 HMAC-SHA256 y métricas Prometheus (`/metrics`).
 - **Adaptadores Secundarios (`backend/crates/infrastructure`)**:
-  - **PostgreSQL 15.4**: Persistencia ACID (7 entidades núcleo + consentimientos + ARCO+P), índice único parcial `uq_active_provider_slot` anticolisión y trigger `prevent_medical_record_tampering` (SQLSTATE `P0001`).
+  - **PostgreSQL 15.4**: Persistencia ACID (11 tablas en 3NF, 5 roles RBAC incluyendo `PHARMACIST`, federación `claveunica_sub` y `provider_schedules`), índices únicos parciales `uq_active_provider_slot` y `uq_active_patient_slot` anticolisión, y triggers `prevent_medical_record_tampering` (`SQLSTATE P0001`).
   - **Redis 7.2 (AOF sync)**: Bloqueo atómico temporal `SET slot_key client_id NX PX 600000` (TTL 600 s) con liberación condicionada por script Lua.
   - **MinIO S3 Storage**: Custodia inmutable **WORM 15 años** (`Object Lock` modo `COMPLIANCE`, D.S. 41).
   - **Coturn 4.6.x**: STUN/TURN en `3478` y relay UDP acotado `49152-49500` para WebRTC DTLS-SRTP E2EE.
@@ -25,9 +25,14 @@ MedicApp está diseñada bajo **Specification-Driven Development (SDD)** y **Arq
 
 ```text
 medicapp_sdd/
+├── database/
+│   ├── README.md                                     # Guía relacional de 11 tablas 3NF y ejecución SQL
+│   ├── 01_schema_consolidado_postgresql15.sql        # DDL consolidado (migraciones 001..006 + triggers P0001)
+│   ├── 02_seed_datos_demo_nuble.sql                  # Seed idempotente de 5 roles RBAC, DEIS, RNPI y agendas
+│   └── 03_verificacion_integridad_worm_y_rbac.sql    # Script SQL de verificación transaccional ACID/WORM
 ├── specs/
 │   ├── openapi.yaml                                  # Contrato SDD OpenAPI 3.1.0 completo
-│   ├── compliance_matrix.md                          # Matriz regulatoria chilena y estándares
+│   ├── compliance_matrix.md                          # Matriz regulatoria chilena, SLAs y URLs BCN verificadas
 │   └── adr/
 │       └── ADR-01-consolidacion-arquitectonica.md    # Conciliación técnica y financiera EV1/EV2 -> EV4
 ├── infra/
@@ -36,7 +41,7 @@ medicapp_sdd/
 │   │   └── Containerfile.frontend                    # Node 20 -> Next.js standalone UID 1001
 │   ├── podman/
 │   │   └── compose.yaml                              # Microsegmentación Zero Trust (3 redes)
-│   ├── quadlets/                                     # Systemd Quadlets (Rocky/AlmaLinux 9)
+│   ├── quadlets/                                     # 7 unidades Systemd Quadlets + 3 redes (OCI sa-santiago-1)
 │   ├── caddy/Caddyfile                               # TLS 1.3 + Coraza WAF (OWASP CRS v4)
 │   ├── coturn/turnserver.conf                        # STUN/TURN 3478 + UDP 49152-49500
 │   └── prometheus/                                   # Scrape /metrics + alertas SLA (RAM>85%, p99>85ms)
@@ -66,13 +71,15 @@ make dev-up
 make smoke
 ```
 
-### 3.3 Despliegue Productivo en Rocky / AlmaLinux 9 (Systemd Quadlets)
+### 3.3 Despliegue Productivo en OCI `sa-santiago-1` — Rocky / AlmaLinux 9 (Systemd Quadlets)
 ```bash
 # Ejecutar como usuario no privilegiado medicapp (UID 1001) con SELinux Enforcing
 mkdir -p ~/.config/containers/systemd
 cp infra/quadlets/*.network infra/quadlets/*.container ~/.config/containers/systemd/
 systemctl --user daemon-reload
-systemctl --user enable --now medicapp-postgres.service medicapp-redis.service medicapp-minio.service medicapp-backend.service
+systemctl --user enable --now \
+  medicapp-postgres.service medicapp-redis.service medicapp-minio.service \
+  medicapp-backend.service medicapp-frontend.service medicapp-caddy.service medicapp-coturn.service
 ```
 
 ---
@@ -82,7 +89,7 @@ systemctl --user enable --now medicapp-postgres.service medicapp-redis.service m
 | Comando | Descripción | Criterio de Aceptación |
 |---|---|---|
 | `make test-sdd` | Valida sintaxis YAML de OpenAPI 3.1, Compose y Prometheus | 0 errores de contrato |
-| `make test-backend` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (`testcontainers-rs`) | 100% PASS (TC-01, TC-01b, TC-02), cobertura >= 85% dominio |
+| `make test-backend` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (`TC-01`..`TC-07`) | 100% PASS (18 unitarios + 4 compliance + integración ACID), cobertura >= 85% dominio |
 | `make test-frontend` | `tsc --noEmit` + Playwright & `axe-core` | 0 errores de tipos y conformidad WCAG 2.1 AA |
 | `make smoke` | Verifica `/health/liveness` y `/health/readiness` | HTTP 200 OK en <= 5 segundos |
 | `make load-pt01` | Prueba k6 mixta con 500 VUs sostenidos | 0% HTTP 5xx, p95 < 200 ms, 0 colisiones |
@@ -94,4 +101,14 @@ systemctl --user enable --now medicapp-postgres.service medicapp-redis.service m
 
 Ver detalle completo en [`specs/compliance_matrix.md`](specs/compliance_matrix.md) y [`specs/adr/ADR-01-consolidacion-arquitectonica.md`](specs/adr/ADR-01-consolidacion-arquitectonica.md):
 - **Leyes Chilenas**: Ley 20.584 & D.S. 41 (WORM 15 años), Ley 21.541 (Telemedicina/RNPI), Ley 21.719 (Protección de Datos / ARCO+P 15 días hábiles), Ley 19.799 (FEA HSM), Ley 21.663 (Ciberseguridad ANCI/CSIRT + `audit_logs`), Ley 21.668 (HL7 FHIR R4 CL Core).
-- **Indicadores Financieros Consolidados (ADR-01)**: CAPEX `$12.450.000 CLP`, OPEX Año 1 `$13.800.000 CLP`, VAN `$91.113.584 CLP` (WACC 11,2%), TIR `141,07%`, Payback `1,03 años`.
+- **Indicadores Financieros Consolidados (ADR-01)**: BAC PMBOK `$22.935.000 CLP`, CAPEX `$12.450.000 CLP`, OPEX Año 1 `$13.800.000 CLP` (`$1.150.000/mes`); **Flujo Económico Puro (WACC 11,2%)**: VAN `$92.810.811 CLP`, TIR `139,11%`, Payback `1,05 años`, B/C `8,45`; **Flujo Financiero Apalancado 40% (Ke 13,5%)**: VAN `$86.318.113 CLP`, TIR `196,57%`, Payback `0,73 años`.
+
+### Cuentas Demo de Verificación (Contraseña común: `MedicApp2026!`)
+
+| Rol RBAC | RUT | Nombre | Portal |
+|---|---|---|---|
+| `PATIENT` | `18.293.847-5` | Juan Pérez Morales (o ClaveÚnica OIDC) | `/login/paciente` |
+| `DOCTOR` | `15.892.410-2` | Dr. Matías Contreras Lagos (`RNPI-778924`) | `/login/medico` |
+| `RECEPTIONIST` | `16.901.234-5` | Sofía Morales Vera | `/login/recepcion` |
+| `PHARMACIST` | `17.456.891-K` | Q.F. Valeria Riquelme Soto | `/login/farmacia` |
+| `ADMIN` | `12.345.678-5` | Pedro M. Contreras Lagos (DPO) | `/login/admin` |

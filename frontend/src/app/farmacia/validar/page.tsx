@@ -1,15 +1,19 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   CheckCircle,
   Clock,
+  FirstAidKit,
   MagnifyingGlass,
   QrCode,
   SealCheck,
   WarningCircle,
 } from '@phosphor-icons/react';
 import { PrescriptionRecord, medicAppApi } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { formatRut } from '@/lib/rut';
 
 const STATUS_BADGE: Record<
   PrescriptionRecord['status'],
@@ -30,6 +34,7 @@ const STATUS_BADGE: Record<
 };
 
 export default function ValidarRecetaPage() {
+  const { user, isPharmacist, isAdmin, loginAsDemoPharmacist } = useAuth();
   const [rxCode, setRxCode] = useState('RX-2026-NUBLE-8841');
   const [loading, setLoading] = useState(false);
   const [dispensing, setDispensing] = useState(false);
@@ -102,6 +107,49 @@ export default function ValidarRecetaPage() {
         <p className="mt-2 text-base text-clinical-subtext">
           Verificacion publica para farmacias (Ley 19.799 y D.S. 58 MINSAL). Compruebe firma PKCS#7, vigencia y registre dispensacion unica.
         </p>
+      </div>
+
+      {/* Estado de sesión RBAC Farmacia (UC-08 «include» UC-01) */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-card border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs">
+        {isPharmacist || isAdmin ? (
+          <div className="flex items-center gap-2 text-indigo-900">
+            <FirstAidKit size={18} weight="bold" aria-hidden="true" />
+            <span>
+              <strong>Químico Farmacéutico Autenticado (RBAC):</strong> {user?.first_name}{' '}
+              {user?.last_name} · RUT <span className="font-mono">{formatRut(user?.rut || '')}</span>
+            </span>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-2 text-slate-700">
+              <FirstAidKit size={18} weight="bold" className="text-indigo-700" aria-hidden="true" />
+              <span>
+                La consulta QR es pública; para registrar el despacho (<code className="font-mono">dispensed_by</code>) se exige sesión de <strong>Químico Farmacéutico</strong>.
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await loginAsDemoPharmacist();
+                  } catch {
+                    // noop
+                  }
+                }}
+                className="inline-flex min-h-[36px] items-center rounded-control bg-indigo-700 px-3 font-semibold text-white hover:bg-indigo-800"
+              >
+                Autenticar Q.F. Demo (17.456.891-K)
+              </button>
+              <Link
+                href="/login/farmacia"
+                className="inline-flex min-h-[36px] items-center rounded-control border border-indigo-300 bg-white px-3 font-semibold text-indigo-800 hover:bg-indigo-50"
+              >
+                Portal Farmacia
+              </Link>
+            </div>
+          </>
+        )}
       </div>
 
       <section className="mt-8 rounded-card border border-clinical-border bg-clinical-surface p-6">

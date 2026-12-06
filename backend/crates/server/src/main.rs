@@ -12,9 +12,8 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use medicapp_api::{build_router, AppState, CoturnConfig};
 use medicapp_domain::services::{
-    appointment_service::AppointmentService, arco_service::ArcoService,
-    auth_service::AuthService, clinical_service::ClinicalService,
-    prescription_service::PrescriptionService,
+    appointment_service::AppointmentService, arco_service::ArcoService, auth_service::AuthService,
+    clinical_service::ClinicalService, prescription_service::PrescriptionService,
 };
 use medicapp_infrastructure::{
     flow_gateway::FlowPaymentGateway,
@@ -78,8 +77,10 @@ async fn main() -> Result<()> {
         .map_err(|e| anyhow::anyhow!(e.to_string()))?;
 
     // Claves JWT RS256 (24 horas TTL en desarrollo / configurable)
-    let jwt_private_pem = load_pem_from_env_or_path("JWT_PRIVATE_KEY_PEM", "JWT_PRIVATE_KEY_PEM_PATH")?;
-    let jwt_public_pem = load_pem_from_env_or_path("JWT_PUBLIC_KEY_PEM", "JWT_PUBLIC_KEY_PEM_PATH")?;
+    let jwt_private_pem =
+        load_pem_from_env_or_path("JWT_PRIVATE_KEY_PEM", "JWT_PRIVATE_KEY_PEM_PATH")?;
+    let jwt_public_pem =
+        load_pem_from_env_or_path("JWT_PUBLIC_KEY_PEM", "JWT_PUBLIC_KEY_PEM_PATH")?;
     let jwt_issuer = env::var("JWT_ISSUER").unwrap_or_else(|_| "https://medicapp.iachi.cl".into());
     let jwt_ttl_secs: i64 = env::var("JWT_TTL_SECONDS")
         .unwrap_or_else(|_| "86400".to_string())
@@ -101,13 +102,14 @@ async fn main() -> Result<()> {
     );
 
     // MinIO S3 WORM (Object Lock Compliance 15 años)
-    let minio_bucket =
-        env::var("MINIO_BUCKET").unwrap_or_else(|_| "medicapp-clinical-worm".into());
+    let minio_bucket = env::var("MINIO_BUCKET").unwrap_or_else(|_| "medicapp-clinical-worm".into());
     let minio_sim = env::var("MINIO_SIMULATION_MODE")
         .map(|v| v.eq_ignore_ascii_case("true"))
         .unwrap_or(true);
     let worm_adapter = if minio_sim {
-        tracing::warn!("MinIO S3 WORM iniciado en modo simulado local (MINIO_SIMULATION_MODE=true)");
+        tracing::warn!(
+            "MinIO S3 WORM iniciado en modo simulado local (MINIO_SIMULATION_MODE=true)"
+        );
         Arc::new(MinioS3WormAdapter::new_simulated(minio_bucket))
     } else {
         let endpoint = env::var("MINIO_ENDPOINT").context("MINIO_ENDPOINT requerido")?;

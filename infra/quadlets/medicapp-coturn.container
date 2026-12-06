@@ -1,0 +1,28 @@
+[Unit]
+Description=MedicApp Coturn 4.6 STUN/TURN — Relay WebRTC DTLS-SRTP E2EE (OCI sa-santiago-1)
+After=network-online.target dmz_net-network.service
+Requires=dmz_net-network.service
+
+[Container]
+ContainerName=medicapp-coturn
+Image=docker.io/coturn/coturn:4.6-alpine
+Network=dmz_net.network
+User=1001:1001
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=ALL
+PublishPort=3478:3478/tcp
+PublishPort=3478:3478/udp
+PublishPort=49152-49500:49152-49500/udp
+Volume=%h/medicapp_sdd/infra/coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro,Z
+Exec=-c /etc/coturn/turnserver.conf
+SecurityLabelType=container_t
+
+[Service]
+Restart=always
+RestartSec=3s
+TimeoutStartSec=30s
+MemoryMax=256M
+
+[Install]
+WantedBy=default.target

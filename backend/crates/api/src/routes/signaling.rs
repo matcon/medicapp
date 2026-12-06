@@ -35,12 +35,8 @@ const SIGNALING_CHANNEL_CAPACITY: usize = 1024;
 fn is_lan_ip(ip_str: &str) -> bool {
     if let Ok(ip) = ip_str.parse::<std::net::IpAddr>() {
         match ip {
-            std::net::IpAddr::V4(v4) => {
-                v4.is_loopback() || v4.is_private() || v4.is_link_local()
-            }
-            std::net::IpAddr::V6(v6) => {
-                v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00
-            }
+            std::net::IpAddr::V4(v4) => v4.is_loopback() || v4.is_private() || v4.is_link_local(),
+            std::net::IpAddr::V6(v6) => v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00,
         }
     } else {
         false
@@ -101,12 +97,29 @@ struct WsAuthQuery {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum SignalingEnvelope {
-    WaitingRoomJoined { user_id: Uuid, role: String },
-    AdmitPatient { doctor_id: Uuid },
-    Offer { sdp: String, from: Uuid },
-    Answer { sdp: String, from: Uuid },
-    IceCandidate { candidate: serde_json::Value, from: Uuid },
-    PeerLeft { user_id: Uuid, role: String },
+    WaitingRoomJoined {
+        user_id: Uuid,
+        role: String,
+    },
+    AdmitPatient {
+        doctor_id: Uuid,
+    },
+    Offer {
+        sdp: String,
+        from: Uuid,
+    },
+    Answer {
+        sdp: String,
+        from: Uuid,
+    },
+    IceCandidate {
+        candidate: serde_json::Value,
+        from: Uuid,
+    },
+    PeerLeft {
+        user_id: Uuid,
+        role: String,
+    },
     ChatMessage {
         id: String,
         sender_id: String,
@@ -408,7 +421,12 @@ mod tests {
             .expect("send post-lag message");
 
         for _ in 0..20 {
-            if sent.lock().expect("lock sent").iter().any(|m| m == "ice-after-lag") {
+            if sent
+                .lock()
+                .expect("lock sent")
+                .iter()
+                .any(|m| m == "ice-after-lag")
+            {
                 break;
             }
             tokio::time::sleep(std::time::Duration::from_millis(5)).await;
@@ -437,10 +455,7 @@ mod tests {
         let rx_peer2 = tx.subscribe();
 
         let sent = Arc::new(Mutex::new(Vec::new()));
-        let send_task = tokio::spawn(relay_broadcast_to_ws(
-            rx_peer1,
-            SharedMsgSink { sent },
-        ));
+        let send_task = tokio::spawn(relay_broadcast_to_ws(rx_peer1, SharedMsgSink { sent }));
 
         send_task.abort();
         let _ = send_task.await;

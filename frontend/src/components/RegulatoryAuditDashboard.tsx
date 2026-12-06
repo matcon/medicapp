@@ -126,11 +126,11 @@ export const LEGAL_PANELS: LawCompliancePanel[] = [
   },
   {
     code: 'LEY_21668',
-    lawTitle: 'Ley N° 21.668 e Integridad Ética AI TRiSM',
+    lawTitle: 'Ley N° 21.668 e Interoperabilidad Semántica HL7 FHIR R4',
     shortLabel: 'Interoperabilidad HL7 FHIR R4 y Control Humano',
     authority: 'MINSAL / CENS / HL7 Chile',
     obligation:
-      'Interoperabilidad semántica de fichas clínicas bajo estándar HL7 FHIR R4 perfil CL Core y gobernanza ética estricta sin diagnósticos ni prescripciones autónomas por IA.',
+      'Interoperabilidad semántica de fichas clínicas bajo estándar HL7 FHIR R4 perfil CL Core, codificación nacional DEIS/CIE-10 y supervisión médica humana obligatoria en toda decisión diagnóstica o terapéutica.',
     technicalControl:
       'Exportación nativa HL7 FHIR R4 CL Core (Patient, Practitioner, Encounter, Condition CIE-10, MedicationRequest), catálogo DEIS y política estricta human-in-the-loop.',
     verificationEvidence: 'Exportación JSON FHIR R4 operativa y 18/18 auditorías de accesibilidad WCAG 2.1 AA aprobadas con axe-core.',
@@ -265,7 +265,7 @@ export function ComplianceMatrixPanel({
               { code: 'LEY_21541', label: 'Ley 21.541 (Telemedicina)' },
               { code: 'LEY_19799', label: 'Ley 19.799 (FEA)' },
               { code: 'LEY_21663', label: 'Ley 21.663 (Ciberseguridad)' },
-              { code: 'LEY_21668', label: 'Ley 21.668 + AI TRiSM' },
+              { code: 'LEY_21668', label: 'Ley 21.668 (HL7 FHIR R4)' },
             ] as const
           ).map((chip) => (
             <button
@@ -453,7 +453,7 @@ export function TechnicalGovernancePanel() {
         </div>
       </section>
 
-      {/* Subpanel C: Zero Trust (Ley 21.663) + AI TRiSM */}
+      {/* Subpanel C: Zero Trust (Ley 21.663) + Gobernanza Clínica */}
       <section className="rounded-card border border-clinical-border bg-clinical-surface p-6 shadow-xs">
         <div className="flex items-center gap-2.5">
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-control bg-emerald-50 text-clinical-healthy border border-emerald-200">
@@ -461,7 +461,7 @@ export function TechnicalGovernancePanel() {
           </span>
           <div>
             <h2 className="text-base font-bold text-clinical-text">
-              Zero Trust y Ética AI TRiSM
+              Zero Trust y Gobernanza Clínica
             </h2>
             <p className="text-xs font-semibold text-clinical-subtext">
               Ley N° 21.663 · ISO 27001 · ITIL v4
@@ -483,9 +483,9 @@ export function TechnicalGovernancePanel() {
             </p>
           </li>
           <li className="rounded-control border border-clinical-border bg-clinical-muted/60 p-3">
-            <p className="text-xs font-bold text-clinical-text">Política AI TRiSM (Human-in-the-Loop)</p>
+            <p className="text-xs font-bold text-clinical-text">Soberanía Clínica y Supervisión Médica</p>
             <p className="mt-0.5 text-xs">
-              Sin diagnósticos ni prescripciones autónomas por IA; no comercialización de datos clínicos y control explícito del paciente.
+              Toda indicación diagnóstica y receta requiere validación directa de un facultativo acreditado RNPI; prohibición de comercialización de datos clínicos y control explícito del paciente.
             </p>
           </li>
         </ul>

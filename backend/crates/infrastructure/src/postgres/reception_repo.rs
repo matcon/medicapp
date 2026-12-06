@@ -158,7 +158,9 @@ impl PostgresSqlxAdapter {
             commune: row.try_get("commune").map_err(map_sqlx_error)?,
             address: row.try_get("address").map_err(map_sqlx_error)?,
             scheduling_only: row.try_get("scheduling_only").map_err(map_sqlx_error)?,
-            telemedicine_enabled: row.try_get("telemedicine_enabled").map_err(map_sqlx_error)?,
+            telemedicine_enabled: row
+                .try_get("telemedicine_enabled")
+                .map_err(map_sqlx_error)?,
         })
     }
 
@@ -191,7 +193,9 @@ impl PostgresSqlxAdapter {
             commune: row.try_get("commune").map_err(map_sqlx_error)?,
             address: row.try_get("address").map_err(map_sqlx_error)?,
             scheduling_only: row.try_get("scheduling_only").map_err(map_sqlx_error)?,
-            telemedicine_enabled: row.try_get("telemedicine_enabled").map_err(map_sqlx_error)?,
+            telemedicine_enabled: row
+                .try_get("telemedicine_enabled")
+                .map_err(map_sqlx_error)?,
         })
     }
 
@@ -332,7 +336,10 @@ impl PostgresSqlxAdapter {
             &appointment_id.simple().to_string()[..8].to_uppercase()
         );
         let room_token: Option<String> = if modality == "TELEMEDICINE" {
-            Some(format!("room-{}", &appointment_id.simple().to_string()[..8]))
+            Some(format!(
+                "room-{}",
+                &appointment_id.simple().to_string()[..8]
+            ))
         } else {
             None
         };

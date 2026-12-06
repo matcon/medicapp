@@ -17,7 +17,10 @@ use crate::{
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/api/v1/arco", post(create_arco_request).get(list_my_arco_requests))
+        .route(
+            "/api/v1/arco",
+            post(create_arco_request).get(list_my_arco_requests),
+        )
         .route("/api/v1/arco/:id/export", get(export_arco_dossier))
         .route("/api/v1/audit-logs", get(list_audit_logs))
 }

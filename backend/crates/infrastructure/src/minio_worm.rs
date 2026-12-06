@@ -159,7 +159,10 @@ impl WormStoragePort for MinioS3WormAdapter {
                 .send()
                 .await
                 .map_err(|e| {
-                    DomainError::Infrastructure(format!("Error leyendo objeto WORM en MinIO: {}", e))
+                    DomainError::Infrastructure(format!(
+                        "Error leyendo objeto WORM en MinIO: {}",
+                        e
+                    ))
                 })?;
             let collected = resp.body.collect().await.map_err(|e| {
                 DomainError::Infrastructure(format!("Error leyendo stream S3: {}", e))

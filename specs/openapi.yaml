@@ -171,6 +171,34 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /api/v1/auth/claveunica/callback:
+    post:
+      tags: [Auth]
+      operationId: exchangeClaveUnicaCode
+      summary: Autenticar paciente mediante federación estatal ClaveÚnica OIDC (UC-10)
+      description: Intercambia el código OIDC de ClaveÚnica (Secretaría de Gobierno Digital), vincula `claveunica_sub` al registro del usuario y emite JWT RS256.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, state]
+              properties:
+                code:
+                  type: string
+                state:
+                  type: string
+      responses:
+        '200':
+          description: Sesión federada emitida exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /api/v1/auth/me:
     get:
       tags: [Auth]
@@ -276,6 +304,58 @@ paths:
                   $ref: '#/components/schemas/TimeSlot'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/schedules/{provider_id}:
+    get:
+      tags: [Directory]
+      operationId: getProviderSchedule
+      summary: Obtener disponibilidad semanal configurada de un médico (UC-02)
+      parameters:
+        - name: provider_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Bloques semanales de disponibilidad (`provider_schedules`)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    day_of_week:
+                      type: integer
+                    start_time:
+                      type: string
+                    end_time:
+                      type: string
+                    slot_minutes:
+                      type: integer
+                    modality:
+                      type: string
+                      enum: [IN_PERSON, TELEMEDICINE, BOTH]
+                    active:
+                      type: boolean
+    put:
+      tags: [Directory]
+      operationId: updateProviderSchedule
+      summary: Actualizar bloques horarios semanales del médico autenticado (UC-02)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: provider_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Agenda semanal actualizada correctamente
 
   /api/v1/appointments/lock:
     post:
@@ -956,7 +1036,7 @@ components:
 
     UserRole:
       type: string
-      enum: [PATIENT, DOCTOR, ADMIN]
+      enum: [PATIENT, DOCTOR, RECEPTIONIST, PHARMACIST, ADMIN]
 
     RegisterRequest:
       type: object
@@ -1115,7 +1195,7 @@ components:
 
     AppointmentStatus:
       type: string
-      enum: [RESERVED, CONFIRMED, CANCELLED, COMPLETED]
+      enum: [RESERVED, CONFIRMED, CHECKED_IN, CANCELLED, COMPLETED, NO_SHOW]
 
     PaymentStatus:
       type: string
@@ -1473,6 +1553,13 @@ components:
           format: date
         status:
           $ref: '#/components/schemas/PrescriptionStatus'
+        dispensed_by:
+          type: [string, 'null']
+          format: uuid
+          description: UUID del Químico Farmacéutico (`PHARMACIST`) o `ADMIN` que registró la dispensación única.
+        dispensed_at:
+          type: [string, 'null']
+          format: date-time
         created_at:
           type: string
           format: date-time

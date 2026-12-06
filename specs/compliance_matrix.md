@@ -27,7 +27,19 @@
 | **OWASP Top 10 (2021) / OWASP ASVS** | OWASP Foundation | Protección perimetral, seguridad de APIs REST/WSS y desarrollo seguro (S-SDLC). | **A01**: RBAC + validación de propiedad en middleware Axum. **A02**: TLS 1.3, HSTS, AES-256-GCM, Argon2id, JWT RS256. **A03**: SQLx parametrizado en compilación. **WAF**: Caddy 2.7 + **Coraza WAF (OWASP CRS v4)**. **SAST/SCA**: `cargo clippy`, `cargo audit` en GitHub Actions. |
 | **ISO/IEC 25010 & ISO/IEC/IEEE 29119** | ISO / IEC / IEEE | Atributos de calidad (latencia, concurrencia, fiabilidad) y pirámide formal de pruebas. | Pruebas unitarias (`cargo test`, cobertura >= 85% dominio), integración ACID (`testcontainers-rs`: TC-01, TC-01b, TC-02), carga mixta **PT-01** (500 VUs, p95 < 200 ms) y throughput **PT-02** (1.000 req/s, p99 < 85 ms). |
 | **ISO/IEC 27001:2022** | ISO / IEC | Sistema de Gestión de Seguridad de la Información (SGSI). | Contenedores no-root (Podman Rootless UID 1001), imágenes Distroless, SELinux Enforcing, microsegmentación 3 redes (`dmz_net`, `app_net`, `data_net`), rotación de secretos y backups cifrados GPG. |
-| **ITIL v4 & COBIT 2019** | AXELOS / ISACA | Gobierno TI, SLAs contractuales (SLA-01 y SLA-02), CMDB, CAB y continuidad. | Disponibilidad >= 99,9% mensual; RPO <= 1 min (WAL S3); RTO <= 60 min (Piloto) / <= 15 min (Target HA); prohibición de *hot-patching* (despliegue inmutable versionado en Git). |
+| **ITIL v4 & COBIT 2019** | AXELOS / ISACA | Gobierno TI, SLAs contractuales (`SLA-01`, `SLA-02`, `SLA-03`), CMDB, CAB y continuidad operativa. | **SLA-01 Fase Piloto Single-Node OCI (`sa-santiago-1`)**: disponibilidad >= 99,5% mensual (máx. 3,65 h/mes), RPO <= 5 min, RTO <= 30 min. **SLA-01 Target HA Multi-AZ**: disponibilidad >= 99,9% mensual (máx. 43,8 min/mes), RPO <= 1 min, RTO <= 15 min. **SLA-02 Telemedicina WebRTC**: latencia ICE <= 150 ms. **SLA-03 Receta FEA y Farmacia QR**: emisión `p95 <= 1.200 ms`, validación QR `p95 <= 400 ms`, disponibilidad >= 99,9%. |
+
+---
+
+## 2.1 Referencias Oficiales Biblioteca del Congreso Nacional (BCN)
+
+- **Ley N° 19.799** (Documentos Electrónicos y FEA): `https://www.bcn.cl/leychile/navegar?idNorma=196640`
+- **Ley N° 20.584** (Derechos y Deberes de los Pacientes): `https://www.bcn.cl/leychile/navegar?idNorma=1039348`
+- **D.S. N° 41/2012 MINSAL** (Reglamento sobre Fichas Clínicas): `https://www.bcn.cl/leychile/navegar?idNorma=1046636`
+- **Ley N° 21.541** (Atenciones de Salud mediante Telemedicina): `https://www.bcn.cl/leychile/navegar?idNorma=1190337`
+- **Ley N° 21.663** (Ley Marco de Ciberseguridad): `https://www.bcn.cl/leychile/navegar?idNorma=1202434`
+- **Ley N° 21.668** (Interoperabilidad de Fichas Clínicas): `https://www.bcn.cl/leychile/navegar?idNorma=1202866`
+- **Ley N° 21.719** (Protección de Datos Personales y ARCO+P): `https://www.bcn.cl/leychile/navegar?idNorma=1209272`
 
 ---
 

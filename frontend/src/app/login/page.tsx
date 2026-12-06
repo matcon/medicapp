@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Buildings,
+  FirstAidKit,
   LockKey,
   ShieldCheck,
   Stethoscope,
@@ -26,8 +27,8 @@ export default function LoginHubPage() {
         </p>
       </div>
 
-      {/* Grid de 4 Portales por Rol */}
-      <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+      {/* Grid de 5 Portales por Rol RBAC */}
+      <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {/* 1. Portal Pacientes */}
         <div className="flex flex-col justify-between rounded-card border-2 border-slate-200 bg-white p-6 shadow-clinical-sm transition-all hover:border-medical-teal hover:shadow-clinical-md">
           <div>
@@ -41,7 +42,7 @@ export default function LoginHubPage() {
             <div className="mt-4 space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
               <p className="flex items-center gap-1.5 font-medium">
                 <span className="h-1.5 w-1.5 rounded-full bg-medical-teal" />
-                Ingreso simple con RUT
+                Ingreso con RUT o ClaveÚnica OIDC
               </p>
               <p className="flex items-center gap-1.5 font-medium">
                 <span className="h-1.5 w-1.5 rounded-full bg-medical-teal" />
@@ -130,7 +131,42 @@ export default function LoginHubPage() {
           </div>
         </div>
 
-        {/* 4. Portal Administración & Privacidad */}
+        {/* 4. Portal Farmacia (Químico Farmacéutico — UC-08) */}
+        <div className="relative flex flex-col justify-between rounded-card border-2 border-indigo-200 bg-white p-6 shadow-clinical-sm transition-all hover:border-indigo-700 hover:shadow-clinical-md">
+          <div className="absolute -top-3 right-4 rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
+            Dispensación QR
+          </div>
+          <div>
+            <div className="inline-flex h-11 w-11 items-center justify-center rounded-control bg-indigo-50 text-indigo-700">
+              <FirstAidKit size={22} weight="bold" aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 text-lg font-bold text-slate-900">Portal Farmacia</h2>
+            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+              Validación criptográfica de Receta Electrónica FEA por código QR y registro nominativo de dispensación única.
+            </p>
+            <div className="mt-4 space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
+              <p className="flex items-center gap-1.5 font-medium">
+                <span className="h-1.5 w-1.5 rounded-full bg-indigo-700" />
+                Rol RBAC Químico Farmacéutico
+              </p>
+              <p className="flex items-center gap-1.5 font-medium">
+                <span className="h-1.5 w-1.5 rounded-full bg-indigo-700" />
+                Anti-doble dispensación (D.S. 58)
+              </p>
+            </div>
+          </div>
+          <div className="mt-6 pt-2">
+            <Link
+              href="/login/farmacia"
+              className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-control bg-indigo-700 px-4 text-sm font-semibold text-white transition-all hover:bg-indigo-800 active:scale-[0.98]"
+            >
+              Portal Farmacia
+              <ArrowRight size={16} weight="bold" />
+            </Link>
+          </div>
+        </div>
+
+        {/* 5. Portal Administración & Privacidad */}
         <div className="flex flex-col justify-between rounded-card border-2 border-slate-200 bg-white p-6 shadow-clinical-sm transition-all hover:border-slate-800 hover:shadow-clinical-md">
           <div>
             <div className="inline-flex h-11 w-11 items-center justify-center rounded-control bg-slate-100 text-slate-800">

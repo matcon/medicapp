@@ -1,16 +1,8 @@
-use axum::{
-    extract::State,
-    http::HeaderMap,
-    routing::post,
-    Json, Router,
-};
+use axum::{extract::State, http::HeaderMap, routing::post, Json, Router};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use medicapp_domain::{
-    entities::audit_log::AuditLog,
-    ports::AppointmentRepository,
-};
+use medicapp_domain::{entities::audit_log::AuditLog, ports::AppointmentRepository};
 use medicapp_shared::{
     dto::{FlowWebhookPayload, PaymentWebhookResponse},
     AppResult,

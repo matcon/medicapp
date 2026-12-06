@@ -28,8 +28,8 @@ Al iniciar la construcción productiva y validar el modelo comercial como **Inte
 
 Se formalizan cuatro decisiones vinculantes que rigen el repositorio SDD, el código productivo y el despliegue piloto (EV3/EV4/Final):
 
-### 2.1 Infraestructura Soberana Zero Trust: Podman Rootless + Systemd Quadlets
-- Se pivota el despliegue de **Fase Piloto** a un **servidor cloud dedicado endurecido** (8 vCPUs AMD EPYC 7763, 32 GB RAM DDR4 ECC, 500 GB NVMe RAID-1 ZFS con compresión ZSTD, enlace 1 Gbps simétrico) ejecutando **Rocky Linux 9 / AlmaLinux 9** con **SELinux en modo Enforcing**.
+### 2.1 Infraestructura Soberana Zero Trust: OCI `sa-santiago-1` + Podman Rootless + Systemd Quadlets
+- Se despliega la **Fase Piloto** en **Oracle Cloud Infrastructure (OCI) — Región Chile Central (`sa-santiago-1`, Santiago)** sobre una instancia dedicada endurecida (`VM.Standard.E4.Flex`, 4 OCPU AMD EPYC / 16 GB RAM ECC, 250 GB NVMe Block Volume cifrado, enlace 4 Gbps, RTT `< 25 ms` desde Chillán) ejecutando **Rocky Linux 9 / AlmaLinux 9** con **SELinux en modo Enforcing**.
 - Todos los servicios corren como contenedores **Podman 4.9+ Rootless (UID 1001 `medicapp`)** sin demonio privilegiado, administrados de forma declarativa mediante **Systemd Quadlets**.
 - Se aplica **microsegmentación Zero Trust** con `netavark` y `nftables` en tres redes aisladas:
   - `dmz_net` (`10.0.1.0/24`): Caddy 2.7 + Coraza WAF (OWASP CRS v4, TLS 1.3) y Coturn STUN/TURN (TCP/UDP 3478, relay UDP acotado `49152-49500`).
@@ -44,12 +44,17 @@ Se formalizan cuatro decisiones vinculantes que rigen el repositorio SDD, el có
 
 ### 2.3 Motor de Agendamiento Atómico: Redis TTL 600s + `uq_active_provider_slot`
 - Se ajusta el TTL del bloqueo temporal distribuido en Redis de **900 s a 600 s (10 minutos)** mediante `SET slot_key client_id NX PX 600000`, con liberación condicionada por script atómico **Lua** (solo el propietario del lock puede liberarlo).
-- Como segunda barrera inmutable a nivel ACID ante expiración del TTL o webhooks bancarios tardíos (caso de prueba **TC-01b**), PostgreSQL 15 aplica el índice único parcial:
+- Como segunda barrera inmutable a nivel ACID ante expiración del TTL o webhooks bancarios tardíos (caso de prueba **TC-01b**), PostgreSQL 15 aplica los índices únicos parciales sobre estados activos (incluyendo `CHECKED_IN` y la protección anticolisión por paciente de la migración 005):
   ```sql
   CREATE UNIQUE INDEX uq_active_provider_slot
   ON appointments (provider_id, slot_start)
-  WHERE status IN ('RESERVED', 'CONFIRMED');
+  WHERE status IN ('RESERVED', 'CONFIRMED', 'CHECKED_IN');
+
+  CREATE UNIQUE INDEX uq_active_patient_slot
+  ON appointments (patient_id, slot_start)
+  WHERE status IN ('RESERVED', 'CONFIRMED', 'CHECKED_IN');
   ```
+- Asimismo, la tabla `provider_schedules` soporta la configuración de disponibilidad semanal (`UC-02`), y la migración `006` incorpora el rol `PHARMACIST` (`UC-08`), la columna `claveunica_sub` (`UC-10`) y la atribución forense `dispensed_by`/`dispensed_at` en `prescriptions`.
 - Si un webhook tardío colisiona con una cita ya confirmada, PostgreSQL retorna SQLSTATE `23505` (`unique_violation`), el backend revierte la transacción y gatilla la compensación automática (`payment_status = 'REFUNDED'`).
 
 ### 2.4 Pasarela de Pagos y Bonos: Flow API v2 + Arquitectura Abierta a I-Med
@@ -71,22 +76,22 @@ Se formalizan cuatro decisiones vinculantes que rigen el repositorio SDD, el có
 | **Frontend** | HTML5 / CSS3 / Vanilla JS SPA | TypeScript 5.x + Next.js 14 standalone + Tailwind CSS 3.4 (WCAG 2.1 AA) | Tipado estricto alineado al contrato OpenAPI 3.1 y auditoría axe-core/Playwright |
 | **Pagos y Bonos** | Flow API v2 | Flow API v2 (Webpay Plus) + puerto abierto a I-Med | Cobertura de pacientes particulares y beneficiarios FONASA/Isapre en Ñuble |
 
-### 3.2 Conciliación Financiera (Evaluación Sapag Chain a 5 Años, WACC 11,2%, Impuesto 27%)
+### 3.2 Conciliación Financiera (Evaluación Económica y Financiera a 5 Años, Impuesto 27%)
 
-| Indicador Financiero | Formulación (EV1 / EV2) | Implementación (EV3 / EV4 / Final) | Criterio de Conciliación Metodológica |
+| Indicador Financiero | Formulación (EV1 / EV2) | Implementación Consolidada (EV3 / EV4 / Final) | Criterio de Conciliación Metodológica |
 |---|---|---|---|
-| **Inversión Inicial (CAPEX)** | $31.749.150 CLP | **$12.450.000 CLP** | EV4 excluye *sweat equity* de socios ($18M) y capital de trabajo financiado por flujo; focaliza caja real desembolsable |
-| **OPEX Año 1** | Nubes gestionadas + estructura fija | **$13.800.000 CLP** ($1.150.000/mes) | Hosting bare-metal dedicado, FEA/HSM, dominios, soporte y mantenimiento |
-| **VAN (5 años, WACC 11,2%)** | $107.969.094 CLP | **$91.113.584 CLP** | Ambos escenarios confirman alta generación de valor neto positivo |
-| **TIR** | 59,22% | **141,07%** | Supera ampliamente el costo de capital sectorial (11,2%) |
-| **Payback** | 2,72 años | **1,03 años** (12,3 meses) | Recuperación acelerada gracias al pivote TCO de infraestructura |
+| **BAC PMBOK (Costo Total Proyecto)** | $31.749.150 CLP | **$22.935.000 CLP** | $18.000.000 HH desarrollo + $2.850.000 equipamiento/licencias + $2.085.000 contingencia (10%) |
+| **Inversión Inicial Desembolsable (CAPEX)** | $31.749.150 CLP | **$12.450.000 CLP** | Excluye *sweat equity* de socios y focaliza caja real desembolsable para puesta en marcha |
+| **OPEX Año 1** | Nubes gestionadas + estructura fija | **$13.800.000 CLP** ($1.150.000/mes) | OCI `sa-santiago-1`, HSM FEA `e-certchile`, Cloudflare, soporte y mantenimiento |
+| **Flujo Económico Puro (WACC 11,2%)** | VAN $107.969.094 / TIR 59,22% | **VAN $92.810.811 CLP · TIR 139,11% · Payback 1,05 años · B/C 8,45** | Escenario sin deuda; supera ampliamente el costo de capital sectorial |
+| **Flujo Financiero Apalancado 40% (Ke 13,5%)** | No evaluado en EV1/EV2 | **VAN $86.318.113 CLP · TIR 196,57% · Payback 0,73 años** | Financiamiento 40% deuda ($4.980.000 a 10,5% anual, 3 años) + 60% capital propio ($7.470.000) |
 
 ---
 
 ## 4. Consecuencias y Mitigaciones
 
 - **Positivas (+)**:
-  - Reducción drástica del OPEX cloud y CAPEX desembolsable, acelerando el Payback a 1,03 años.
+  - Reducción drástica del OPEX cloud y CAPEX desembolsable, acelerando el Payback económico a 1,05 años (0,73 años apalancado).
   - Eliminación del demonio privilegiado Docker (`root`) mediante Podman Rootless (UID 1001) + SELinux Enforcing.
   - Desempeño verificado empíricamente: 0 colisiones bajo 100 hilos concurrentes (TC-01), p95 = 112,4 ms con 500 VUs (PT-01) y p99 = 61,8 ms a 1.000 req/s (PT-02).
 - **Negativas (-) y Mitigación**:

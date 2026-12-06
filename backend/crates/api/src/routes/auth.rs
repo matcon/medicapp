@@ -22,7 +22,10 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/auth/register", post(register))
         .route("/api/v1/auth/login", post(login))
-        .route("/api/v1/auth/claveunica/callback", post(claveunica_callback))
+        .route(
+            "/api/v1/auth/claveunica/callback",
+            post(claveunica_callback),
+        )
         .route("/api/v1/auth/totp/setup", post(setup_totp))
         .route("/api/v1/auth/me", get(me))
 }
@@ -70,10 +73,7 @@ async fn setup_totp(
     Ok(Json(resp))
 }
 
-async fn me(
-    State(state): State<AppState>,
-    auth: AuthUser,
-) -> AppResult<Json<UserProfileDto>> {
+async fn me(State(state): State<AppState>, auth: AuthUser) -> AppResult<Json<UserProfileDto>> {
     let profile = state.auth_service.get_profile(auth.user_id).await?;
     Ok(Json(profile))
 }

@@ -61,7 +61,9 @@ impl AuthService {
         let email = req.email.trim().to_ascii_lowercase();
 
         if !email.contains('@') || !email.contains('.') {
-            return Err(DomainError::Validation("Correo electrónico inválido".into()));
+            return Err(DomainError::Validation(
+                "Correo electrónico inválido".into(),
+            ));
         }
         if req.password.len() < 10 {
             return Err(DomainError::Validation(
@@ -141,9 +143,9 @@ impl AuthService {
         )?;
         let _ = self.audit_repo.append(&audit).await;
 
-        let access_token =
-            self.jwt
-                .issue_token(created.id, &created.rut, created.role.as_str())?;
+        let access_token = self
+            .jwt
+            .issue_token(created.id, &created.rut, created.role.as_str())?;
 
         Ok(AuthResponse {
             access_token,
@@ -168,9 +170,7 @@ impl AuthService {
                 Ok(r) => r.into_inner(),
                 Err(_) => identifier.replace(['.', '-'], "").to_uppercase(),
             };
-            self.user_repo
-                .find_by_rut(&normalized)
-                .await?
+            self.user_repo.find_by_rut(&normalized).await?
         }
         .ok_or_else(|| DomainError::Unauthorized("Credenciales inválidas".into()))?;
 
@@ -304,7 +304,9 @@ impl AuthService {
                     .as_deref()
                     .map(|s| s.trim().to_ascii_lowercase())
                     .filter(|s| s.contains('@') && s.contains('.'))
-                    .unwrap_or_else(|| format!("cu.{}@claveunica.iachi.cl", normalized_rut.replace('-', "")));
+                    .unwrap_or_else(|| {
+                        format!("cu.{}@claveunica.iachi.cl", normalized_rut.replace('-', ""))
+                    });
                 let random_pw = format!("CU-OIDC-{}!2026", Uuid::new_v4());
                 let password_hash = self.credentials.hash_password(&random_pw)?;
                 let new_user = User {

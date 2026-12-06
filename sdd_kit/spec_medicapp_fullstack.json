@@ -1,16 +1,12 @@
 {
   "proyecto": "MedicApp",
-  "modo": "nuevo",
+  "modo": "consolidado",
   "capa": "fullstack",
   "stack_detectado": [
     "Rust",
     "Axum",
     "Tokio",
     "SQLx",
-    "Python",
-    "FastAPI",
-    "Django",
-    "Celery",
     "TypeScript",
     "Next.js",
     "React",
@@ -18,17 +14,17 @@
     "PostgreSQL",
     "Redis",
     "MinIO",
-    "S3",
-    "Docker",
     "Podman",
     "Caddy",
-    "Nginx",
+    "Coraza WAF",
     "WebRTC",
     "Coturn",
+    "OCI sa-santiago-1",
     "k6",
+    "Playwright",
     "axe-core",
     "Lighthouse",
-    "HL7 FHIR"
+    "HL7 FHIR R4"
   ],
   "requerimientos_trazados": {
     "RF": [
@@ -37,46 +33,57 @@
       "RF-03",
       "RF-04",
       "RF-05",
+      "RF-06",
       "RF-07",
+      "RF-08",
       "RF-09",
       "RF-10"
     ],
     "RNF": [
-      "RNF-0",
       "RNF-01",
+      "RNF-02",
+      "RNF-03",
+      "RNF-04",
       "RNF-05",
+      "RNF-06",
+      "RNF-07",
       "RNF-08"
     ]
   },
   "endpoints_referencia": [
-    "POST /api/v1/appointments/lock"
+    "POST /api/v1/auth/login",
+    "POST /api/v1/auth/claveunica/callback",
+    "POST /api/v1/appointments/lock",
+    "POST /api/v1/payments/webhook",
+    "GET /api/v1/telemedicine/ice-servers/{appointment_id}",
+    "POST /api/v1/clinical-records",
+    "POST /api/v1/prescriptions",
+    "POST /api/v1/prescriptions/{id}/dispense",
+    "POST /api/v1/arco-requests"
   ],
-  "fuentes_tabulares": [],
+  "fuentes_tabulares": [
+    "database/01_schema_consolidado_postgresql15.sql",
+    "database/02_seed_datos_demo_nuble.sql"
+  ],
   "normativa": [
-    "D.S. 41",
-    "D.S. 58",
-    "D.S. N° 41",
-    "Ley N° 19.496",
-    "Ley N° 19.628",
     "Ley N° 19.799",
+    "D.S. N° 58/2020",
     "Ley N° 20.584",
-    "Ley N° 20.659",
-    "Ley N° 21.196",
+    "D.S. N° 41/2012",
     "Ley N° 21.541",
     "Ley N° 21.663",
     "Ley N° 21.668",
-    "Ley N° 21.719",
-    "Ley N° 21.746"
+    "Ley N° 21.719"
   ],
   "reglas_estrictas": [
     "Ningun criterio acepta adjetivos ambiguos sin umbral numerico.",
     "Toda funcion o modificacion exige test RED previo antes de cambiar codigo.",
-    "Cualquier cambio frontend exige validar design-system/<proyecto>/MASTER.md."
+    "Cualquier cambio frontend exige validar design-system/medicapp/MASTER.md."
   ],
   "criterios_aceptacion": [
     {
       "id": "CA-BE-01",
-      "descripcion": "100% de contratos API y casos de regresion aprobados.",
+      "descripcion": "100% de contratos API y casos de regresion aprobados (TC-01..TC-07).",
       "metrica": "tasa_exito",
       "operador": ">=",
       "umbral": 1.0
@@ -97,7 +104,7 @@
     },
     {
       "id": "CA-FE-01",
-      "descripcion": "100% de flujos E2E criticos aprobados.",
+      "descripcion": "100% de flujos E2E criticos aprobados (TC-08..TC-09).",
       "metrica": "tasa_exito_e2e",
       "operador": ">=",
       "umbral": 1.0

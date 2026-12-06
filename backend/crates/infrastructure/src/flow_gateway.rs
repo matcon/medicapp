@@ -110,7 +110,10 @@ impl PaymentGateway for FlowPaymentGateway {
         );
         params.insert(
             "urlReturn".to_string(),
-            format!("{}/appointments/confirmation", self.public_base_url.trim_end_matches('/')),
+            format!(
+                "{}/appointments/confirmation",
+                self.public_base_url.trim_end_matches('/')
+            ),
         );
 
         let signature = self.sign_params(&params)?;
@@ -123,7 +126,9 @@ impl PaymentGateway for FlowPaymentGateway {
             .form(&params)
             .send()
             .await
-            .map_err(|e| DomainError::Infrastructure(format!("Error invocando Flow API v2: {}", e)))?;
+            .map_err(|e| {
+                DomainError::Infrastructure(format!("Error invocando Flow API v2: {}", e))
+            })?;
 
         if !resp.status().is_success() {
             let status = resp.status();
@@ -181,7 +186,10 @@ impl PaymentGateway for FlowPaymentGateway {
 
         let mut params = BTreeMap::new();
         params.insert("apiKey".to_string(), self.api_key.clone());
-        params.insert("refundCommerceOrder".to_string(), format!("REF-{}", payment_reference));
+        params.insert(
+            "refundCommerceOrder".to_string(),
+            format!("REF-{}", payment_reference),
+        );
         params.insert("receiverEmail".to_string(), "soporte@iachi.cl".to_string());
         params.insert("amount".to_string(), amount_clp.round_dp(0).to_string());
         params.insert(
@@ -201,7 +209,9 @@ impl PaymentGateway for FlowPaymentGateway {
             .form(&params)
             .send()
             .await
-            .map_err(|e| DomainError::Infrastructure(format!("Error solicitando reembolso Flow: {}", e)))?;
+            .map_err(|e| {
+                DomainError::Infrastructure(format!("Error solicitando reembolso Flow: {}", e))
+            })?;
 
         if !resp.status().is_success() {
             return Err(DomainError::Infrastructure(format!(

@@ -117,7 +117,10 @@ impl AppointmentService {
                 temp_appointment_id,
                 req.copay_amount,
                 &patient.email,
-                &format!("Consulta médica MedicApp ({})", req.slot_start.format("%Y-%m-%d %H:%M UTC")),
+                &format!(
+                    "Consulta médica MedicApp ({})",
+                    req.slot_start.format("%Y-%m-%d %H:%M UTC")
+                ),
             )
             .await
         {
@@ -359,15 +362,19 @@ impl AppointmentService {
                     appointment_status: AppointmentStatus::Cancelled.as_str().to_string(),
                     payment_status: PaymentStatus::Refunded.as_str().to_string(),
                     refunded: true,
-                    message: "Colisión por expiración de lock (23505): reembolso compensatorio emitido"
-                        .into(),
+                    message:
+                        "Colisión por expiración de lock (23505): reembolso compensatorio emitido"
+                            .into(),
                 })
             }
             Err(other) => Err(other),
         }
     }
 
-    pub async fn list_for_patient(&self, patient_id: Uuid) -> Result<Vec<Appointment>, DomainError> {
+    pub async fn list_for_patient(
+        &self,
+        patient_id: Uuid,
+    ) -> Result<Vec<Appointment>, DomainError> {
         self.appointment_repo.list_by_patient(patient_id).await
     }
 

@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   CheckCircle,
+  IdentificationCard,
   User,
-  VideoCamera,
   WarningCircle,
 } from '@phosphor-icons/react';
 import { LoginResponse, medicAppApi } from '@/lib/api';
@@ -16,7 +16,7 @@ import { useAuth } from '@/context/AuthContext';
 
 export default function PacienteLoginPage() {
   const router = useRouter();
-  const { user, isAuthenticated, isPatient, login, logout } = useAuth();
+  const { user, isAuthenticated, isPatient, login, logout, loginWithClaveUnicaDemo } = useAuth();
   const [rut, setRut] = useState('');
   const [password, setPassword] = useState('');
   const [rutError, setRutError] = useState<string | null>(null);
@@ -42,6 +42,25 @@ export default function PacienteLoginPage() {
     setPassword('MedicApp2026!');
     setRutError(null);
     setFormError(null);
+  }
+
+  async function handleClaveUnicaLogin() {
+    if (loading) return;
+    setFormError(null);
+    setLoading(true);
+    try {
+      const response = await loginWithClaveUnicaDemo();
+      setSession(response);
+      router.push('/panel/paciente');
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : 'No fue posible completar la federación con ClaveÚnica.'
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -210,6 +229,27 @@ export default function PacienteLoginPage() {
               className="inline-flex w-full min-h-[44px] items-center justify-center rounded-control bg-medical-teal px-4 text-base font-semibold text-white transition-all hover:bg-teal-700 active:scale-[0.98] disabled:opacity-50"
             >
               {loading ? 'Ingresando...' : 'Iniciar Sesión'}
+            </button>
+
+            <div className="relative py-1">
+              <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                <div className="w-full border-t border-slate-200" />
+              </div>
+              <div className="relative flex justify-center text-xs">
+                <span className="bg-white px-2.5 font-medium text-slate-500">
+                  O federación estatal OIDC (UC-10)
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleClaveUnicaLogin}
+              disabled={loading}
+              className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-control border-2 border-[#0F69C4] bg-[#0F69C4] px-4 text-sm font-semibold text-white transition-all hover:bg-[#0B539C] active:scale-[0.98] disabled:opacity-50"
+            >
+              <IdentificationCard size={20} weight="bold" aria-hidden="true" />
+              Ingresar con ClaveÚnica (OIDC Estado)
             </button>
           </form>
         )}

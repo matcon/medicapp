@@ -52,7 +52,9 @@ impl PostgresSqlxAdapter {
             .execute(&self.pool)
             .await
             .map(|_| ())
-            .map_err(|e| DomainError::Infrastructure(format!("PostgreSQL healthcheck falló: {}", e)))
+            .map_err(|e| {
+                DomainError::Infrastructure(format!("PostgreSQL healthcheck falló: {}", e))
+            })
     }
 }
 
@@ -152,9 +154,13 @@ fn row_to_medical_record(row: &sqlx::postgres::PgRow) -> Result<MedicalRecord, D
         indications: row.try_get("indications").map_err(map_sqlx_error)?,
         record_hash: raw_hash.trim().to_string(),
         signature_cms: row.try_get("signature_cms").map_err(map_sqlx_error)?,
-        signature_cert_serial: row.try_get("signature_cert_serial").map_err(map_sqlx_error)?,
+        signature_cert_serial: row
+            .try_get("signature_cert_serial")
+            .map_err(map_sqlx_error)?,
         worm_object_key: row.try_get("worm_object_key").map_err(map_sqlx_error)?,
-        worm_object_version_id: row.try_get("worm_object_version_id").map_err(map_sqlx_error)?,
+        worm_object_version_id: row
+            .try_get("worm_object_version_id")
+            .map_err(map_sqlx_error)?,
         enc_key_id: row.try_get("enc_key_id").map_err(map_sqlx_error)?,
         registered_at: row.try_get("registered_at").map_err(map_sqlx_error)?,
     })
@@ -189,7 +195,9 @@ fn row_to_arco(row: &sqlx::postgres::PgRow) -> Result<ArcoRequest, DomainError> 
         request_type: ArcoRequestType::from_str(&type_str)?,
         status: ArcoStatus::from_str(&status_str)?,
         reason: row.try_get("reason").map_err(map_sqlx_error)?,
-        due_date: row.try_get::<NaiveDate, _>("due_date").map_err(map_sqlx_error)?,
+        due_date: row
+            .try_get::<NaiveDate, _>("due_date")
+            .map_err(map_sqlx_error)?,
         resolved_at: row.try_get("resolved_at").map_err(map_sqlx_error)?,
         created_at: row.try_get("created_at").map_err(map_sqlx_error)?,
     })
@@ -330,8 +338,12 @@ impl DoctorRepository for PostgresSqlxAdapter {
             user_id: row.try_get("user_id").map_err(map_sqlx_error)?,
             rnpi_registration: row.try_get("rnpi_registration").map_err(map_sqlx_error)?,
             specialty_id: row.try_get("specialty_id").map_err(map_sqlx_error)?,
-            telemedicine_enabled: row.try_get("telemedicine_enabled").map_err(map_sqlx_error)?,
-            consultation_fee_clp: row.try_get("consultation_fee_clp").map_err(map_sqlx_error)?,
+            telemedicine_enabled: row
+                .try_get("telemedicine_enabled")
+                .map_err(map_sqlx_error)?,
+            consultation_fee_clp: row
+                .try_get("consultation_fee_clp")
+                .map_err(map_sqlx_error)?,
             rnpi_verified: row.try_get("rnpi_verified").map_err(map_sqlx_error)?,
             bio: row.try_get("bio").map_err(map_sqlx_error)?,
             created_at: row.try_get("created_at").map_err(map_sqlx_error)?,
@@ -454,8 +466,12 @@ impl DoctorRepository for PostgresSqlxAdapter {
                     specialty_id: r.try_get("specialty_id").map_err(map_sqlx_error)?,
                     specialty_name: r.try_get("specialty_name").map_err(map_sqlx_error)?,
                     code_deis: r.try_get("code_deis").map_err(map_sqlx_error)?,
-                    telemedicine_enabled: r.try_get("telemedicine_enabled").map_err(map_sqlx_error)?,
-                    consultation_fee_clp: r.try_get("consultation_fee_clp").map_err(map_sqlx_error)?,
+                    telemedicine_enabled: r
+                        .try_get("telemedicine_enabled")
+                        .map_err(map_sqlx_error)?,
+                    consultation_fee_clp: r
+                        .try_get("consultation_fee_clp")
+                        .map_err(map_sqlx_error)?,
                     rnpi_verified: r.try_get("rnpi_verified").map_err(map_sqlx_error)?,
                     bio: r.try_get("bio").map_err(map_sqlx_error)?,
                 })
@@ -483,7 +499,10 @@ impl AppointmentRepository for PostgresSqlxAdapter {
         row.as_ref().map(row_to_appointment).transpose()
     }
 
-    async fn find_by_token_or_prefix(&self, token: &str) -> Result<Option<Appointment>, DomainError> {
+    async fn find_by_token_or_prefix(
+        &self,
+        token: &str,
+    ) -> Result<Option<Appointment>, DomainError> {
         let clean = token.trim();
         if let Ok(id) = Uuid::parse_str(clean) {
             if let Some(app) = AppointmentRepository::find_by_id(self, id).await? {
@@ -535,7 +554,10 @@ impl AppointmentRepository for PostgresSqlxAdapter {
         Ok(None)
     }
 
-    async fn create_appointment(&self, appointment: &Appointment) -> Result<Appointment, DomainError> {
+    async fn create_appointment(
+        &self,
+        appointment: &Appointment,
+    ) -> Result<Appointment, DomainError> {
         let row = sqlx::query(
             r#"
             INSERT INTO appointments (
@@ -697,7 +719,10 @@ impl AppointmentRepository for PostgresSqlxAdapter {
 
 #[async_trait]
 impl ClinicalRecordRepository for PostgresSqlxAdapter {
-    async fn save_consent(&self, consent: &InformedConsent) -> Result<InformedConsent, DomainError> {
+    async fn save_consent(
+        &self,
+        consent: &InformedConsent,
+    ) -> Result<InformedConsent, DomainError> {
         let ip_net = parse_ip_network(&consent.accepted_ip);
         let row = sqlx::query(
             r#"
@@ -998,13 +1023,19 @@ impl ArcoRepository for PostgresSqlxAdapter {
         rows.iter().map(row_to_arco).collect()
     }
 
-    async fn mark_completed(&self, id: Uuid, resolved_at: DateTime<Utc>) -> Result<(), DomainError> {
-        sqlx::query("UPDATE arco_requests SET status = 'COMPLETED', resolved_at = $1 WHERE id = $2")
-            .bind(resolved_at)
-            .bind(id)
-            .execute(&self.pool)
-            .await
-            .map_err(map_sqlx_error)?;
+    async fn mark_completed(
+        &self,
+        id: Uuid,
+        resolved_at: DateTime<Utc>,
+    ) -> Result<(), DomainError> {
+        sqlx::query(
+            "UPDATE arco_requests SET status = 'COMPLETED', resolved_at = $1 WHERE id = $2",
+        )
+        .bind(resolved_at)
+        .bind(id)
+        .execute(&self.pool)
+        .await
+        .map_err(map_sqlx_error)?;
         Ok(())
     }
 }

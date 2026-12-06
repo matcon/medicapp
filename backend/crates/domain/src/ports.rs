@@ -67,14 +67,23 @@ pub trait DoctorRepository: Send + Sync {
     async fn create_provider(&self, provider: &Provider) -> Result<Provider, DomainError>;
     async fn find_by_id(&self, provider_id: Uuid) -> Result<Option<Provider>, DomainError>;
     async fn find_by_user_id(&self, user_id: Uuid) -> Result<Option<Provider>, DomainError>;
-    async fn search_doctors(&self, query: &DoctorSearchQuery) -> Result<Vec<DoctorSummaryDto>, DomainError>;
+    async fn search_doctors(
+        &self,
+        query: &DoctorSearchQuery,
+    ) -> Result<Vec<DoctorSummaryDto>, DomainError>;
 }
 
 #[async_trait]
 pub trait AppointmentRepository: Send + Sync {
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Appointment>, DomainError>;
-    async fn find_by_token_or_prefix(&self, token: &str) -> Result<Option<Appointment>, DomainError>;
-    async fn create_appointment(&self, appointment: &Appointment) -> Result<Appointment, DomainError>;
+    async fn find_by_token_or_prefix(
+        &self,
+        token: &str,
+    ) -> Result<Option<Appointment>, DomainError>;
+    async fn create_appointment(
+        &self,
+        appointment: &Appointment,
+    ) -> Result<Appointment, DomainError>;
     async fn confirm_appointment(
         &self,
         id: Uuid,
@@ -82,7 +91,11 @@ pub trait AppointmentRepository: Send + Sync {
     ) -> Result<Appointment, DomainError>;
     async fn mark_refunded(&self, id: Uuid) -> Result<(), DomainError>;
     async fn update_status(&self, id: Uuid, status: AppointmentStatus) -> Result<(), DomainError>;
-    async fn update_payment_status(&self, id: Uuid, status: PaymentStatus) -> Result<(), DomainError>;
+    async fn update_payment_status(
+        &self,
+        id: Uuid,
+        status: PaymentStatus,
+    ) -> Result<(), DomainError>;
     async fn list_by_patient(&self, patient_id: Uuid) -> Result<Vec<Appointment>, DomainError>;
     async fn list_by_provider(&self, provider_id: Uuid) -> Result<Vec<Appointment>, DomainError>;
     async fn list_booked_slots(
@@ -162,19 +175,27 @@ pub trait FeaSignaturePort: Send + Sync {
         pin_otp: &str,
     ) -> Result<FeaSignatureResult, DomainError>;
 
-    async fn verify_signature(&self, digest_hex: &str, signature_b64: &str) -> Result<bool, DomainError>;
+    async fn verify_signature(
+        &self,
+        digest_hex: &str,
+        signature_b64: &str,
+    ) -> Result<bool, DomainError>;
 }
 
 #[async_trait]
 pub trait ClinicalRecordRepository: Send + Sync {
-    async fn save_consent(&self, consent: &InformedConsent) -> Result<InformedConsent, DomainError>;
+    async fn save_consent(&self, consent: &InformedConsent)
+        -> Result<InformedConsent, DomainError>;
     async fn find_consent_by_appointment(
         &self,
         appointment_id: Uuid,
     ) -> Result<Option<InformedConsent>, DomainError>;
     async fn create_record(&self, record: &MedicalRecord) -> Result<MedicalRecord, DomainError>;
     async fn find_record_by_id(&self, id: Uuid) -> Result<Option<MedicalRecord>, DomainError>;
-    async fn list_records_by_patient(&self, patient_id: Uuid) -> Result<Vec<MedicalRecord>, DomainError>;
+    async fn list_records_by_patient(
+        &self,
+        patient_id: Uuid,
+    ) -> Result<Vec<MedicalRecord>, DomainError>;
 }
 
 #[async_trait]
@@ -201,13 +222,18 @@ pub trait ArcoRepository: Send + Sync {
     async fn create(&self, request: &ArcoRequest) -> Result<ArcoRequest, DomainError>;
     async fn find_by_id(&self, id: Uuid) -> Result<Option<ArcoRequest>, DomainError>;
     async fn list_by_patient(&self, patient_id: Uuid) -> Result<Vec<ArcoRequest>, DomainError>;
-    async fn mark_completed(&self, id: Uuid, resolved_at: DateTime<Utc>) -> Result<(), DomainError>;
+    async fn mark_completed(&self, id: Uuid, resolved_at: DateTime<Utc>)
+        -> Result<(), DomainError>;
 }
 
 /// Puerto de seguridad de credenciales (Argon2id OWASP y verificación TOTP 2FA).
 pub trait CredentialSecurityPort: Send + Sync {
     fn hash_password(&self, plain_password: &str) -> Result<String, DomainError>;
-    fn verify_password(&self, plain_password: &str, password_hash: &str) -> Result<bool, DomainError>;
+    fn verify_password(
+        &self,
+        plain_password: &str,
+        password_hash: &str,
+    ) -> Result<bool, DomainError>;
     fn generate_totp_secret(&self, account_email: &str) -> Result<(String, String), DomainError>;
     fn verify_totp_code(&self, secret_base32: &str, code: &str) -> Result<bool, DomainError>;
 }

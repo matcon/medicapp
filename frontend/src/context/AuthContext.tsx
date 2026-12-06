@@ -21,7 +21,9 @@ interface AuthContextType {
   loginAsDemoPatient: () => Promise<LoginResponse>;
   loginAsDemoDoctor: () => Promise<LoginResponse>;
   loginAsDemoReceptionist: () => Promise<LoginResponse>;
+  loginAsDemoPharmacist: () => Promise<LoginResponse>;
   loginAsDemoAdmin: () => Promise<LoginResponse>;
+  loginWithClaveUnicaDemo: () => Promise<LoginResponse>;
 }
 
 const STORAGE_KEY = 'medicapp_auth_session_v1';
@@ -161,6 +163,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return resp;
   }
 
+  async function loginAsDemoPharmacist(): Promise<LoginResponse> {
+    const resp = await medicAppApi.login({
+      rut: '17456891-K',
+      password: 'MedicApp2026!',
+      role_hint: 'PHARMACIST',
+    });
+    login(resp);
+    return resp;
+  }
+
+  async function loginWithClaveUnicaDemo(): Promise<LoginResponse> {
+    const resp = await medicAppApi.loginWithClaveUnica();
+    login(resp);
+    return resp;
+  }
+
   async function loginAsDemoAdmin(): Promise<LoginResponse> {
     const resp = await medicAppApi.login({
       rut: '12345678-5',
@@ -199,7 +217,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loginAsDemoPatient,
         loginAsDemoDoctor,
         loginAsDemoReceptionist,
+        loginAsDemoPharmacist,
         loginAsDemoAdmin,
+        loginWithClaveUnicaDemo,
       }}
     >
       {children}

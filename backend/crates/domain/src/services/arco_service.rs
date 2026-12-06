@@ -3,11 +3,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 use uuid::Uuid;
 
-use medicapp_shared::{
-    crypto::Aes256GcmCipher,
-    dto::CreateArcoRequestDto,
-    DomainError,
-};
+use medicapp_shared::{crypto::Aes256GcmCipher, dto::CreateArcoRequestDto, DomainError};
 
 use crate::{
     entities::{
@@ -119,7 +115,10 @@ impl ArcoService {
             .await?
             .ok_or_else(|| DomainError::NotFound("Titular no encontrado".into()))?;
 
-        let appointments = self.appointment_repo.list_by_patient(arco.patient_id).await?;
+        let appointments = self
+            .appointment_repo
+            .list_by_patient(arco.patient_id)
+            .await?;
         let raw_records = self
             .clinical_repo
             .list_records_by_patient(arco.patient_id)

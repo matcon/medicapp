@@ -6,15 +6,9 @@ use axum::{
     Router,
 };
 use std::collections::HashMap;
-use std::sync::{
-    atomic::AtomicU64,
-    Arc,
-};
+use std::sync::{atomic::AtomicU64, Arc};
 use tokio::sync::{broadcast, RwLock};
-use tower_http::{
-    cors::CorsLayer,
-    trace::TraceLayer,
-};
+use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
 use medicapp_domain::{
     ports::{AuditLogRepository, DoctorRepository},

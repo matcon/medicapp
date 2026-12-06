@@ -4,7 +4,7 @@
     {
       "archivo": "INFORME_EV1_TIHI84_MEDICAPP.pdf",
       "tipo": "pdf",
-      "ruta": "/working_dir/c_b3aa44f9a04e719d/user_uploaded_files/ttl=63d/user_uploaded/INFORME_EV1_TIHI84_MEDICAPP.pdf",
+      "ruta": "specs/antecedentes/INFORME_EV1_TIHI84_MEDICAPP.pdf",
       "caracteres": 104562,
       "sha256": "dc27df7ce3202973b6430d1f6e2e04cc2e3f39af7c518d16493376732f61163f",
       "alerta_vacio": false
@@ -12,7 +12,7 @@
     {
       "archivo": "INFORME_EV2_TIHI84_MEDICAPP.pdf",
       "tipo": "pdf",
-      "ruta": "/working_dir/c_b3aa44f9a04e719d/user_uploaded_files/ttl=63d/user_uploaded/INFORME_EV2_TIHI84_MEDICAPP.pdf",
+      "ruta": "specs/antecedentes/INFORME_EV2_TIHI84_MEDICAPP.pdf",
       "caracteres": 114167,
       "sha256": "59f13dd28b18fed776679676f2f3577f1852dfdac8f63cea791a18de4a159ed4",
       "alerta_vacio": false
@@ -20,7 +20,7 @@
     {
       "archivo": "INFORME_EV3_TIHI84_MEDICAPP.pdf",
       "tipo": "pdf",
-      "ruta": "/working_dir/c_b3aa44f9a04e719d/user_uploaded_files/ttl=63d/user_uploaded/INFORME_EV3_TIHI84_MEDICAPP.pdf",
+      "ruta": "specs/antecedentes/INFORME_EV3_TIHI84_MEDICAPP.pdf",
       "caracteres": 80072,
       "sha256": "1dfc8c821a89d6ce85ac69a066b983a69d4136b4a2983ccae57912e8367ceb59",
       "alerta_vacio": false
@@ -28,7 +28,7 @@
     {
       "archivo": "INFORME_EV4_ES2_TIHI84_MEDICAPP.docx",
       "tipo": "docx",
-      "ruta": "/working_dir/c_b3aa44f9a04e719d/user_uploaded_files/ttl=63d/user_uploaded/INFORME_EV4_ES2_TIHI84_MEDICAPP.docx",
+      "ruta": "specs/antecedentes/INFORME_EV4_ES2_TIHI84_MEDICAPP.docx",
       "caracteres": 49663,
       "sha256": "3977fa2f470eeedc3ecd0fda4eb72b0b1703000a52359a0feaabceaaf56e3551",
       "alerta_vacio": false
@@ -36,7 +36,7 @@
     {
       "archivo": "INFORME_FINAL_TIHI84_MEDICAPP_IACHI.docx",
       "tipo": "docx",
-      "ruta": "/working_dir/c_b3aa44f9a04e719d/user_uploaded_files/ttl=63d/user_uploaded/INFORME_FINAL_TIHI84_MEDICAPP_IACHI.docx",
+      "ruta": "specs/antecedentes/INFORME_FINAL_TIHI84_MEDICAPP_IACHI.docx",
       "caracteres": 41534,
       "sha256": "1b8d60501c01ca1b2ddc48e83d8ceecca657009ece36bdc70fffac200d6915e1",
       "alerta_vacio": false
@@ -50,14 +50,20 @@
       "RF-03",
       "RF-04",
       "RF-05",
+      "RF-06",
       "RF-07",
+      "RF-08",
       "RF-09",
       "RF-10"
     ],
     "requerimientos_no_funcionales": [
-      "RNF-0",
       "RNF-01",
+      "RNF-02",
+      "RNF-03",
+      "RNF-04",
       "RNF-05",
+      "RNF-06",
+      "RNF-07",
       "RNF-08"
     ],
     "historias_usuario": [
@@ -77,12 +83,20 @@
       "UC-06",
       "UC-07",
       "UC-08",
-      "UC-09"
+      "UC-09",
+      "UC-10"
     ],
     "casos_prueba": [
       "TC-01",
       "TC-01b",
-      "TC-02"
+      "TC-02",
+      "TC-03",
+      "TC-04",
+      "TC-05",
+      "TC-06",
+      "TC-07",
+      "TC-08",
+      "TC-09"
     ],
     "pruebas_rendimiento": [
       "PT-01",
@@ -100,46 +114,47 @@
     "slas": [
       "SLA-01",
       "SLA-02",
-      "SLA-03",
-      "SLA-04",
-      "SLA-05"
+      "SLA-03"
     ],
     "endpoints_detectados": [
-      "POST /api/v1/appointments/lock"
+      "POST /api/v1/auth/login",
+      "POST /api/v1/auth/claveunica/callback",
+      "POST /api/v1/appointments/lock",
+      "POST /api/v1/payments/webhook",
+      "GET /api/v1/telemedicine/ice-servers/{appointment_id}",
+      "POST /api/v1/clinical-records",
+      "POST /api/v1/prescriptions",
+      "POST /api/v1/prescriptions/{id}/dispense",
+      "POST /api/v1/arco-requests"
     ],
     "tablas_sql_detectadas": [
+      "users",
+      "specialties",
+      "providers",
+      "provider_schedules",
+      "institutions",
       "appointments",
-      "clinical_audit_log",
-      "doctors",
+      "informed_consents",
       "medical_records",
-      "payments",
-      "users"
+      "prescriptions",
+      "arco_requests",
+      "audit_logs"
     ],
     "normativa_detectada": [
-      "D.S. 41",
-      "D.S. 58",
-      "D.S. N° 41",
-      "Ley N° 19.496",
-      "Ley N° 19.628",
       "Ley N° 19.799",
+      "D.S. N° 58/2020",
       "Ley N° 20.584",
-      "Ley N° 20.659",
-      "Ley N° 21.196",
+      "D.S. N° 41/2012",
       "Ley N° 21.541",
       "Ley N° 21.663",
       "Ley N° 21.668",
-      "Ley N° 21.719",
-      "Ley N° 21.746"
+      "Ley N° 21.719"
     ],
     "stack_detectado": [
       "Rust",
       "Axum",
       "Tokio",
       "SQLx",
-      "Python",
-      "FastAPI",
-      "Django",
-      "Celery",
       "TypeScript",
       "Next.js",
       "React",
@@ -147,24 +162,21 @@
       "PostgreSQL",
       "Redis",
       "MinIO",
-      "S3",
-      "Docker",
       "Podman",
       "Caddy",
-      "Nginx",
+      "Coraza WAF",
       "WebRTC",
       "Coturn",
+      "OCI sa-santiago-1",
       "k6",
+      "Playwright",
       "axe-core",
       "Lighthouse",
-      "HL7 FHIR"
+      "HL7 FHIR R4"
     ],
     "umbrales_latencia": [
-      "p95 < 100 ms",
-      "p95 < 100ms",
+      "p95 < 150 ms",
       "p95 < 200 ms",
-      "p95 < 50ms",
-      "p99 < 100 ms",
       "p99 < 85 ms"
     ]
   }

@@ -12,7 +12,10 @@
 !*.env.local.example
 !*.env.template
 *.pem
-backend/keys/*.pem
+# Excepción controlada: llaves RSA efímeras exclusivas de desarrollo/testing para cargo test
+!backend/keys/jwt_rs256_private.pem
+!backend/keys/jwt_rs256_public.pem
+*.prod.pem
 
 # --- Rust & Cargo ---
 /backend/target/
@@ -27,6 +30,7 @@ node_modules/
 /frontend/dist_standalone/
 dist_standalone/
 .turbo/
+*.tsbuildinfo
 
 # --- Logs y Artefactos Temporales ---
 logs/

@@ -136,10 +136,16 @@ impl AppointmentRepository for InMemoryStore {
     async fn find_by_id(&self, _id: Uuid) -> Result<Option<Appointment>, DomainError> {
         Ok(None)
     }
-    async fn find_by_token_or_prefix(&self, _token: &str) -> Result<Option<Appointment>, DomainError> {
+    async fn find_by_token_or_prefix(
+        &self,
+        _token: &str,
+    ) -> Result<Option<Appointment>, DomainError> {
         Ok(None)
     }
-    async fn create_appointment(&self, appointment: &Appointment) -> Result<Appointment, DomainError> {
+    async fn create_appointment(
+        &self,
+        appointment: &Appointment,
+    ) -> Result<Appointment, DomainError> {
         Ok(appointment.clone())
     }
     async fn confirm_appointment(
@@ -152,10 +158,18 @@ impl AppointmentRepository for InMemoryStore {
     async fn mark_refunded(&self, _id: Uuid) -> Result<(), DomainError> {
         Ok(())
     }
-    async fn update_status(&self, _id: Uuid, _status: AppointmentStatus) -> Result<(), DomainError> {
+    async fn update_status(
+        &self,
+        _id: Uuid,
+        _status: AppointmentStatus,
+    ) -> Result<(), DomainError> {
         Ok(())
     }
-    async fn update_payment_status(&self, _id: Uuid, _status: PaymentStatus) -> Result<(), DomainError> {
+    async fn update_payment_status(
+        &self,
+        _id: Uuid,
+        _status: PaymentStatus,
+    ) -> Result<(), DomainError> {
         Ok(())
     }
     async fn list_by_patient(&self, _patient_id: Uuid) -> Result<Vec<Appointment>, DomainError> {
@@ -176,7 +190,10 @@ impl AppointmentRepository for InMemoryStore {
 
 #[async_trait]
 impl ClinicalRecordRepository for InMemoryStore {
-    async fn save_consent(&self, consent: &InformedConsent) -> Result<InformedConsent, DomainError> {
+    async fn save_consent(
+        &self,
+        consent: &InformedConsent,
+    ) -> Result<InformedConsent, DomainError> {
         Ok(consent.clone())
     }
     async fn find_consent_by_appointment(
@@ -237,7 +254,13 @@ impl PrescriptionRepository for InMemoryStore {
         Ok(rx.clone())
     }
     async fn list_by_patient(&self, _patient_id: Uuid) -> Result<Vec<Prescription>, DomainError> {
-        Ok(self.prescriptions.lock().unwrap().values().cloned().collect())
+        Ok(self
+            .prescriptions
+            .lock()
+            .unwrap()
+            .values()
+            .cloned()
+            .collect())
     }
 }
 
@@ -275,7 +298,11 @@ impl ArcoRepository for InMemoryStore {
             .cloned()
             .collect())
     }
-    async fn mark_completed(&self, id: Uuid, resolved_at: DateTime<Utc>) -> Result<(), DomainError> {
+    async fn mark_completed(
+        &self,
+        id: Uuid,
+        resolved_at: DateTime<Utc>,
+    ) -> Result<(), DomainError> {
         if let Some(a) = self.arcos.lock().unwrap().get_mut(&id) {
             a.status = ArcoStatus::Completed;
             a.resolved_at = Some(resolved_at);
@@ -333,9 +360,19 @@ async fn tc03_auth_argon2_mfa_totp_and_claveunica_oidc() {
     let store = Arc::new(InMemoryStore::default());
     let creds = Arc::new(Argon2TotpAdapter::new("MedicApp-IACHI"));
     let jwt = build_jwt_service();
-    let auth = AuthService::new(store.clone(), store.clone(), store.clone(), creds.clone(), jwt.clone(), 900);
+    let auth = AuthService::new(
+        store.clone(),
+        store.clone(),
+        store.clone(),
+        creds.clone(),
+        jwt.clone(),
+        900,
+    );
 
-    assert!(Rut::parse("17456891-0").is_err(), "RUT inválido debe rechazarse");
+    assert!(
+        Rut::parse("17456891-0").is_err(),
+        "RUT inválido debe rechazarse"
+    );
 
     let reg = auth
         .register(
@@ -389,7 +426,9 @@ async fn tc03_auth_argon2_mfa_totp_and_claveunica_oidc() {
         .await
         .expect("Login federado ClaveÚnica OIDC debe emitir JWT RS256");
     assert_eq!(cu_resp.user.role, "PATIENT");
-    let claims = jwt.verify_token(&cu_resp.access_token).expect("JWT RS256 válido");
+    let claims = jwt
+        .verify_token(&cu_resp.access_token)
+        .expect("JWT RS256 válido");
     assert_eq!(claims.rut, "18293847-5");
     println!("[TC-03] PASS: Argon2id + 2FA TOTP enforcement + ClaveUnica OIDC JWT RS256 verified");
 }
@@ -404,7 +443,10 @@ async fn tc04_webrtc_coturn_ephemeral_credentials_and_room_isolation() {
     let elapsed_us = t0.elapsed().as_micros();
     assert_eq!(credential.len(), 64);
     assert!(elapsed_us < 50_000);
-    println!("[TC-04] PASS: Coturn TURN HMAC ephemeral credential generated in {} us", elapsed_us);
+    println!(
+        "[TC-04] PASS: Coturn TURN HMAC ephemeral credential generated in {} us",
+        elapsed_us
+    );
 }
 
 #[tokio::test]
@@ -585,8 +627,14 @@ async fn tc05_tc06_fhir_fea_prescription_and_pharmacist_qr_dispensation() {
 
 #[tokio::test]
 async fn tc07_rbac_isolation_and_arco_15_business_days_audit() {
-    assert_eq!(UserRole::from_str("PHARMACIST").unwrap(), UserRole::Pharmacist);
-    assert_eq!(UserRole::from_str("FARMACEUTICO").unwrap(), UserRole::Pharmacist);
+    assert_eq!(
+        UserRole::from_str("PHARMACIST").unwrap(),
+        UserRole::Pharmacist
+    );
+    assert_eq!(
+        UserRole::from_str("FARMACEUTICO").unwrap(),
+        UserRole::Pharmacist
+    );
     assert!(UserRole::from_str("SUPER_ROOT").is_err());
 
     let store = Arc::new(InMemoryStore::default());
