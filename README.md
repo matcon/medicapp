@@ -67,7 +67,23 @@ medicapp_sdd/
 2. **`app_net` (`10.0.2.0/24`)**: `frontend` (:3001), `backend` (:3000), `prometheus` y `grafana`.
 3. **`data_net` (`10.0.3.0/24`, `internal: true`)**: `postgres` (:5432), `redis` (:6379) y `minio` (:9000) **sin ruta de salida a Internet (`0.0.0.0/0 DROP`)**.
 
-### 3.2 Arranque Local / Staging (Podman Compose)
+### 3.2 Despliegue Rápido en Servidor con Imagen Podman Unificada (`medicapp-app:1.0.0`)
+
+Para levantar MedicApp en cualquier servidor Linux (OCI `sa-santiago-1`, VPS Ubuntu/Debian o Rocky/AlmaLinux 9) en **1 solo comando**, utiliza la imagen unificada [`infra/dockerfiles/Containerfile.app`](infra/dockerfiles/Containerfile.app) y [`infra/podman/compose.server.yaml`](infra/podman/compose.server.yaml):
+
+```bash
+# Opción 1: Construir y levantar directamente en el servidor
+make podman-build
+make server-up
+
+# Opción 2: Exportar paquete portable .tar.zst para subir por scp a un servidor sin compilar
+make podman-export
+# Luego en el servidor destino: ./podman_server_up.sh
+```
+
+> Ver guía detallada paso a paso (incluyendo HTTPS automático Let's Encrypt, puertos rootless y respaldos PostgreSQL) en [`docs/GUIA_DESPLIEGUE_PODMAN_SERVIDOR.md`](docs/GUIA_DESPLIEGUE_PODMAN_SERVIDOR.md).
+
+### 3.2.1 Arranque Multi-Contenedor Local / Staging (Podman Compose Zero Trust)
 ```bash
 make dev-up
 make smoke

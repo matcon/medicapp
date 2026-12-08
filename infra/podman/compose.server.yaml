@@ -1,0 +1,151 @@
+# =============================================================================
+# MedicApp (IACHI SpA) — Stack Podman Simplificado para Servidor / Producción
+# Imagen Unificada: localhost/medicapp-app:1.0.0 (Rust Axum + Next.js 14)
+# Uso rápido: ./scripts/podman_server_up.sh
+# =============================================================================
+name: medicapp-prod
+
+networks:
+  medicapp_net:
+    driver: bridge
+  medicapp_data_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  medicapp_pg_data:
+  medicapp_redis_data:
+  medicapp_caddy_data:
+  medicapp_caddy_config:
+
+services:
+  postgres:
+    image: docker.io/library/postgres:15.4-alpine
+    container_name: medicapp-prod-postgres
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-medicapp}
+      POSTGRES_USER: ${POSTGRES_USER:-medicapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medicapp_prod_secret}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - medicapp_pg_data:/var/lib/postgresql/data:Z
+    networks:
+      - medicapp_data_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-medicapp} -d ${POSTGRES_DB:-medicapp}"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: docker.io/library/redis:7.2-alpine
+    container_name: medicapp-prod-redis
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - always
+      - --requirepass
+      - ${REDIS_PASSWORD:-medicapp_redis_secret}
+      - --maxmemory
+      - 512mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - medicapp_redis_data:/data:Z
+    networks:
+      - medicapp_data_net
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-medicapp_redis_secret} ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  medicapp-app:
+    image: ${MEDICAPP_IMAGE:-localhost/medicapp-app:1.0.0}
+    container_name: medicapp-app
+    restart: unless-stopped
+    user: "1001:1001"
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      SERVER_HOST: 127.0.0.1
+      SERVER_PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      PORT: "3001"
+      APP_ENV: ${APP_ENV:-production}
+      APP_PUBLIC_BASE_URL: ${APP_PUBLIC_BASE_URL:-http://localhost:8080}
+      RUST_LOG: ${RUST_LOG:-info,medicapp_api=info,sqlx=warn}
+      DATABASE_URL: postgres://${POSTGRES_USER:-medicapp}:${POSTGRES_PASSWORD:-medicapp_prod_secret}@postgres:5432/${POSTGRES_DB:-medicapp}
+      DATABASE_MAX_CONNECTIONS: ${DATABASE_MAX_CONNECTIONS:-25}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-medicapp_redis_secret}@redis:6379/0
+      SLOT_LOCK_TTL_MS: "600000"
+      JWT_ISSUER: ${JWT_ISSUER:-https://medicapp.iachi.cl}
+      JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-86400}
+      CLINICAL_ENC_KEY_ID: ${CLINICAL_ENC_KEY_ID:-iachi-nuble-kek-2026-v1}
+      CLINICAL_ENC_KEY_HEX: ${CLINICAL_ENC_KEY_HEX:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      MINIO_BUCKET: medicapp-clinical-worm
+      MINIO_SIMULATION_MODE: ${MINIO_SIMULATION_MODE:-true}
+      FLOW_SIMULATION_MODE: ${FLOW_SIMULATION_MODE:-true}
+      FLOW_SECRET_KEY: ${FLOW_SECRET_KEY:-medicapp_flow_hmac_secret}
+      HSM_FEA_SIMULATION_MODE: ${HSM_FEA_SIMULATION_MODE:-true}
+      COTURN_STUN_URL: ${COTURN_STUN_URL:-stun:stun.l.google.com:19302}
+      COTURN_TURN_URL: ${COTURN_TURN_URL:-turn:turn.medicapp.iachi.cl:3478}
+      COTURN_SHARED_SECRET: ${COTURN_SHARED_SECRET:-medicapp_coturn_secret}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080,https://medicapp.iachi.cl}
+      NEXT_PUBLIC_DEMO_FALLBACK: "false"
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
+      NO_PROXY: localhost,127.0.0.1,postgres,redis,minio,medicapp-app
+      no_proxy: localhost,127.0.0.1,postgres,redis,minio,medicapp-app
+    networks:
+      - medicapp_net
+      - medicapp_data_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--noproxy", "*", "-sf", "http://127.0.0.1:3001/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  caddy:
+    image: docker.io/library/caddy:2.7-alpine
+    container_name: medicapp-prod-caddy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-:80}
+      ACME_EMAIL: ${ACME_EMAIL:-arquitectura@iachi.cl}
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
+      NO_PROXY: localhost,127.0.0.1,medicapp-app
+      no_proxy: localhost,127.0.0.1,medicapp-app
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ${CADDYFILE_PATH:-../caddy/Caddyfile.standalone}:/etc/caddy/Caddyfile:ro,Z
+      - medicapp_caddy_data:/data:Z
+      - medicapp_caddy_config:/config:Z
+    networks:
+      - medicapp_net
+    depends_on:
+      medicapp-app:
+        condition: service_healthy

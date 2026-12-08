@@ -13,6 +13,7 @@ OPENAPI_PATH = "specs/openapi.yaml"
 YAML_FILES = [
     "specs/openapi.yaml",
     "infra/podman/compose.yaml",
+    "infra/podman/compose.server.yaml",
     "infra/prometheus/prometheus.yml",
     "infra/prometheus/alerts.yml",
     "infra/grafana/provisioning/datasources/prometheus.yml",

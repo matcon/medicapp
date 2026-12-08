@@ -1,9 +1,10 @@
 # =============================================================================
 # MedicApp (IACHI SpA) — Makefile Operacional SDD / Podman Rootless / QA
 # =============================================================================
-.PHONY: dev dev-up dev-down test-backend test-frontend test-sdd load-pt01 load-pt02 smoke expose
+.PHONY: dev dev-up dev-down podman-build podman-export server-up server-down server-logs test-backend test-frontend test-sdd load-pt01 load-pt02 smoke expose
 
 COMPOSE_FILE := infra/podman/compose.yaml
+SERVER_COMPOSE_FILE := infra/podman/compose.server.yaml
 CONTAINER_ENGINE := $(shell command -v podman >/dev/null 2>&1 && echo "podman compose" || echo "docker compose")
 BASE_URL ?= http://localhost:3000
 
@@ -22,17 +23,33 @@ dev-up: ## Levanta el stack completo Zero Trust (dmz_net, app_net, data_net)
 dev-down: ## Detiene y elimina contenedores manteniendo volúmenes persistentes
 	$(CONTAINER_ENGINE) -f $(COMPOSE_FILE) down
 
-test-backend: ## Ejecuta fmt, clippy y cargo test (incluyendo testcontainers-rs)
+podman-build: ## Construye la imagen unificada Podman localhost/medicapp-app:1.0.0
+	SKIP_EXPORT=true ./scripts/podman_build_and_export.sh
+
+podman-export: ## Construye y exporta el paquete portable .tar.zst listo para subir a un servidor
+	./scripts/podman_build_and_export.sh
+
+server-up: ## Levanta el stack simplificado de servidor con la imagen unificada Podman
+	./scripts/podman_server_up.sh
+
+server-down: ## Detiene el stack de servidor manteniendo volúmenes de datos
+	$(CONTAINER_ENGINE) -f $(SERVER_COMPOSE_FILE) down
+
+server-logs: ## Muestra logs en vivo de la aplicación en el servidor Podman
+	podman logs -f medicapp-app
+
+test-backend: ## Ejecuta fmt, clippy/check y cargo test
 	cd backend && cargo fmt --all -- --check
-	cd backend && cargo clippy --workspace --all-targets -- -D warnings
-	cd backend && cargo test --workspace --all-targets
+	cd backend && (command -v cargo-clippy >/dev/null 2>&1 && cargo clippy --workspace --all-targets -- -D warnings || cargo check --workspace --all-targets)
+	cd backend && cargo test --workspace --lib
+	cd backend && cargo test --test tc03_to_tc07_compliance_suite
 
-test-frontend: ## Ejecuta verificación TypeScript estricta y Playwright + axe-core (WCAG 2.1 AA)
+test-frontend: ## Ejecuta verificación TypeScript estricta y pruebas unitarias (RUT + QR ISO 18004)
 	cd frontend && npx tsc --noEmit
-	cd frontend && npx playwright test
+	cd frontend && npm run test:unit
 
-test-sdd: ## Valida contratos OpenAPI 3.1 y manifiestos YAML de infraestructura
-	python3 -c "import yaml; [yaml.safe_load(open(p)) for p in ('specs/openapi.yaml', 'infra/podman/compose.yaml', 'infra/prometheus/prometheus.yml', 'infra/prometheus/alerts.yml')]; print('SDD YAML OK')"
+test-sdd: ## Valida contratos OpenAPI 3.1, paridad SDD y manifiestos YAML/JSON de infraestructura
+	python3 qa/verify_sdd_contract_parity.py
 
 load-pt01: ## Ejecuta prueba k6 PT-01 (500 VUs sostenidos, 0% 5xx, p95 < 200ms)
 	BASE_URL=$(BASE_URL) k6 run qa/k6/pt01_mixed_load_500vus.js

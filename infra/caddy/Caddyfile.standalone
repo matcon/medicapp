@@ -1,0 +1,34 @@
+# =============================================================================
+# MedicApp (IACHI SpA) — Caddy 2.7 Estándar para Servidor / VPS
+# Compatible con docker.io/library/caddy:2.7-alpine sin compilación xcaddy.
+# - Por defecto escucha en :80 (ideal para IP directa o detrás de Cloudflare)
+# - Al definir APP_DOMAIN=medicapp.iachi.cl activa HTTPS TLS 1.3 automático
+# =============================================================================
+
+{
+	email {$ACME_EMAIL:arquitectura@iachi.cl}
+}
+
+{$APP_DOMAIN::80} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=(), payment=(self)"
+		-Server
+	}
+
+	# Bloquear exposición pública de métricas internas Prometheus
+	@metrics path /metrics
+	respond @metrics 403
+
+	reverse_proxy medicapp-app:3001 {
+		health_uri /health/liveness
+		health_interval 10s
+		health_timeout 3s
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

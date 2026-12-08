@@ -1,8 +1,8 @@
 {
   "proyecto": "MedicApp (IACHI SpA)",
   "arquitectura": "ADR-01 Hexagonal Rust + Next.js 14 PWA + Podman Rootless (OCI sa-santiago-1)",
-  "generated_at_utc": "2026-12-06T06:20:10.387146+00:00",
-  "total_files": 179,
+  "generated_at_utc": "2026-12-08T16:49:42.506087+00:00",
+  "total_files": 188,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -11,18 +11,18 @@
     },
     {
       "path": ".gitignore",
-      "bytes": 1179,
-      "sha256": "75dbe5e0a44ef3c2ccf2712deb0d965d4e5f17b10f318e31e703f5cc5b176fbb"
+      "bytes": 1209,
+      "sha256": "3bbc9dfd634d1d514f4d34d301b9b7097ca6670e4f31234e63e2eb9dc34457c7"
     },
     {
       "path": "Makefile",
-      "bytes": 2263,
-      "sha256": "baf2b20d96abe04c5fbbb978d26cc19e8995f7657ebc9e6db567c2760e4101d1"
+      "bytes": 2987,
+      "sha256": "1a2bbd4ef4695411237603806e3dbe42c5b7483ba1413c96669166cd1756d2f3"
     },
     {
       "path": "README.md",
-      "bytes": 8650,
-      "sha256": "bfcfebb8a938e529f7bbd982f54a9ace1ca96b42747c53202007dec149aae222"
+      "bytes": 9572,
+      "sha256": "82aaa1a51ea5b231ffd1bb578297c0ceca07a2be2f52689e13c8540378ee0539"
     },
     {
       "path": "backend/.env.example",
@@ -31,13 +31,13 @@
     },
     {
       "path": "backend/Cargo.lock",
-      "bytes": 118244,
-      "sha256": "9a326e5de46e8dc3bbd0842767a25a1a47660d6dc52d6e5bb8f15a50c1f57ad3"
+      "bytes": 115906,
+      "sha256": "58bb95ac2dca1890f3449fbc0aa5166d6c3a85410d3049038957e9610d09286c"
     },
     {
       "path": "backend/Cargo.toml",
       "bytes": 2044,
-      "sha256": "ea0fd14be3736cd1858d706551fed9f53bc3fed38af7e7847d5ad724231e8c42"
+      "sha256": "8c4bd93f2246dbf6d87b6371c75303b09a1adf605d1a9c8abeded86f6efa1aff"
     },
     {
       "path": "backend/crates/api/Cargo.toml",
@@ -352,7 +352,7 @@
     {
       "path": "backend/migrations/007_anti_nsp_waitlist_and_reminders.sql",
       "bytes": 3036,
-      "sha256": "18647937165f28b3ae3a965a7cd93b0b5db0b2e969d28fc6b8b4aee0a067235f"
+      "sha256": "1eeb96407c1b2af69e745c902882eb64e92fa0f53b5c0ba2eb21bc5937e164a3"
     },
     {
       "path": "database/01_schema_consolidado_postgresql15.sql",
@@ -362,7 +362,7 @@
     {
       "path": "database/02_seed_datos_demo_nuble.sql",
       "bytes": 10520,
-      "sha256": "9dbcaf1d6f12671e53de4c7334be114de9722233d98cf65a100efdf99d074cf0"
+      "sha256": "6dabe0cf39d4077b181b23df0fd40400e45a18a8f905f8c755956ed89629ded0"
     },
     {
       "path": "database/03_verificacion_integridad_worm_y_rbac.sql",
@@ -373,6 +373,11 @@
       "path": "database/README.md",
       "bytes": 3556,
       "sha256": "819c3c070c3676d7f42970f18147cfc0a146c88db53d34f3ab476ce24752c97c"
+    },
+    {
+      "path": "docs/GUIA_DESPLIEGUE_PODMAN_SERVIDOR.md",
+      "bytes": 4525,
+      "sha256": "4f594175ac3de6d08f7ff4ff5ffacfdc66dcc0115af8686d1efa950ab78e7980"
     },
     {
       "path": "expose_public.sh",
@@ -607,7 +612,7 @@
     {
       "path": "frontend/src/lib/api.ts",
       "bytes": 51383,
-      "sha256": "06a90e05a12775ead5f55a3aa58e0dcad614eee123a09c10802a42a9b37a0ff2"
+      "sha256": "ba2e1f37b5aba31b5f86a6c4807964309c2321e460f694ad871d6dd5a5626e56"
     },
     {
       "path": "frontend/src/lib/demoStore.ts",
@@ -665,19 +670,44 @@
       "sha256": "e6251e22baa501f37043daf1bf328801ef6844163020a1f72983b8d10252bf18"
     },
     {
+      "path": "infra/caddy/Caddyfile.standalone",
+      "bytes": 1072,
+      "sha256": "7856af52011809e7057dc3669246b86169e3c2f3ce845f5f07615a88d2216d5f"
+    },
+    {
       "path": "infra/coturn/turnserver.conf",
       "bytes": 1218,
       "sha256": "fb8088954ed0f89fc0ee96739080980d86c0ba7877e9fa011d8ed942f595e430"
     },
     {
+      "path": "infra/dockerfiles/Containerfile.app",
+      "bytes": 3569,
+      "sha256": "2d4bfea4ae59258ec803a2d112a1b7a8fe673aad598895e09f2353d6495347f4"
+    },
+    {
       "path": "infra/dockerfiles/Containerfile.backend",
-      "bytes": 2714,
-      "sha256": "c1a03251e865861cc72eb245a8ab1ad502678bba173d0ae8d59448cd05d4da13"
+      "bytes": 2302,
+      "sha256": "b3c3cc8eb113b82bf6ee7640aaceaeffcfd4af66c527ee6cc210df93cdd3c2a6"
+    },
+    {
+      "path": "infra/dockerfiles/Containerfile.caddy-waf",
+      "bytes": 528,
+      "sha256": "93a09014a534b2c07b560eee478ba1741a755a148c9e25967c3f4586510b4660"
     },
     {
       "path": "infra/dockerfiles/Containerfile.frontend",
-      "bytes": 1943,
-      "sha256": "bb3c019e217fb2fe80382515e25da221d0f0557842cd2ff46b141e76d19cb56c"
+      "bytes": 2046,
+      "sha256": "31590dc794b73f61bf8f366394d052131f04f8842590cd62be0ee73977e3f0e4"
+    },
+    {
+      "path": "infra/dockerfiles/entrypoint-allinone.sh",
+      "bytes": 3500,
+      "sha256": "1d236709bfa674794665b64f97e3d2db8e56df014bc7ceafd297020e8846bd44"
+    },
+    {
+      "path": "infra/dockerfiles/entrypoint-backend.sh",
+      "bytes": 900,
+      "sha256": "e0fc9d4ce11e36985d7656e34cefe768b02285d0c8424798ba42bff5bad2b558"
     },
     {
       "path": "infra/grafana/dashboards/medicapp_sla_clinical_ops.json",
@@ -705,9 +735,14 @@
       "sha256": "9f7592bbb86520476426ae38d6ecf3c98fcaea12cc536de2814c031ec79b4ac1"
     },
     {
+      "path": "infra/podman/compose.server.yaml",
+      "bytes": 5160,
+      "sha256": "e537cef55360132ca1aabd17682dcf46109d3a054f89518f7f82545a92f3fbae"
+    },
+    {
       "path": "infra/podman/compose.yaml",
-      "bytes": 8822,
-      "sha256": "556162877eaf709f0bbb879a1721233da79ca0aac534e4b4a52d4162fdf2c0c5"
+      "bytes": 9211,
+      "sha256": "de14d614a3eb3ff38754e6403521562eff2adc5a5458aca7e42ef4fbcb1af315"
     },
     {
       "path": "infra/prometheus/alerts.yml",
@@ -736,8 +771,8 @@
     },
     {
       "path": "infra/quadlets/medicapp-backend.container",
-      "bytes": 896,
-      "sha256": "e21a691d1d553ca6ea77b5cec62eab7948b166846679c8ec54ff2df3f7039c24"
+      "bytes": 901,
+      "sha256": "4f3ad91b986c03120eebf9319973b04995be75b916b0a4d0bec40c6b962f7104"
     },
     {
       "path": "infra/quadlets/medicapp-caddy.container",
@@ -796,8 +831,8 @@
     },
     {
       "path": "qa/verify_sdd_contract_parity.py",
-      "bytes": 3354,
-      "sha256": "fbe9e9957af968d1810c40923f3d0e3131b7e9d7a17dbd337e3081367b07ac84"
+      "bytes": 3394,
+      "sha256": "119fbfe7aae4267e4dac494c0e514faf135bc0d87a1ff9a1873f4ff2b86f3842"
     },
     {
       "path": "scripts/dev_run.sh",
@@ -808,6 +843,16 @@
       "path": "scripts/expose.sh",
       "bytes": 7211,
       "sha256": "3e32691d1d4a84a6370475e3f137a6daa37b91bb3e132b2c87477f15f33a9efc"
+    },
+    {
+      "path": "scripts/podman_build_and_export.sh",
+      "bytes": 3528,
+      "sha256": "e49708839ddbc2c401895ea2a4153ab3e9f79bb91dbddb40b86c846898590d3a"
+    },
+    {
+      "path": "scripts/podman_server_up.sh",
+      "bytes": 4567,
+      "sha256": "7d77826977ecbf1f62d2e4cc083ecee63311caffc910bcd888a7377bdfebbe29"
     },
     {
       "path": "sdd_kit/contexto_ingesta/contexto_proyecto.json",

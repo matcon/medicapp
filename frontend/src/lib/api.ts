@@ -1515,7 +1515,7 @@ export const medicAppApi = {
       new_status: 'CANCELLED',
       slot_recovered: true,
       next_candidate: {
-        id: 'w1111111-1111-4111-8111-111111111111',
+        id: 'aa111111-1111-4111-8111-111111111111',
         patient_name: 'María Ignacia Sanhueza Rivas',
         patient_rut: '19.482.910-8',
         specialty_name: 'Medicina Interna',
@@ -1538,7 +1538,7 @@ export const medicAppApi = {
   async listWaitlist(): Promise<WaitlistCandidate[]> {
     const fallback = (): WaitlistCandidate[] => [
       {
-        id: 'w1111111-1111-4111-8111-111111111111',
+        id: 'aa111111-1111-4111-8111-111111111111',
         patient_name: 'María Ignacia Sanhueza Rivas',
         patient_rut: '19.482.910-8',
         specialty_name: 'Medicina Interna',
@@ -1549,7 +1549,7 @@ export const medicAppApi = {
         status: 'WAITING',
       },
       {
-        id: 'w2222222-2222-4222-8222-222222222222',
+        id: 'aa222222-2222-4222-8222-222222222222',
         patient_name: 'Carlos Esteban Paredes Muñoz',
         patient_rut: '16.540.219-4',
         specialty_name: 'Medicina General',
@@ -1560,7 +1560,7 @@ export const medicAppApi = {
         status: 'WAITING',
       },
       {
-        id: 'w3333333-3333-4333-8333-333333333333',
+        id: 'aa333333-3333-4333-8333-333333333333',
         patient_name: 'Rosa Elena Fuentes Alarcón',
         patient_rut: '11.894.302-6',
         specialty_name: 'Cardiología',

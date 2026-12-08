@@ -14,9 +14,9 @@ Tmpfs=/tmp:rw,noexec,nosuid,size=64m
 NoNewPrivileges=true
 DropCapability=ALL
 EnvironmentFile=%h/.config/medicapp/backend.env
-Environment=APP_HOST=0.0.0.0
-Environment=APP_PORT=3000
-Environment=REDIS_LOCK_TTL_MS=600000
+Environment=SERVER_HOST=0.0.0.0
+Environment=SERVER_PORT=3000
+Environment=SLOT_LOCK_TTL_MS=600000
 Environment=JWT_TTL_SECONDS=900
 SecurityLabelType=container_t
 AutoUpdate=local
