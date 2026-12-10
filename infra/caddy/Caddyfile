@@ -52,8 +52,9 @@ api.medicapp.iachi.cl {
 	import coraza_owasp_crs
 
 	# Bloquear acceso externo al endpoint de métricas Prometheus
-	@metrics path /metrics
-	respond @metrics 403
+	handle /metrics {
+		respond 403
+	}
 
 	# Proxy para señalización WebSocket WebRTC (Tokio WSS)
 	@ws {
@@ -98,11 +99,38 @@ medicapp.iachi.cl {
 	import security_headers
 	import coraza_owasp_crs
 
-	reverse_proxy medicapp-frontend:3001 {
-		health_uri /
-		health_interval 5s
-		health_timeout 3s
-		header_up X-Real-IP {remote_host}
-		header_up X-Forwarded-Proto {scheme}
+	# Enrutamiento directo mismo origen para WebRTC WSS y API REST
+	handle /ws/* {
+		reverse_proxy medicapp-backend:3000 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	handle /api/* {
+		reverse_proxy medicapp-backend:3000 {
+			health_uri /health/readiness
+			health_interval 5s
+			health_timeout 3s
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	handle /health/* {
+		reverse_proxy medicapp-backend:3000 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	handle {
+		reverse_proxy medicapp-frontend:3001 {
+			health_uri /
+			health_interval 5s
+			health_timeout 3s
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
 	}
 }

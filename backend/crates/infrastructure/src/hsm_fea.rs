@@ -147,6 +147,17 @@ impl FeaSignaturePort for HsmFeaAdapter {
             ));
         }
 
+        if let Ok(parsed) = serde_json::from_slice::<serde_json::Value>(&decoded) {
+            if let Some(embedded_digest) = parsed["digest_sha256"].as_str() {
+                if embedded_digest != digest_hex {
+                    return Ok(false);
+                }
+                if let Some(raw_sig) = parsed["raw_signature_hex"].as_str() {
+                    return Ok(!raw_sig.trim().is_empty());
+                }
+            }
+        }
+
         Ok(!decoded.is_empty())
     }
 }

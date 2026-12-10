@@ -13,7 +13,7 @@ const path = require('path');
 const PORT = parseInt(process.env.HSM_PORT || '8443', 10);
 const HOST = process.env.HSM_HOST || '0.0.0.0';
 const CERT_SERIAL = process.env.HSM_FEA_CERT_SERIAL || 'CL-FEA-IACHI-2026-0001';
-const KEYS_DIR = path.resolve(__dirname, '../../backend/keys');
+const KEYS_DIR = process.env.HSM_KEYS_DIR || path.resolve(__dirname, '../../backend/keys');
 
 // Paleta ANSI
 const BOLD = '\x1b[1m';

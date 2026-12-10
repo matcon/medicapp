@@ -28,11 +28,16 @@ pub struct LoginRequest {
     pub role_hint: Option<String>,
 }
 
+fn default_claveunica_pilot_rut() -> String {
+    "18293847-5".to_string()
+}
+
 /// Callback de federación de identidad OIDC 1.0 ClaveÚnica (Secretaría de Gobierno Digital).
 #[derive(Debug, Clone, Deserialize)]
 pub struct ClaveUnicaCallbackRequest {
     pub code: String,
     pub state: String,
+    #[serde(default = "default_claveunica_pilot_rut")]
     pub rut: String,
     pub first_name: Option<String>,
     pub last_name: Option<String>,
@@ -195,10 +200,15 @@ pub struct CreateClinicalRecordRequest {
 // Prescriptions DTOs (RF-09 / Ley 19.799)
 // =============================================================================
 
+fn default_dci_code() -> String {
+    "DCI-MINSAL".to_string()
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct CreatePrescriptionRequest {
     pub record_id: Uuid,
     pub medication_name: String,
+    #[serde(default = "default_dci_code")]
     pub dci_code: String,
     pub dosage_instructions: String,
     pub valid_days: Option<i64>,
@@ -222,7 +232,9 @@ pub struct PrescriptionVerificationDto {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct CreateArcoRequestDto {
+    #[serde(alias = "right_type")]
     pub request_type: String,
+    #[serde(alias = "details")]
     pub reason: String,
 }
 

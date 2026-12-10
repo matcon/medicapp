@@ -10,7 +10,7 @@ use medicapp_shared::{
         AuthResponse, ClaveUnicaCallbackRequest, LoginRequest, RegisterRequest, TotpSetupResponse,
         UserProfileDto,
     },
-    AppResult,
+    AppResult, DomainError,
 };
 
 use crate::{
@@ -35,6 +35,14 @@ async fn register(
     headers: HeaderMap,
     Json(payload): Json<RegisterRequest>,
 ) -> AppResult<(StatusCode, Json<AuthResponse>)> {
+    if let Some(ref role) = payload.role {
+        let upper = role.trim().to_ascii_uppercase();
+        if matches!(upper.as_str(), "ADMIN" | "RECEPTIONIST") {
+            return Err(DomainError::Forbidden(
+                "Los roles privilegiados (ADMIN, RECEPTIONIST) solo pueden ser aprovisionados por administración interna".into(),
+            ));
+        }
+    }
     let ip = extract_client_ip(&headers);
     let response = state.auth_service.register(payload, &ip).await?;
     Ok((StatusCode::CREATED, Json(response)))

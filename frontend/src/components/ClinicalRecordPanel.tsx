@@ -54,6 +54,7 @@ export function ClinicalRecordPanel({
 
   // Receta electrónica
   const [medicationName, setMedicationName] = useState('');
+  const [dciCode, setDciCode] = useState('DCI-N02BE01');
   const [dosageInstructions, setDosageInstructions] = useState('');
   const [validDays, setValidDays] = useState(30);
   const [feaPin, setFeaPin] = useState('');
@@ -124,6 +125,7 @@ export function ClinicalRecordPanel({
       const rx = await medicAppApi.createPrescription({
         record_id: sealedRecord.id,
         medication_name: medicationName.trim(),
+        dci_code: dciCode.trim().toUpperCase() || 'DCI-MINSAL',
         dosage_instructions: dosageInstructions.trim(),
         fea_pin_otp: feaPin.trim(),
         valid_days: validDays,
@@ -374,19 +376,35 @@ export function ClinicalRecordPanel({
 
                 {!issuedRx ? (
                   <form onSubmit={handleIssuePrescription} className="space-y-3.5" noValidate>
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="rx-dci" className="text-xs font-bold text-slate-700">
-                        Medicamento en Denominación Común Internacional (DCI)
-                      </label>
-                      <input
-                        id="rx-dci"
-                        type="text"
-                        required
-                        value={medicationName}
-                        onChange={(e) => setMedicationName(e.target.value)}
-                        placeholder="Ej. Paracetamol 500 mg o Losartán Potásico 50 mg..."
-                        className="min-h-[38px] rounded-control border border-slate-300 px-3 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
-                      />
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      <div className="flex flex-col gap-1 sm:col-span-2">
+                        <label htmlFor="rx-dci" className="text-xs font-bold text-slate-700">
+                          Medicamento en Denominación Común Internacional (DCI)
+                        </label>
+                        <input
+                          id="rx-dci"
+                          type="text"
+                          required
+                          value={medicationName}
+                          onChange={(e) => setMedicationName(e.target.value)}
+                          placeholder="Ej. Paracetamol 500 mg o Losartán Potásico 50 mg..."
+                          className="min-h-[38px] rounded-control border border-slate-300 px-3 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label htmlFor="rx-dci-code" className="text-xs font-bold text-slate-700">
+                          Código DCI / ATC
+                        </label>
+                        <input
+                          id="rx-dci-code"
+                          type="text"
+                          required
+                          value={dciCode}
+                          onChange={(e) => setDciCode(e.target.value)}
+                          placeholder="DCI-N02BE01"
+                          className="min-h-[38px] rounded-control border border-slate-300 bg-slate-50 px-2.5 font-mono text-xs uppercase text-slate-900"
+                        />
+                      </div>
                     </div>
 
                     <div className="flex flex-col gap-1">

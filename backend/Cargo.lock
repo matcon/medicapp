@@ -2175,6 +2175,7 @@ dependencies = [
  "medicapp-shared",
  "serde",
  "serde_json",
+ "sha1 0.10.7",
  "sha2 0.10.9",
  "tokio",
  "tower-http 0.5.2",

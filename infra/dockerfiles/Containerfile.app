@@ -75,16 +75,19 @@ COPY --from=rust-builder --chown=1001:1001 /build/migrations /app/migrations
 COPY --from=web-builder --chown=1001:1001 /web/public /app/public
 COPY --from=web-builder --chown=1001:1001 /web/.next/standalone /app
 COPY --from=web-builder --chown=1001:1001 /web/.next/static /app/.next/static
+COPY --chown=1001:1001 infra/hsm_simulator/server.js /app/hsm/server.js
 COPY --chown=1001:1001 infra/dockerfiles/entrypoint-allinone.sh /usr/local/bin/entrypoint-allinone.sh
 
-RUN chmod 0555 /usr/local/bin/medicapp-backend /usr/local/bin/entrypoint-allinone.sh
+RUN chmod 0555 /usr/local/bin/medicapp-backend /usr/local/bin/entrypoint-allinone.sh /app/hsm/server.js
 
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3001 \
-    SERVER_HOST=127.0.0.1 \
+    SERVER_HOST=0.0.0.0 \
     SERVER_PORT=3000 \
+    HSM_FEA_ENDPOINT=http://127.0.0.1:8443/api/v1/sign \
+    HSM_FEA_SIMULATION_MODE=false \
     RUST_LOG=info,medicapp_api=info,sqlx=warn
 
 EXPOSE 3001 3000
@@ -92,6 +95,6 @@ EXPOSE 3001 3000
 USER 1001:1001
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=25s --retries=3 \
-  CMD curl --noproxy '*' -sf http://127.0.0.1:3001/health/readiness >/dev/null || exit 1
+  CMD curl --noproxy '*' -sf http://127.0.0.1:3000/health/readiness >/dev/null || exit 1
 
 ENTRYPOINT ["/usr/local/bin/entrypoint-allinone.sh"]

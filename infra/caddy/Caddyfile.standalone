@@ -21,14 +21,40 @@
 	}
 
 	# Bloquear exposición pública de métricas internas Prometheus
-	@metrics path /metrics
-	respond @metrics 403
+	handle /metrics {
+		respond 403
+	}
 
-	reverse_proxy medicapp-app:3001 {
-		health_uri /health/liveness
-		health_interval 10s
-		health_timeout 3s
-		header_up X-Real-IP {remote_host}
-		header_up X-Forwarded-Proto {scheme}
+	# Señalización WebSocket WebRTC y API REST directo al núcleo Rust Axum (:3000)
+	handle /ws/* {
+		reverse_proxy medicapp-app:3000 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	handle /api/* {
+		reverse_proxy medicapp-app:3000 {
+			health_uri /health/liveness
+			health_interval 10s
+			health_timeout 3s
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	handle /health/* {
+		reverse_proxy medicapp-app:3000 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	# Portal Web / PWA Next.js 14 standalone (:3001)
+	handle {
+		reverse_proxy medicapp-app:3001 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
 	}
 }

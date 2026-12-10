@@ -1256,7 +1256,7 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
               {doctorLayout === 'split' ? (
                 <div className="flex flex-col gap-4">
                   <ClinicalRecordPanel
-                    appointmentId={roomId}
+                    appointmentId={appointmentId || roomId}
                     onRecordSealed={(rec) => {
                       rtc.broadcastEvent('clinical_record_sealed', { record: rec });
                     }}
@@ -1282,7 +1282,7 @@ export default function TeleconsultaPage({ params, searchParams }: TeleconsultaP
                 </div>
               ) : doctorTab === 'clinical' ? (
                 <ClinicalRecordPanel
-                  appointmentId={roomId}
+                  appointmentId={appointmentId || roomId}
                   onRecordSealed={(rec) => {
                     rtc.broadcastEvent('clinical_record_sealed', { record: rec });
                   }}

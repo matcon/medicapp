@@ -31,11 +31,13 @@ if [[ -z "${CLINICAL_ENC_KEY_HEX:-}" ]]; then
   fi
 fi
 
-export SERVER_HOST="${SERVER_HOST:-127.0.0.1}"
+export SERVER_HOST="${SERVER_HOST:-0.0.0.0}"
 export SERVER_PORT="${SERVER_PORT:-3000}"
 export HOSTNAME="${HOSTNAME:-0.0.0.0}"
 export PORT="${PORT:-3001}"
 export NEXT_PUBLIC_DEMO_FALLBACK="${NEXT_PUBLIC_DEMO_FALLBACK:-false}"
+export HSM_FEA_SIMULATION_MODE="${HSM_FEA_SIMULATION_MODE:-false}"
+export HSM_FEA_ENDPOINT="${HSM_FEA_ENDPOINT:-http://127.0.0.1:8443/api/v1/sign}"
 export NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,postgres,redis,minio,medicapp-app,medicapp-backend,medicapp-frontend}"
 export no_proxy="${no_proxy:-$NO_PROXY}"
 
@@ -48,6 +50,20 @@ cleanup() {
   wait || true
 }
 trap cleanup SIGTERM SIGINT
+
+# 2.5 Iniciar servicio HSM RSA-2048 local si HSM_FEA_ENDPOINT apunta a 127.0.0.1:8443
+if [[ "${HSM_FEA_SIMULATION_MODE}" == "false" ]] && [[ "${HSM_FEA_ENDPOINT}" == http://127.0.0.1:8443* ]] && [[ -f /app/hsm/server.js ]]; then
+  echo "[MEDICAPP] Iniciando motor HSM FEA RSA-2048 (Ley 19.799) en 127.0.0.1:8443..."
+  HSM_HOST=127.0.0.1 HSM_PORT=8443 HSM_KEYS_DIR="$KEY_DIR" node /app/hsm/server.js &
+  HSM_PID=$!
+  PIDS+=("$HSM_PID")
+  for _ in $(seq 1 15); do
+    if curl --noproxy '*' -sf "http://127.0.0.1:8443/health" >/dev/null 2>&1; then
+      break
+    fi
+    sleep 0.5
+  done
+fi
 
 # 3. Iniciar Backend Rust Axum/Tokio (ejecuta migraciones PostgreSQL 001..007 automáticamente)
 echo "[MEDICAPP] Iniciando núcleo Rust Axum en ${SERVER_HOST}:${SERVER_PORT}..."

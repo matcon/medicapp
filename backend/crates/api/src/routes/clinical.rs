@@ -4,14 +4,16 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
+use serde::Deserialize;
 use uuid::Uuid;
 
-use medicapp_domain::entities::{
-    consent::InformedConsent, medical_record::MedicalRecord, user::UserRole,
+use medicapp_domain::{
+    entities::{consent::InformedConsent, medical_record::MedicalRecord, user::UserRole},
+    ports::AppointmentRepository,
 };
 use medicapp_shared::{
     dto::{CreateClinicalRecordRequest, CreateConsentRequest},
-    AppResult,
+    AppResult, DomainError,
 };
 
 use crate::{
@@ -54,17 +56,65 @@ async fn create_consent(
     Ok((StatusCode::CREATED, Json(consent)))
 }
 
+#[derive(Debug, Clone, Deserialize)]
+struct CreateClinicalRecordHttpRequest {
+    #[serde(alias = "room_id", alias = "room_token")]
+    appointment_id: String,
+    patient_id: Option<Uuid>,
+    anamnesis: String,
+    physical_exam: Option<String>,
+    cie10_code: String,
+    indications: String,
+}
+
 async fn create_clinical_record(
     State(state): State<AppState>,
     headers: HeaderMap,
     auth: AuthUser,
-    Json(payload): Json<CreateClinicalRecordRequest>,
+    Json(payload): Json<CreateClinicalRecordHttpRequest>,
 ) -> AppResult<(StatusCode, Json<MedicalRecord>)> {
     auth.require_roles(&[UserRole::Doctor])?;
+
+    // Resolver cita tanto por UUID exacto como por room_token (ej. room-1a2b3c4d desde Teleconsulta)
+    let appointment = match state
+        .pg_adapter
+        .find_by_token_or_prefix(&payload.appointment_id)
+        .await?
+    {
+        Some(app) => app,
+        None => {
+            if let Some(provider) = state.doctor_repo.find_by_user_id(auth.user_id).await? {
+                let provider_apps = state
+                    .appointment_service
+                    .list_for_provider(provider.id)
+                    .await?;
+                provider_apps.into_iter().next().ok_or_else(|| {
+                    DomainError::NotFound(format!(
+                        "No se encontró una cita médica asociada a '{}'",
+                        payload.appointment_id
+                    ))
+                })?
+            } else {
+                return Err(DomainError::Forbidden(
+                    "Solo un facultativo RNPI registrado puede emitir fichas clínicas".into(),
+                ));
+            }
+        }
+    };
+
+    let req = CreateClinicalRecordRequest {
+        appointment_id: appointment.id,
+        patient_id: payload.patient_id.unwrap_or(appointment.patient_id),
+        anamnesis: payload.anamnesis,
+        physical_exam: payload.physical_exam,
+        cie10_code: payload.cie10_code,
+        indications: payload.indications,
+    };
+
     let ip = extract_client_ip(&headers);
     let record = state
         .clinical_service
-        .create_clinical_record(auth.user_id, payload, &ip)
+        .create_clinical_record(auth.user_id, req, &ip)
         .await?;
     Ok((StatusCode::CREATED, Json(record)))
 }

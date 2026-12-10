@@ -10,7 +10,7 @@ use tokio::signal;
 use tokio::sync::RwLock;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use medicapp_api::{build_router, AppState, CoturnConfig};
+use medicapp_api::{build_router, AppState, CoturnConfig, HttpMetrics};
 use medicapp_domain::services::{
     appointment_service::AppointmentService, arco_service::ArcoService, auth_service::AuthService,
     clinical_service::ClinicalService, prescription_service::PrescriptionService,
@@ -235,6 +235,7 @@ async fn main() -> Result<()> {
         signaling_rooms: Arc::new(RwLock::new(HashMap::new())),
         metrics_requests_total: Arc::new(AtomicU64::new(0)),
         metrics_slot_conflicts_total: Arc::new(AtomicU64::new(0)),
+        http_metrics: Arc::new(HttpMetrics::default()),
     };
 
     let cors_origins: Vec<String> = env::var("CORS_ALLOWED_ORIGINS")

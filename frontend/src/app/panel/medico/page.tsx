@@ -70,13 +70,19 @@ export default function PanelMedicoPage() {
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const demoProviderId = 'doc-101';
+  const [providerId, setProviderId] = useState<string>('doc-101');
 
   async function loadData() {
-    const [appts, sched] = await Promise.all([
+    const [appts, myDoc] = await Promise.all([
       medicAppApi.listEnrichedAppointments(),
-      medicAppApi.getProviderSchedule(demoProviderId),
+      medicAppApi.getMyDoctorProfile(),
     ]);
+    const resolvedProviderId =
+      myDoc?.provider_id ||
+      appts.find((a) => a.provider_id && a.provider_id.length >= 32)?.provider_id ||
+      'doc-101';
+    setProviderId(resolvedProviderId);
+    const sched = await medicAppApi.getProviderSchedule(resolvedProviderId);
     setAppointments(appts);
     setSchedule(sched);
   }
@@ -141,7 +147,7 @@ export default function PanelMedicoPage() {
   async function handleSaveSchedule() {
     setSavingSchedule(true);
     try {
-      const saved = await medicAppApi.saveProviderSchedule(demoProviderId, schedule);
+      const saved = await medicAppApi.saveProviderSchedule(providerId, schedule);
       setSchedule(saved);
       showToast('Horarios y bloques disponibles actualizados correctamente.');
     } finally {

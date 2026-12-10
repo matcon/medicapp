@@ -234,6 +234,7 @@ export interface ClinicalRecordResponse {
 export interface PrescriptionCreateRequest {
   record_id: string;
   medication_name: string;
+  dci_code?: string;
   dosage_instructions: string;
   fea_pin_otp: string;
   valid_days: number;
@@ -771,13 +772,14 @@ export const medicAppApi = {
 
   async loginWithClaveUnica(
     code: string = 'cu_oidc_code_demo_nuble_2026',
-    state: string = 'cu_state_csrf_valid'
+    state: string = 'cu_state_csrf_valid',
+    rut: string = '18293847-5'
   ): Promise<LoginResponse> {
     return requestJson<LoginResponse>(
       '/api/v1/auth/claveunica/callback',
       {
         method: 'POST',
-        body: JSON.stringify({ code, state }),
+        body: JSON.stringify({ code, state, rut }),
       },
       () => ({
         access_token: 'demo.jwt.rs256.claveunica.medicapp',
@@ -1044,9 +1046,17 @@ export const medicAppApi = {
   },
 
   async createPrescription(payload: PrescriptionCreateRequest): Promise<PrescriptionRecord> {
+    const bodyPayload = {
+      record_id: payload.record_id,
+      medication_name: payload.medication_name,
+      dci_code: payload.dci_code?.trim() || 'DCI-MINSAL',
+      dosage_instructions: payload.dosage_instructions,
+      fea_pin_otp: payload.fea_pin_otp,
+      valid_days: payload.valid_days,
+    };
     return requestJson<PrescriptionRecord>(
       '/api/v1/prescriptions',
-      { method: 'POST', body: JSON.stringify(payload) },
+      { method: 'POST', body: JSON.stringify(bodyPayload) },
       () => {
         const id = `RX-2026-NUBLE-${Math.floor(1000 + Math.random() * 8999)}`;
         const validUntil = new Date(Date.now() + payload.valid_days * 86400000)
@@ -1195,7 +1205,16 @@ export const medicAppApi = {
   async createArcoTicket(payload: ArcoTicketRequest): Promise<ArcoTicket> {
     return requestJson<ArcoTicket>(
       '/api/v1/arco',
-      { method: 'POST', body: JSON.stringify(payload) },
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          request_type: payload.right_type,
+          reason: payload.details,
+          right_type: payload.right_type,
+          details: payload.details,
+          patient_rut: payload.patient_rut,
+        }),
+      },
       () => {
         const due = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
         const ticket: ArcoTicket = {
@@ -1457,6 +1476,17 @@ export const medicAppApi = {
       return { ...updated, copay_amount: Number(updated.copay_amount || 0) };
     } catch {
       return updateDemo();
+    }
+  },
+
+  async getMyDoctorProfile(): Promise<{ provider_id: string; rnpi_registration: string } | null> {
+    try {
+      return await requestJson<{ provider_id: string; rnpi_registration: string }>(
+        '/api/v1/doctors/me',
+        { method: 'GET' }
+      );
+    } catch {
+      return null;
     }
   },
 

@@ -15,7 +15,7 @@ use chrono::Utc;
 use futures_util::{Sink, SinkExt, StreamExt};
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
-use sha2::Sha256;
+use sha1::Sha1;
 use tokio::sync::{broadcast, RwLock};
 use uuid::Uuid;
 
@@ -27,7 +27,7 @@ use medicapp_shared::{
 
 use crate::{middleware::AuthUser, AppState};
 
-type HmacSha256 = Hmac<Sha256>;
+type HmacSha1 = Hmac<Sha1>;
 
 /// Capacidad del canal broadcast por sala para soportar SDP + ráfagas simultáneas de candidatos ICE y relay cifrado.
 const SIGNALING_CHANNEL_CAPACITY: usize = 1024;
@@ -324,7 +324,7 @@ async fn get_ice_servers(
     let expiry = Utc::now().timestamp() as u64 + state.coturn.credential_ttl_secs;
     let turn_username = format!("{}:{}", expiry, auth.user_id);
 
-    let mut mac = HmacSha256::new_from_slice(state.coturn.shared_secret.as_bytes())
+    let mut mac = HmacSha1::new_from_slice(state.coturn.shared_secret.as_bytes())
         .map_err(|e| DomainError::CryptoError(format!("Error clave Coturn: {}", e)))?;
     mac.update(turn_username.as_bytes());
     let turn_credential = BASE64.encode(mac.finalize().into_bytes());

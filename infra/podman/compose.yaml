@@ -36,7 +36,10 @@ services:
   # ZONA DMZ (dmz_net: 10.0.1.0/24)
   # ---------------------------------------------------------------------------
   caddy:
-    image: docker.io/library/caddy:2.7-alpine
+    build:
+      context: ../..
+      dockerfile: infra/dockerfiles/Containerfile.caddy-waf
+    image: localhost/medicapp-caddy-waf:1.0.0
     container_name: medicapp-caddy
     restart: unless-stopped
     security_opt:
