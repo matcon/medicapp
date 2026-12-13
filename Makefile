@@ -1,7 +1,7 @@
 # =============================================================================
 # MedicApp (IACHI SpA) — Makefile Operacional SDD / Podman Rootless / QA
 # =============================================================================
-.PHONY: dev dev-up dev-down podman-build podman-export server-up server-down server-logs test-backend test-frontend test-sdd load-pt01 load-pt02 smoke expose
+.PHONY: dev dev-up dev-down podman-build podman-export server-up server-console server-tmux server-down server-logs test-backend test-frontend test-sdd load-pt01 load-pt02 smoke expose
 
 COMPOSE_FILE := infra/podman/compose.yaml
 SERVER_COMPOSE_FILE := infra/podman/compose.server.yaml
@@ -31,6 +31,12 @@ podman-export: ## Construye y exporta el paquete portable .tar.zst listo para su
 
 server-up: ## Levanta el stack simplificado de servidor con la imagen unificada Podman
 	./scripts/podman_server_up.sh
+
+server-console: ## Levanta producción y transmite logs en vivo con colores de los 4 contenedores (Ctrl+C sale sin detener)
+	./scripts/podman_server_up.sh --logs
+
+server-tmux: ## Abre consola de producción 2x2 en tmux (App/HSM, Caddy, Postgres, Monitor RAM/Readiness)
+	./scripts/podman_server_up.sh --tmux
 
 server-down: ## Detiene el stack de servidor manteniendo volúmenes de datos
 	$(CONTAINER_ENGINE) -f $(SERVER_COMPOSE_FILE) down
