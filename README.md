@@ -1,6 +1,6 @@
 # MedicApp — Plataforma de Telemedicina, Agendamiento Atómico e Interoperabilidad Clínica
 
-**Organización Patrocinante**: Innovación Asistencial y Clínica de Chile SpA (**IACHI SpA** — RUT `77.892.410-K`, Chillán, Región de Ñuble, Chile)  
+**Organización Patrocinante**: Innovación Asistencial y Clínica de Chile SpA (**IACHI SpA** — empresa en proceso de conformación, Chillán, Región de Ñuble, Chile)  
 **Contexto**: Proyecto de Título TIHI84 (INACAP Sede Chillán) — Consolidado bajo **ADR-01 (EV3/EV4/Final)**  
 **Equipo**: Pedro Matías Contreras Lagos (Tech Lead / Arquitecto de Software) & Helmut Schweitzer (Product Owner / Jefe de Proyecto)
 
@@ -55,6 +55,11 @@ medicapp_sdd/
 ├── .github/workflows/ci.yml                          # Pipeline DevSecOps completo
 ├── backend/                                          # Cargo Workspace Rust (Axum/Tokio/SQLx)
 ├── frontend/                                         # Portal Web/PWA Next.js 14
+├── docs/
+│   ├── GUIA_DESPLIEGUE_PODMAN_SERVIDOR.md            # Guía de imagen unificada Podman (.oci.tar.zst)
+│   └── CHECKLIST_PRODUCCION_Y_CONSOLA_SERVIDOR.md    # Consola en vivo y checklist pre-salida a producción
+├── start_local.sh                                    # Lanzador desarrollo local con logs en vivo
+├── start_prod.sh                                     # Lanzador producción Podman (daemon / --logs / --tmux)
 └── Makefile                                          # Comandos operacionales y QA
 ```
 
@@ -72,16 +77,25 @@ medicapp_sdd/
 Para levantar MedicApp en cualquier servidor Linux (OCI `sa-santiago-1`, VPS Ubuntu/Debian o Rocky/AlmaLinux 9) en **1 solo comando**, utiliza la imagen unificada [`infra/dockerfiles/Containerfile.app`](infra/dockerfiles/Containerfile.app) y [`infra/podman/compose.server.yaml`](infra/podman/compose.server.yaml):
 
 ```bash
-# Opción 1: Construir y levantar directamente en el servidor
-make podman-build
-make server-up
+# Opción 1: Arranque directo en producción desde la raíz del repositorio
+./start_prod.sh          # Levanta en segundo plano y verifica /health/readiness
+./start_prod.sh --logs   # Levanta y muestra logs en vivo con colores (Ctrl+C sale sin detener)
+./start_prod.sh --tmux   # Tablero 2x2 en tmux (App/HSM, Caddy, Postgres y Monitor RAM/Readiness)
 
-# Opción 2: Exportar paquete portable .tar.zst para subir por scp a un servidor sin compilar
+# Equivalentes con Makefile:
+make podman-build        # Construye localhost/medicapp-app:1.0.0
+make server-up           # Segundo plano
+make server-console      # Logs en vivo con colores
+make server-tmux         # Consola 2x2 tmux
+
+# Opción 2: Exportar paquete portable .oci.tar.zst para subir por scp a un servidor sin compilar
 make podman-export
-# Luego en el servidor destino: ./podman_server_up.sh
+# Luego en el servidor destino: ./podman_server_up.sh --logs
 ```
 
-> Ver guía detallada paso a paso (incluyendo HTTPS automático Let's Encrypt, puertos rootless y respaldos PostgreSQL) en [`docs/GUIA_DESPLIEGUE_PODMAN_SERVIDOR.md`](docs/GUIA_DESPLIEGUE_PODMAN_SERVIDOR.md).
+> Ver guías detalladas paso a paso:
+> - Despliegue Podman portable y HTTPS Let's Encrypt: [`docs/GUIA_DESPLIEGUE_PODMAN_SERVIDOR.md`](docs/GUIA_DESPLIEGUE_PODMAN_SERVIDOR.md)
+> - Consola en vivo y checklist de configuración externa pre-salida (DNS, firewalld, llaves JWT, MinIO WORM, Flow/FEA/ClaveÚnica, Systemd y respaldos): [`docs/CHECKLIST_PRODUCCION_Y_CONSOLA_SERVIDOR.md`](docs/CHECKLIST_PRODUCCION_Y_CONSOLA_SERVIDOR.md)
 
 ### 3.2.1 Arranque Multi-Contenedor Local / Staging (Podman Compose Zero Trust)
 ```bash
@@ -107,7 +121,7 @@ systemctl --user enable --now \
 | Comando | Descripción | Criterio de Aceptación |
 |---|---|---|
 | `make test-sdd` | Valida sintaxis YAML de OpenAPI 3.1, Compose y Prometheus | 0 errores de contrato |
-| `make test-backend` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (`TC-01`..`TC-07`) | 100% PASS (18 unitarios + 4 compliance + integración ACID), cobertura >= 85% dominio |
+| `make test-backend` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (`TC-01`..`TC-08`) | 100% PASS (19 unitarios + 5 compliance + integración ACID), cobertura >= 85% dominio |
 | `make test-frontend` | `tsc --noEmit` + Playwright & `axe-core` | 0 errores de tipos y conformidad WCAG 2.1 AA |
 | `make smoke` | Verifica `/health/liveness` y `/health/readiness` | HTTP 200 OK en <= 5 segundos |
 | `make load-pt01` | Prueba k6 mixta con 500 VUs sostenidos | 0% HTTP 5xx, p95 < 200 ms, 0 colisiones |

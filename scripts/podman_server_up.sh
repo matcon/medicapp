@@ -33,7 +33,8 @@ CLR_MAGENTA="\033[38;5;135m"
 CLR_YELLOW="\033[38;5;214m"
 CLR_BLUE="\033[38;5;33m"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(cd "$(dirname "${SCRIPT_PATH}")" && pwd)"
 
 if [[ -f "${SCRIPT_DIR}/compose.server.yaml" ]]; then
   WORK_DIR="${SCRIPT_DIR}"

@@ -142,7 +142,7 @@ export default function PrivacidadArcoPage() {
       type: 'collection',
       exportedAt: new Date().toISOString(),
       legalBasis: 'Ley 21.719 Art. 16 - Portabilidad de Datos Personales',
-      controller: 'IACHI SpA (RUT 77.892.410-K)',
+      controller: 'IACHI SpA (Empresa en proceso de conformación)',
       patientRut: normalizeRutForApi(patientRut),
       arcoTickets: tickets,
     };

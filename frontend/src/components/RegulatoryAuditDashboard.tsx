@@ -547,7 +547,7 @@ export function ForensicAuditConsole({
     const report = {
       reportType: 'MedicApp Forensic Audit Evidence',
       organization: 'Innovacion Asistencial y Clinica de Chile SpA (IACHI SpA)',
-      rut: '77.892.410-K',
+      rut: 'En proceso de conformación',
       exportedAtUtc: new Date().toISOString(),
       legalFrameworks: [
         'Ley 21.663 (ANCI/CSIRT)',

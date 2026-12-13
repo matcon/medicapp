@@ -59,7 +59,7 @@ export function PrintablePrescriptionModal({
                 RECETA MÉDICA ELECTRÓNICA (HL7 FHIR R4)
               </h2>
               <p className="mt-0.5 text-xs text-slate-600">
-                Innovación Asistencial y Clínica de Chile SpA (IACHI SpA) · RUT 77.892.410-K ·
+                Innovación Asistencial y Clínica de Chile SpA (IACHI SpA · Empresa en proceso de conformación) ·
                 Chillán, Región de Ñuble
               </p>
             </div>

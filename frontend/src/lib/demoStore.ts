@@ -26,7 +26,7 @@ function emitUpdate() {
 export const DEFAULT_INSTITUTION: InstitutionConfig = {
   id: 'e1111111-1111-4111-8111-111111111111',
   name: 'Servicios Tecnológicos Integrales Medicapp',
-  rut: '77892410-K',
+  rut: 'En proceso de conformación',
   commune: 'Chillán',
   address: 'Av. Libertad 540, Chillán, Región de Ñuble',
   scheduling_only: false,
