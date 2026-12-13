@@ -1,9 +1,9 @@
 {
-  "total_files": 188,
+  "total_files": 189,
   "sha256": {
     ".github/workflows/ci.yml": "61fc01e1bbdc72a64f8da05b80b583f63c3995b145b7792eaea6a9f167c878dd",
     ".gitignore": "3bbc9dfd634d1d514f4d34d301b9b7097ca6670e4f31234e63e2eb9dc34457c7",
-    "Makefile": "1a2bbd4ef4695411237603806e3dbe42c5b7483ba1413c96669166cd1756d2f3",
+    "Makefile": "0141beda70a9ea21fdd53ba64b80fd3f06c251b59af5ca35edab6b1d0fa10e6f",
     "README.md": "82aaa1a51ea5b231ffd1bb578297c0ceca07a2be2f52689e13c8540378ee0539",
     "backend/.env.example": "8b9dc9315b8b2475fc09b22879bb41039f8d6d2420ff0ae904b1f68d7351a4ee",
     "backend/Cargo.lock": "3802c4fbde06b26ceb275bebc0a1230365bb803e2179aa1ee29b4b38ccd0c01c",
@@ -75,6 +75,7 @@
     "database/02_seed_datos_demo_nuble.sql": "6dabe0cf39d4077b181b23df0fd40400e45a18a8f905f8c755956ed89629ded0",
     "database/03_verificacion_integridad_worm_y_rbac.sql": "183174060e416e4c1a7e0cf4fed607176bfc16cf73947bd34a68f6c7c8ebda29",
     "database/README.md": "819c3c070c3676d7f42970f18147cfc0a146c88db53d34f3ab476ce24752c97c",
+    "docs/CHECKLIST_PRODUCCION_Y_CONSOLA_SERVIDOR.md": "7c8e27d8f0b5a31933c6929fff41eb611a38f192a9f9d2ca1fe4f8c382406cb4",
     "docs/GUIA_DESPLIEGUE_PODMAN_SERVIDOR.md": "4f594175ac3de6d08f7ff4ff5ffacfdc66dcc0115af8686d1efa950ab78e7980",
     "expose_public.sh": "3e32691d1d4a84a6370475e3f137a6daa37b91bb3e132b2c87477f15f33a9efc",
     "frontend/.env.local.example": "a8c70668891f3effef6bfc01bad12818b0fbc15a2f1c7a1adc1b463696d73d2c",
@@ -170,7 +171,7 @@
     "scripts/dev_run.sh": "51075f0296f0a469ba7e510d702bd6cdf7fcd9e312e9f570da2e1019a6854d38",
     "scripts/expose.sh": "3e32691d1d4a84a6370475e3f137a6daa37b91bb3e132b2c87477f15f33a9efc",
     "scripts/podman_build_and_export.sh": "e49708839ddbc2c401895ea2a4153ab3e9f79bb91dbddb40b86c846898590d3a",
-    "scripts/podman_server_up.sh": "5060486a1db8777317070722fae5f624cd8a266de17cbff0bc33afbbdb592be3",
+    "scripts/podman_server_up.sh": "0ad5a8ec410f2db6020e1583b19356b565c953da08163b0af9b63875b91fbe26",
     "sdd_kit/contexto_ingesta/contexto_proyecto.json": "1a3be0e94b957f18e2def328586b5c154661df4c30d26a71fbb35b648fab009d",
     "sdd_kit/contexto_ingesta/resumen_ingesta.md": "1e9fa4fc6a1a57fb29b3d045e6d89f11c087d1b2229e00075b1a7f93eded92e9",
     "sdd_kit/design-system/medicapp/MASTER.md": "b6041ac5c65c576224d847f0f0594e9ef8022dc85ebd73bfa8ce463a68ccbc76",
